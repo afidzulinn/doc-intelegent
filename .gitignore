@@ -1,0 +1,14 @@
+.venv/
+0.26.0
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pgdata*/
+storage/
+models/
+bin/
+.env
+*.gguf
+*.db
+*.sqlite3
+benchmarks/results/*.tmp.json
