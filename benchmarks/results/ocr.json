@@ -1,0 +1,544 @@
+{
+  "split": "test",
+  "seeds": [
+    21,
+    22,
+    23
+  ],
+  "suite": "ocr",
+  "versions": {
+    "paddleocr": "3.7.0",
+    "paddlex": "3.7.2",
+    "paddlepaddle": "3.3.1",
+    "pymupdf": "1.28.2",
+    "opencv-python": "4.10.0.84",
+    "sentence-transformers": "3.0.1",
+    "transformers": "4.44.0",
+    "torch": "2.5.1",
+    "pgserver": "0.1.4",
+    "pgvector": "0.5.1"
+  },
+  "python": "3.10.6",
+  "metrics": {
+    "metrics": [
+      {
+        "preprocess": false,
+        "crop_reocr": false,
+        "field": "nik",
+        "condition": "bersih",
+        "cases": 3,
+        "exact": 3,
+        "automatic": 3,
+        "automatic_exact": 3,
+        "automatic_accuracy": 1.0,
+        "review_rate": 0.0,
+        "p95_ms": 17989.56
+      },
+      {
+        "preprocess": false,
+        "crop_reocr": false,
+        "field": "nik",
+        "condition": "buram_ambigu",
+        "cases": 3,
+        "exact": 3,
+        "automatic": 3,
+        "automatic_exact": 3,
+        "automatic_accuracy": 1.0,
+        "review_rate": 0.0,
+        "p95_ms": 18300.09
+      },
+      {
+        "preprocess": false,
+        "crop_reocr": false,
+        "field": "nik",
+        "condition": "miring_silau",
+        "cases": 3,
+        "exact": 0,
+        "automatic": 0,
+        "automatic_exact": 0,
+        "automatic_accuracy": null,
+        "review_rate": 1.0,
+        "p95_ms": 17571.35
+      },
+      {
+        "preprocess": false,
+        "crop_reocr": false,
+        "field": "nomor_sertifikat",
+        "condition": "scan_pdf_150dpi",
+        "cases": 3,
+        "exact": 3,
+        "automatic": 3,
+        "automatic_exact": 3,
+        "automatic_accuracy": 1.0,
+        "review_rate": 0.0,
+        "p95_ms": 31740.44
+      },
+      {
+        "preprocess": true,
+        "crop_reocr": false,
+        "field": "nik",
+        "condition": "bersih",
+        "cases": 3,
+        "exact": 3,
+        "automatic": 3,
+        "automatic_exact": 3,
+        "automatic_accuracy": 1.0,
+        "review_rate": 0.0,
+        "p95_ms": 19483.66
+      },
+      {
+        "preprocess": true,
+        "crop_reocr": false,
+        "field": "nik",
+        "condition": "buram_ambigu",
+        "cases": 3,
+        "exact": 3,
+        "automatic": 3,
+        "automatic_exact": 3,
+        "automatic_accuracy": 1.0,
+        "review_rate": 0.0,
+        "p95_ms": 18089.02
+      },
+      {
+        "preprocess": true,
+        "crop_reocr": false,
+        "field": "nik",
+        "condition": "miring_silau",
+        "cases": 3,
+        "exact": 3,
+        "automatic": 3,
+        "automatic_exact": 3,
+        "automatic_accuracy": 1.0,
+        "review_rate": 0.0,
+        "p95_ms": 19096.48
+      },
+      {
+        "preprocess": true,
+        "crop_reocr": false,
+        "field": "nomor_sertifikat",
+        "condition": "scan_pdf_150dpi",
+        "cases": 3,
+        "exact": 3,
+        "automatic": 3,
+        "automatic_exact": 3,
+        "automatic_accuracy": 1.0,
+        "review_rate": 0.0,
+        "p95_ms": 31996.67
+      },
+      {
+        "preprocess": true,
+        "crop_reocr": true,
+        "field": "nik",
+        "condition": "bersih",
+        "cases": 3,
+        "exact": 3,
+        "automatic": 3,
+        "automatic_exact": 3,
+        "automatic_accuracy": 1.0,
+        "review_rate": 0.0,
+        "p95_ms": 11225.97
+      },
+      {
+        "preprocess": true,
+        "crop_reocr": true,
+        "field": "nik",
+        "condition": "buram_ambigu",
+        "cases": 3,
+        "exact": 3,
+        "automatic": 3,
+        "automatic_exact": 3,
+        "automatic_accuracy": 1.0,
+        "review_rate": 0.0,
+        "p95_ms": 16921.41
+      },
+      {
+        "preprocess": true,
+        "crop_reocr": true,
+        "field": "nik",
+        "condition": "miring_silau",
+        "cases": 3,
+        "exact": 3,
+        "automatic": 3,
+        "automatic_exact": 3,
+        "automatic_accuracy": 1.0,
+        "review_rate": 0.0,
+        "p95_ms": 10063.13
+      },
+      {
+        "preprocess": true,
+        "crop_reocr": true,
+        "field": "nomor_sertifikat",
+        "condition": "scan_pdf_150dpi",
+        "cases": 3,
+        "exact": 3,
+        "automatic": 3,
+        "automatic_exact": 3,
+        "automatic_accuracy": 1.0,
+        "review_rate": 0.0,
+        "p95_ms": 30101.35
+      }
+    ],
+    "cases": [
+      {
+        "field": "nik",
+        "condition": "bersih",
+        "seed": 21,
+        "preprocess": false,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 16089.998299999934
+      },
+      {
+        "field": "nik",
+        "condition": "miring_silau",
+        "seed": 21,
+        "preprocess": false,
+        "crop_reocr": false,
+        "accepted": false,
+        "exact": false,
+        "ms": 15047.764099999767
+      },
+      {
+        "field": "nik",
+        "condition": "buram_ambigu",
+        "seed": 21,
+        "preprocess": false,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 18300.093700001526
+      },
+      {
+        "field": "nomor_sertifikat",
+        "condition": "scan_pdf_150dpi",
+        "seed": 21,
+        "preprocess": false,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 31740.444999999454
+      },
+      {
+        "field": "nik",
+        "condition": "bersih",
+        "seed": 22,
+        "preprocess": false,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 17989.55659999956
+      },
+      {
+        "field": "nik",
+        "condition": "miring_silau",
+        "seed": 22,
+        "preprocess": false,
+        "crop_reocr": false,
+        "accepted": false,
+        "exact": false,
+        "ms": 17571.347899998727
+      },
+      {
+        "field": "nik",
+        "condition": "buram_ambigu",
+        "seed": 22,
+        "preprocess": false,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 17036.120000000665
+      },
+      {
+        "field": "nomor_sertifikat",
+        "condition": "scan_pdf_150dpi",
+        "seed": 22,
+        "preprocess": false,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 30367.613899999924
+      },
+      {
+        "field": "nik",
+        "condition": "bersih",
+        "seed": 23,
+        "preprocess": false,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 10642.410800001016
+      },
+      {
+        "field": "nik",
+        "condition": "miring_silau",
+        "seed": 23,
+        "preprocess": false,
+        "crop_reocr": false,
+        "accepted": false,
+        "exact": false,
+        "ms": 7088.395500000843
+      },
+      {
+        "field": "nik",
+        "condition": "buram_ambigu",
+        "seed": 23,
+        "preprocess": false,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 15335.32390000073
+      },
+      {
+        "field": "nomor_sertifikat",
+        "condition": "scan_pdf_150dpi",
+        "seed": 23,
+        "preprocess": false,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 31478.888700001335
+      },
+      {
+        "field": "nik",
+        "condition": "bersih",
+        "seed": 21,
+        "preprocess": true,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 19483.6624999989
+      },
+      {
+        "field": "nik",
+        "condition": "miring_silau",
+        "seed": 21,
+        "preprocess": true,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 19096.47660000155
+      },
+      {
+        "field": "nik",
+        "condition": "buram_ambigu",
+        "seed": 21,
+        "preprocess": true,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 18089.02289999969
+      },
+      {
+        "field": "nomor_sertifikat",
+        "condition": "scan_pdf_150dpi",
+        "seed": 21,
+        "preprocess": true,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 31303.93920000097
+      },
+      {
+        "field": "nik",
+        "condition": "bersih",
+        "seed": 22,
+        "preprocess": true,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 17096.75430000061
+      },
+      {
+        "field": "nik",
+        "condition": "miring_silau",
+        "seed": 22,
+        "preprocess": true,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 17353.48150000027
+      },
+      {
+        "field": "nik",
+        "condition": "buram_ambigu",
+        "seed": 22,
+        "preprocess": true,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 17488.45009999968
+      },
+      {
+        "field": "nomor_sertifikat",
+        "condition": "scan_pdf_150dpi",
+        "seed": 22,
+        "preprocess": true,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 31996.67319999935
+      },
+      {
+        "field": "nik",
+        "condition": "bersih",
+        "seed": 23,
+        "preprocess": true,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 18179.311599998982
+      },
+      {
+        "field": "nik",
+        "condition": "miring_silau",
+        "seed": 23,
+        "preprocess": true,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 12567.36439999986
+      },
+      {
+        "field": "nik",
+        "condition": "buram_ambigu",
+        "seed": 23,
+        "preprocess": true,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 7033.072899999752
+      },
+      {
+        "field": "nomor_sertifikat",
+        "condition": "scan_pdf_150dpi",
+        "seed": 23,
+        "preprocess": true,
+        "crop_reocr": false,
+        "accepted": true,
+        "exact": true,
+        "ms": 14482.108000000153
+      },
+      {
+        "field": "nik",
+        "condition": "bersih",
+        "seed": 21,
+        "preprocess": true,
+        "crop_reocr": true,
+        "accepted": true,
+        "exact": true,
+        "ms": 7720.37580000142
+      },
+      {
+        "field": "nik",
+        "condition": "miring_silau",
+        "seed": 21,
+        "preprocess": true,
+        "crop_reocr": true,
+        "accepted": true,
+        "exact": true,
+        "ms": 7935.196500000529
+      },
+      {
+        "field": "nik",
+        "condition": "buram_ambigu",
+        "seed": 21,
+        "preprocess": true,
+        "crop_reocr": true,
+        "accepted": true,
+        "exact": true,
+        "ms": 7121.205299999929
+      },
+      {
+        "field": "nomor_sertifikat",
+        "condition": "scan_pdf_150dpi",
+        "seed": 21,
+        "preprocess": true,
+        "crop_reocr": true,
+        "accepted": true,
+        "exact": true,
+        "ms": 15339.99810000023
+      },
+      {
+        "field": "nik",
+        "condition": "bersih",
+        "seed": 22,
+        "preprocess": true,
+        "crop_reocr": true,
+        "accepted": true,
+        "exact": true,
+        "ms": 7907.056599999123
+      },
+      {
+        "field": "nik",
+        "condition": "miring_silau",
+        "seed": 22,
+        "preprocess": true,
+        "crop_reocr": true,
+        "accepted": true,
+        "exact": true,
+        "ms": 8782.906500000536
+      },
+      {
+        "field": "nik",
+        "condition": "buram_ambigu",
+        "seed": 22,
+        "preprocess": true,
+        "crop_reocr": true,
+        "accepted": true,
+        "exact": true,
+        "ms": 16921.41249999986
+      },
+      {
+        "field": "nomor_sertifikat",
+        "condition": "scan_pdf_150dpi",
+        "seed": 22,
+        "preprocess": true,
+        "crop_reocr": true,
+        "accepted": true,
+        "exact": true,
+        "ms": 27435.04959999882
+      },
+      {
+        "field": "nik",
+        "condition": "bersih",
+        "seed": 23,
+        "preprocess": true,
+        "crop_reocr": true,
+        "accepted": true,
+        "exact": true,
+        "ms": 11225.972199999887
+      },
+      {
+        "field": "nik",
+        "condition": "miring_silau",
+        "seed": 23,
+        "preprocess": true,
+        "crop_reocr": true,
+        "accepted": true,
+        "exact": true,
+        "ms": 10063.129000000117
+      },
+      {
+        "field": "nik",
+        "condition": "buram_ambigu",
+        "seed": 23,
+        "preprocess": true,
+        "crop_reocr": true,
+        "accepted": true,
+        "exact": true,
+        "ms": 16466.59980000004
+      },
+      {
+        "field": "nomor_sertifikat",
+        "condition": "scan_pdf_150dpi",
+        "seed": 23,
+        "preprocess": true,
+        "crop_reocr": true,
+        "accepted": true,
+        "exact": true,
+        "ms": 30101.34619999917
+      }
+    ]
+  }
+}

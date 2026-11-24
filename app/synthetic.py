@@ -454,11 +454,14 @@ def generate_confidential_policy_pdf(
     }
 
 
-def generate_vidore_layout_pdf(seed: int = 33) -> tuple[bytes, dict[str, Any]]:
+def generate_vidore_layout_pdf(
+    seed: int = 33,
+    *,
+    max_vram_budget: str = "3584 MB",
+    worker_timeout: int = 45,
+) -> tuple[bytes, dict[str, Any]]:
     """Generate a ViDoRe-inspired visually structured PDF with multi-column callout boxes and a KPI matrix."""
-    rng = random.Random(seed)
     target_uptime = "99.95%"
-    max_vram_budget = "3584 MB"
     retention_days = 30
 
     buf = io.BytesIO()
@@ -494,7 +497,7 @@ def generate_vidore_layout_pdf(seed: int = 33) -> tuple[bytes, dict[str, Any]]:
     c.drawString(50, h - 60, "Tabel Matriks Parameter Operasional")
     rows = [
         ("Komponen", "Konfigurasi Produksi", "Batas Ambang"),
-        ("Antrean Worker", "PostgreSQL SKIP LOCKED", "Timeout 45 detik/halaman"),
+        ("Antrean Worker", "PostgreSQL SKIP LOCKED", f"Timeout {worker_timeout} detik/halaman"),
         ("Pencarian Vektor", "Exact Cosine pgvector 384-dim", "Evaluasi HNSW bila p95 > 150 ms"),
         ("Penghapusan Data", "Wipe File + Crop + Chunk Aktif", f"Backup kedaluwarsa {retention_days} hari"),
     ]
@@ -520,7 +523,7 @@ def generate_vidore_layout_pdf(seed: int = 33) -> tuple[bytes, dict[str, Any]]:
             },
             {
                 "question": "Berapa detik batas ambang timeout per halaman pada antrean worker?",
-                "expected_substring": "45 detik",
+                "expected_substring": f"{worker_timeout} detik",
                 "expected_page": 2,
             },
         ],

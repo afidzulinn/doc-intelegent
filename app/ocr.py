@@ -18,6 +18,7 @@ from app.config import settings
 
 _OCR_LOCK = threading.Lock()
 _OCR_INSTANCE: Any = None
+DIGITAL_TEXT_MIN_QUALITY = 0.75
 
 
 @dataclass
@@ -48,6 +49,18 @@ class PageInspectionResult:
     perspective_corrected: bool = False
     rendered_image: np.ndarray | None = None
     processing_ms: float = 0.0
+
+
+def _ocr_page_text(words: list[OCRWord]) -> str:
+    lines: list[list[str]] = []
+    line_y: float | None = None
+    for word in words:
+        y = round(word.bbox[1] / 12.0)
+        if line_y is None or y != line_y:
+            lines.append([])
+            line_y = y
+        lines[-1].append(word.text)
+    return "\n".join(" ".join(line) for line in lines)
 
 
 def _order_quad_points(pts: np.ndarray) -> np.ndarray:
@@ -174,12 +187,29 @@ def _get_paddle_ocr() -> Any:
         os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
         from paddleocr import PaddleOCR
 
+        model_paths = {}
+        if settings.offline_mode:
+            cache = settings.paddle_cache_dir.resolve() / "official_models"
+            for component, name in (
+                ("text_detection", "PP-OCRv5_mobile_det"),
+                ("text_recognition", "latin_PP-OCRv5_mobile_rec"),
+                ("textline_orientation", "PP-LCNet_x1_0_textline_ori"),
+            ):
+                path = cache / name
+                if not (path / "inference.pdiparams").is_file():
+                    raise FileNotFoundError(f"Model OCR lokal belum tersedia: {path}")
+                model_paths[f"{component}_model_dir"] = str(path)
+
         _OCR_INSTANCE = PaddleOCR(
             text_detection_model_name="PP-OCRv5_mobile_det",
             text_recognition_model_name="latin_PP-OCRv5_mobile_rec",
             use_doc_orientation_classify=False,
             use_doc_unwarping=False,
             use_textline_orientation=True,
+            device="cpu",
+            cpu_threads=4,
+            enable_mkldnn=False,
+            **model_paths,
         )
         return _OCR_INSTANCE
 
@@ -198,9 +228,11 @@ def run_paddle_ocr_on_image(bgr_image: np.ndarray, enable_preprocess: bool = Tru
         data = res.json.get("res", res.json) if hasattr(res, "json") and isinstance(res.json, dict) else {}
         if not data and isinstance(res, dict):
             data = res.get("res", res)
-        rec_texts = data.get("rec_texts") or []
-        rec_scores = data.get("rec_scores") or []
-        dt_polys = data.get("rec_polys") if data.get("rec_polys") is not None else data.get("dt_polys") or []
+        rec_texts = data.get("rec_texts", [])
+        rec_scores = data.get("rec_scores", [])
+        dt_polys = data.get("rec_polys")
+        if dt_polys is None:
+            dt_polys = data.get("dt_polys", [])
 
         for idx, raw_txt in enumerate(rec_texts):
             txt = str(raw_txt).strip()
@@ -284,6 +316,17 @@ def _score_digital_text_layer(raw_words: list[tuple[Any, ...]]) -> float:
     return round(min(1.0, valid_chars / total_chars), 4)
 
 
+def prepare_ocr_for_page(file_bytes: bytes, page_index: int, mime_type: str) -> None:
+    """Load the worker's shared model before timing its first raster page."""
+    if _OCR_INSTANCE is not None:
+        return
+    if mime_type == "application/pdf" or file_bytes.startswith(b"%PDF-"):
+        with fitz.open(stream=file_bytes, filetype="pdf") as doc:
+            if _score_digital_text_layer(doc[page_index].get_text("words")) >= DIGITAL_TEXT_MIN_QUALITY:
+                return
+    _get_paddle_ocr()
+
+
 def inspect_pdf_page_or_ocr(
     file_bytes: bytes,
     page_index: int = 0,
@@ -300,7 +343,7 @@ def inspect_pdf_page_or_ocr(
             pil_img = Image.open(io.BytesIO(file_bytes)).convert("RGB")
             bgr = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
         words, prep = run_paddle_ocr_on_image(bgr, enable_preprocess=enable_preprocess)
-        full_text = " ".join(w.text for w in words)
+        full_text = _ocr_page_text(words)
         return PageInspectionResult(
             page_num=1,
             extraction_method="paddleocr_ppocrv5",
@@ -320,7 +363,7 @@ def inspect_pdf_page_or_ocr(
         raw_words = page.get_text("words")
         quality = _score_digital_text_layer(raw_words)
 
-        if quality >= 0.75:
+        if quality >= DIGITAL_TEXT_MIN_QUALITY:
             words = [
                 OCRWord(
                     text=str(w[4]),
@@ -348,7 +391,7 @@ def inspect_pdf_page_or_ocr(
         doc.close()
 
     words, prep = run_paddle_ocr_on_image(bgr, enable_preprocess=enable_preprocess)
-    full_text = " ".join(w.text for w in words)
+    full_text = _ocr_page_text(words)
     return PageInspectionResult(
         page_num=page_index + 1,
         extraction_method="paddleocr_ppocrv5",

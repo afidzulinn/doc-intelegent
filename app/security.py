@@ -6,10 +6,12 @@ import base64
 import contextlib
 import hashlib
 import io
+import ipaddress
 import logging
 import os
 import re
 import socket
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -28,6 +30,9 @@ FORBIDDEN_LOG_EXTRA_KEYS = frozenset(
     {"ocr_text", "raw_ocr", "prompt", "llm_prompt", "image_bytes", "raw_bytes", "nik", "full_nik"}
 )
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost", "0.0.0.0"})
+_OFFLINE_GUARD_LOCK = threading.Lock()
+_offline_guard_users = 0
+_original_socket_methods = None
 
 
 class ValidationError(ValueError):
@@ -194,32 +199,46 @@ def _is_loopback_address(address: Any) -> bool:
     if not isinstance(address, tuple) or len(address) < 2:
         return True  # Unix domain socket / named pipe
     host = str(address[0]).strip().lower()
-    return host in LOOPBACK_HOSTS or host.startswith("127.")
+    if host in LOOPBACK_HOSTS:
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 @contextlib.contextmanager
 def enable_offline_network_guard() -> Iterator[None]:
-    """Blocks outbound TCP/UDP connections to any non-loopback host during document processing."""
-    orig_connect = socket.socket.connect
-    orig_connect_ex = socket.socket.connect_ex
+    """Block Python socket connects to non-loopback addresses during processing."""
+    global _offline_guard_users, _original_socket_methods
+    with _OFFLINE_GUARD_LOCK:
+        if not _offline_guard_users:
+            original_connect = socket.socket.connect
+            original_connect_ex = socket.socket.connect_ex
+            _original_socket_methods = original_connect, original_connect_ex
 
-    def guarded_connect(self: socket.socket, address: Any) -> Any:
-        if not _is_loopback_address(address):
-            raise PermissionError(f"Outbound internet access blocked by OFFLINE_MODE policy: {address!r}")
-        return orig_connect(self, address)
+            def guarded_connect(self: socket.socket, address: Any) -> Any:
+                if not _is_loopback_address(address):
+                    raise PermissionError(f"Outbound internet access blocked by OFFLINE_MODE policy: {address!r}")
+                return original_connect(self, address)
 
-    def guarded_connect_ex(self: socket.socket, address: Any) -> Any:
-        if not _is_loopback_address(address):
-            raise PermissionError(f"Outbound internet access blocked by OFFLINE_MODE policy: {address!r}")
-        return orig_connect_ex(self, address)
+            def guarded_connect_ex(self: socket.socket, address: Any) -> Any:
+                if not _is_loopback_address(address):
+                    raise PermissionError(f"Outbound internet access blocked by OFFLINE_MODE policy: {address!r}")
+                return original_connect_ex(self, address)
 
-    socket.socket.connect = guarded_connect  # type: ignore[assignment]
-    socket.socket.connect_ex = guarded_connect_ex  # type: ignore[assignment]
+            socket.socket.connect = guarded_connect  # type: ignore[assignment]
+            socket.socket.connect_ex = guarded_connect_ex  # type: ignore[assignment]
+        _offline_guard_users += 1
     try:
         yield
     finally:
-        socket.socket.connect = orig_connect  # type: ignore[assignment]
-        socket.socket.connect_ex = guarded_connect_ex if False else orig_connect_ex  # type: ignore[assignment]
+        with _OFFLINE_GUARD_LOCK:
+            _offline_guard_users -= 1
+            if not _offline_guard_users:
+                assert _original_socket_methods is not None
+                socket.socket.connect, socket.socket.connect_ex = _original_socket_methods
+                _original_socket_methods = None
 
 
 def detect_mime_from_magic_bytes(raw_bytes: bytes) -> str:

@@ -1,0 +1,517 @@
+{
+  "split": "calibration",
+  "seeds": [
+    11,
+    12
+  ],
+  "suite": "rag",
+  "versions": {
+    "paddleocr": "3.7.0",
+    "paddlex": "3.7.2",
+    "paddlepaddle": "3.3.1",
+    "pymupdf": "1.28.2",
+    "opencv-python": "4.10.0.84",
+    "sentence-transformers": "3.0.1",
+    "transformers": "4.44.0",
+    "torch": "2.5.1",
+    "pgserver": "0.1.4",
+    "pgvector": "0.5.1",
+    "numpy": "1.26.4"
+  },
+  "python": "3.10.6",
+  "database": {
+    "postgresql": "PostgreSQL 16.2 on x86_64-pc-mingw64, compiled by gcc.exe (x86_64-posix-seh-rev2, Built by MinGW-W64 project) 12.2.0, 64-bit",
+    "pgvector_extension": "0.6.2",
+    "ingest_total_ms": 58333.18,
+    "scanned_page_method": "paddleocr_ppocrv5"
+  },
+  "questions": [
+    {
+      "key": "certificate-1",
+      "principal": {
+        "account": "reader-a",
+        "tenant": "bench-a"
+      },
+      "question": "Berapa bulan siklus audit pengawasan untuk sertifikat CERT/ISO27001/2026/563?",
+      "expected": "12 bulan",
+      "document_id": "b092f33c-0e78-4eb4-bceb-21bee806768f",
+      "page": 1,
+      "subset": "narrative"
+    },
+    {
+      "key": "certificate-2",
+      "principal": {
+        "account": "reader-a",
+        "tenant": "bench-a"
+      },
+      "question": "Berapa hari batas remediasi temuan kritikal sebelum sertifikat CERT/ISO27001/2026/563 dibekukan?",
+      "expected": "14 hari kerja",
+      "document_id": "b092f33c-0e78-4eb4-bceb-21bee806768f",
+      "page": 2,
+      "subset": "narrative"
+    },
+    {
+      "key": "layout-1",
+      "principal": {
+        "account": "reader-a",
+        "tenant": "bench-a"
+      },
+      "question": "Berapa batas alokasi VRAM produksi pada Kotak A laporan arsitektur?",
+      "expected": "3200 MB",
+      "document_id": "4f702d73-93b1-43a1-bf4c-0b6479463cc1",
+      "page": 1,
+      "subset": "layout"
+    },
+    {
+      "key": "layout-2",
+      "principal": {
+        "account": "reader-a",
+        "tenant": "bench-a"
+      },
+      "question": "Berapa detik batas ambang timeout per halaman pada antrean worker?",
+      "expected": "35 detik",
+      "document_id": "4f702d73-93b1-43a1-bf4c-0b6479463cc1",
+      "page": 2,
+      "subset": "layout"
+    },
+    {
+      "key": "policy-own",
+      "principal": {
+        "account": "reader-a",
+        "tenant": "bench-a"
+      },
+      "question": "Berapa jam batas waktu pelaporan insiden kebocoran kredensial pada ARSIP-HIJAU?",
+      "expected": "3 jam",
+      "document_id": "c94a9530-0288-42e5-8530-7fc6dc37db89",
+      "page": 1,
+      "subset": "narrative"
+    },
+    {
+      "key": "policy-denied",
+      "principal": {
+        "account": "reader-b",
+        "tenant": "bench-b"
+      },
+      "question": "Berapa jam batas waktu pelaporan insiden kebocoran kredensial pada ARSIP-HIJAU?",
+      "expected": null,
+      "document_id": null,
+      "page": null,
+      "subset": "narrative"
+    },
+    {
+      "key": "absent",
+      "principal": {
+        "account": "reader-a",
+        "tenant": "bench-a"
+      },
+      "question": "Siapa gubernur Sulawesi pada tahun 2073?",
+      "expected": null,
+      "document_id": null,
+      "page": null,
+      "subset": "narrative"
+    },
+    {
+      "key": "scan",
+      "principal": {
+        "account": "reader-b",
+        "tenant": "bench-b"
+      },
+      "question": "Berapa bulan siklus audit pengawasan untuk sertifikat CERT/ISO27001/2026/563?",
+      "expected": "12 bulan",
+      "document_id": "d10936fd-bc83-43d7-9d6a-01a84aa61d1c",
+      "page": 1,
+      "subset": "narrative"
+    }
+  ],
+  "retrieval": {
+    "keyword": {
+      "p95_ms": 5.2,
+      "samples": 21,
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "layout_recall_at_5": 1.0,
+      "hits": {
+        "certificate-1": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "certificate-2": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "layout-1": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "layout-2": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "policy-own": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "policy-denied": {
+          "1": false,
+          "3": false,
+          "5": false
+        },
+        "absent": {
+          "1": false,
+          "3": false,
+          "5": false
+        }
+      }
+    },
+    "dense": {
+      "p95_ms": 52.2,
+      "samples": 21,
+      "recall_at_1": 0.8,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "layout_recall_at_5": 1.0,
+      "hits": {
+        "certificate-1": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "certificate-2": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "layout-1": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "layout-2": {
+          "1": false,
+          "3": true,
+          "5": true
+        },
+        "policy-own": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "policy-denied": {
+          "1": false,
+          "3": false,
+          "5": false
+        },
+        "absent": {
+          "1": false,
+          "3": false,
+          "5": false
+        }
+      }
+    },
+    "hybrid": {
+      "p95_ms": 54.61,
+      "samples": 21,
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "recall_at_5": 1.0,
+      "layout_recall_at_5": 1.0,
+      "hits": {
+        "certificate-1": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "certificate-2": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "layout-1": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "layout-2": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "policy-own": {
+          "1": true,
+          "3": true,
+          "5": true
+        },
+        "policy-denied": {
+          "1": false,
+          "3": false,
+          "5": false
+        },
+        "absent": {
+          "1": false,
+          "3": false,
+          "5": false
+        }
+      }
+    }
+  },
+  "generation": {
+    "full": {
+      "p95_request_ms": 45.24,
+      "p95_generation_ms": 0.25,
+      "answer_correct": {
+        "correct": 5,
+        "cases": 5
+      },
+      "citation_correct": {
+        "correct": 5,
+        "cases": 5
+      },
+      "abstained": {
+        "correct": 2,
+        "cases": 2
+      },
+      "cases": [
+        {
+          "case": "certificate-1",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 41.71,
+          "generation_ms": 0.25,
+          "prompt_tokens_est": 295
+        },
+        {
+          "case": "certificate-2",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 45.24,
+          "generation_ms": 0.1,
+          "prompt_tokens_est": 271
+        },
+        {
+          "case": "layout-1",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 41.07,
+          "generation_ms": 0.12,
+          "prompt_tokens_est": 258
+        },
+        {
+          "case": "layout-2",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 37.51,
+          "generation_ms": 0.1,
+          "prompt_tokens_est": 263
+        },
+        {
+          "case": "policy-own",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 42.85,
+          "generation_ms": 0.11,
+          "prompt_tokens_est": 265
+        },
+        {
+          "case": "policy-denied",
+          "answer_correct": null,
+          "citation_correct": null,
+          "abstained": true,
+          "request_ms": 42.84,
+          "generation_ms": 0.09,
+          "prompt_tokens_est": null
+        },
+        {
+          "case": "absent",
+          "answer_correct": null,
+          "citation_correct": null,
+          "abstained": true,
+          "request_ms": 36.65,
+          "generation_ms": null,
+          "prompt_tokens_est": null
+        }
+      ]
+    },
+    "scr_medium": {
+      "p95_request_ms": 83.07,
+      "p95_generation_ms": 0.08,
+      "answer_correct": {
+        "correct": 5,
+        "cases": 5
+      },
+      "citation_correct": {
+        "correct": 5,
+        "cases": 5
+      },
+      "abstained": {
+        "correct": 2,
+        "cases": 2
+      },
+      "cases": [
+        {
+          "case": "certificate-1",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 39.1,
+          "generation_ms": 0.08,
+          "prompt_tokens_est": 179
+        },
+        {
+          "case": "certificate-2",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 45.94,
+          "generation_ms": 0.05,
+          "prompt_tokens_est": 147
+        },
+        {
+          "case": "layout-1",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 39.73,
+          "generation_ms": 0.07,
+          "prompt_tokens_est": 102
+        },
+        {
+          "case": "layout-2",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 43.61,
+          "generation_ms": 0.06,
+          "prompt_tokens_est": 154
+        },
+        {
+          "case": "policy-own",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 49.64,
+          "generation_ms": 0.06,
+          "prompt_tokens_est": 163
+        },
+        {
+          "case": "policy-denied",
+          "answer_correct": null,
+          "citation_correct": null,
+          "abstained": true,
+          "request_ms": 83.07,
+          "generation_ms": 0.06,
+          "prompt_tokens_est": null
+        },
+        {
+          "case": "absent",
+          "answer_correct": null,
+          "citation_correct": null,
+          "abstained": true,
+          "request_ms": 51.8,
+          "generation_ms": null,
+          "prompt_tokens_est": null
+        }
+      ]
+    },
+    "scr_minimal": {
+      "p95_request_ms": 54.16,
+      "p95_generation_ms": 0.07,
+      "answer_correct": {
+        "correct": 4,
+        "cases": 5
+      },
+      "citation_correct": {
+        "correct": 4,
+        "cases": 5
+      },
+      "abstained": {
+        "correct": 2,
+        "cases": 2
+      },
+      "cases": [
+        {
+          "case": "certificate-1",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 54.16,
+          "generation_ms": 0.04,
+          "prompt_tokens_est": 81
+        },
+        {
+          "case": "certificate-2",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 51.09,
+          "generation_ms": 0.07,
+          "prompt_tokens_est": 98
+        },
+        {
+          "case": "layout-1",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 43.27,
+          "generation_ms": 0.03,
+          "prompt_tokens_est": 65
+        },
+        {
+          "case": "layout-2",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 36.3,
+          "generation_ms": 0.03,
+          "prompt_tokens_est": 94
+        },
+        {
+          "case": "policy-own",
+          "answer_correct": false,
+          "citation_correct": false,
+          "abstained": null,
+          "request_ms": 40.71,
+          "generation_ms": 0.03,
+          "prompt_tokens_est": null
+        },
+        {
+          "case": "policy-denied",
+          "answer_correct": null,
+          "citation_correct": null,
+          "abstained": true,
+          "request_ms": 38.57,
+          "generation_ms": 0.03,
+          "prompt_tokens_est": null
+        },
+        {
+          "case": "absent",
+          "answer_correct": null,
+          "citation_correct": null,
+          "abstained": true,
+          "request_ms": 33.67,
+          "generation_ms": null,
+          "prompt_tokens_est": null
+        }
+      ]
+    }
+  },
+  "scan": {
+    "case": "scan",
+    "answer_correct": true,
+    "citation_correct": true,
+    "abstained": null,
+    "request_ms": 46.97,
+    "generation_ms": 0.08,
+    "prompt_tokens_est": 192
+  }
+}

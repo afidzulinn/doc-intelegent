@@ -7,7 +7,7 @@ import json
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator
+from typing import TYPE_CHECKING, Any, Iterator
 from urllib.parse import urlparse, urlunparse
 
 from alembic import command
@@ -18,6 +18,9 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import REPO_ROOT, settings
+
+if TYPE_CHECKING:
+    from app.security import Principal
 
 
 def _build_app_url_from_owner(owner_url: str, app_user: str, app_password: str) -> str:
@@ -151,6 +154,15 @@ class DatabaseManager:
         finally:
             session.close()
 
+    def principal_session(self, principal: Principal) -> contextlib.AbstractContextManager[Session]:
+        """Open an RLS session using the authenticated principal's permissions."""
+        return self.app_session(
+            user_id=principal.user_id,
+            tenant_id=principal.tenant_id,
+            allow_sensitive_pii=principal.allow_sensitive_pii,
+            allow_confidential=principal.allow_confidential,
+        )
+
     def record_audit_event(
         self,
         actor_id: str,
@@ -204,6 +216,7 @@ class DatabaseManager:
                       document_versions,
                       documents,
                       audit_events,
+                      access_revocations,
                       users
                     RESTART IDENTITY CASCADE
                     """

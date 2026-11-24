@@ -184,16 +184,15 @@ def extract_ktp_fields(
             raw_val, val_words, conf = _clean_after_colon(line, nik_idx + 1)
             compact = raw_val.replace(" ", "")
             bbox = _union_bbox(val_words) or _union_bbox(line)
-            has_non_digit = not PURE_16_DIGITS_RE.match(compact)
-            needs_reocr = bool(compact) and (has_non_digit or conf < review_threshold)
+            valid_nik = is_valid_indonesian_nik_format(compact)
+            needs_reocr = not valid_nik or conf < review_threshold
 
             if needs_reocr and enable_crop_reocr and page_image is not None and bbox is not None:
                 crop_txt, crop_conf = reocr_field_crop(page_image, bbox)
                 crop_compact = crop_txt.replace(" ", "")
-                if PURE_16_DIGITS_RE.match(crop_compact) and is_valid_indonesian_nik_format(crop_compact):
+                if is_valid_indonesian_nik_format(crop_compact) and (not valid_nik or crop_conf > conf):
                     compact = crop_compact
-                    conf = max(conf, crop_conf)
-                    has_non_digit = False
+                    conf = crop_conf
 
             if PURE_16_DIGITS_RE.match(compact) and is_valid_indonesian_nik_format(compact) and conf >= review_threshold:
                 status = "ditemukan"
@@ -543,6 +542,8 @@ def extract_certificate_fields(
     full_text: str,
     page_num: int = 1,
     review_threshold: float = 0.80,
+    page_image: np.ndarray | None = None,
+    enable_crop_reocr: bool = True,
 ) -> tuple[list[ExtractedFieldCandidate], list[NarrativeSection]]:
     """Extract certificate metadata when label+value exist, plus approved narrative sections for search."""
     lines = _group_words_into_lines(words, y_tol=10.0)
@@ -572,6 +573,15 @@ def extract_certificate_fields(
                 if fname == "tanggal_terbit" and raw_val:
                     raw_val = _normalize_date_iso(raw_val) or raw_val
                 conf = round(sum(w.confidence for w in (val_words or line)) / max(len(val_words or line), 1), 4)
+                bbox = _union_bbox(val_words) or _union_bbox(line)
+                if (
+                    fname == "nomor_sertifikat" and val_words and bbox is not None
+                    and conf < review_threshold and enable_crop_reocr and page_image is not None
+                ):
+                    candidate, crop_conf = reocr_field_crop(page_image, bbox)
+                    if crop_conf > conf and re.fullmatch(r"(?=.*[0-9])[A-Za-z0-9./_-]+", candidate):
+                        raw_val = candidate
+                        conf = crop_conf
                 status = (
                     "ditemukan"
                     if (raw_val and conf >= review_threshold)
@@ -583,7 +593,7 @@ def extract_certificate_fields(
                     status=status,
                     confidence=conf,
                     page_num=page_num,
-                    bbox=_union_bbox(val_words) or _union_bbox(line),
+                    bbox=bbox,
                     evidence_snippet=" ".join(w.text for w in line),
                     is_sensitive=False,
                 )

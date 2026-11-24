@@ -7,7 +7,7 @@ import time
 
 from app.config import settings
 from app.db import DatabaseManager
-from app.ingest import IngestWorker
+from app.ingest_worker import IngestWorker
 from app.security import EncryptedFileStore, get_safe_logger
 
 logger = get_safe_logger("docintel.worker_main")

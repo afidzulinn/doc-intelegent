@@ -31,7 +31,9 @@ def ensure_dirs() -> None:
 
 def prepare_embedding_model() -> None:
     target = MODELS_DIR / "multilingual-e5-small"
-    if (target / "config.json").exists() and any(target.glob("*.safetensors")) or any(target.glob("*.bin")):
+    if (target / "config.json").exists() and any(
+        path.is_file() for path in (target / "model.safetensors", target / "pytorch_model.bin")
+    ):
         print(f"[ok] Embedding model already present at {target}")
         return
     print("[..] Downloading intfloat/multilingual-e5-small ...")
@@ -39,8 +41,9 @@ def prepare_embedding_model() -> None:
 
     snapshot_download(
         repo_id="intfloat/multilingual-e5-small",
+        revision="614241f622f53c4eeff9890bdc4f31cfecc418b3",
         local_dir=str(target),
-        ignore_patterns=["*.onnx*", "onnx/*", "*.ot", "*.msgpack", "rust_model.ot", "tf_model.h5"],
+        ignore_patterns=["onnx/*", "openvino/*", "pytorch_model.bin", "*.ot", "*.msgpack", "tf_model.h5"],
     )
     print(f"[ok] Saved intfloat/multilingual-e5-small -> {target}")
 
@@ -49,13 +52,13 @@ def prepare_gguf_models(include_4b: bool = True) -> None:
     from huggingface_hub import hf_hub_download
 
     specs = [
-        ("Qwen/Qwen3-1.7B-GGUF", "Qwen3-1.7B-Q4_K_M.gguf"),
+        ("ggml-org/Qwen3-1.7B-GGUF", "Qwen3-1.7B-Q4_K_M.gguf", "daeb8e2d528a760970442092f6bf1e55c3b659eb"),
     ]
     if include_4b:
-        specs.append(("Qwen/Qwen3-4B-GGUF", "Qwen3-4B-Q4_K_M.gguf"))
+        specs.append(("Qwen/Qwen3-4B-GGUF", "Qwen3-4B-Q4_K_M.gguf", "bc640142c66e1fdd12af0bd68f40445458f3869b"))
 
     llm_dir = MODELS_DIR / "llm"
-    for repo_id, filename in specs:
+    for repo_id, filename, revision in specs:
         dest = llm_dir / filename
         if dest.exists() and dest.stat().st_size > 100_000_000:
             print(f"[ok] GGUF already present: {dest.name} ({dest.stat().st_size / 1e9:.2f} GB)")
@@ -64,6 +67,7 @@ def prepare_gguf_models(include_4b: bool = True) -> None:
         hf_hub_download(
             repo_id=repo_id,
             filename=filename,
+            revision=revision,
             local_dir=str(llm_dir),
         )
         print(f"[ok] Saved {dest.name} ({dest.stat().st_size / 1e9:.2f} GB)")
@@ -185,16 +189,32 @@ def prepare_paddleocr() -> None:
         use_doc_orientation_classify=False,
         use_doc_unwarping=False,
         use_textline_orientation=True,
+        device="cpu",
+        cpu_threads=4,
+        enable_mkldnn=False,
     )
     dummy = np.full((120, 400, 3), 255, dtype=np.uint8)
     _ = ocr.predict(dummy)
     print(f"[ok] Cached PP-OCRv5 mobile weights in {MODELS_DIR / 'paddleocr'}")
 
 
+def prepare_docling() -> None:
+    from huggingface_hub import snapshot_download
+
+    models = (
+        ("ds4sd/docling-layout-heron", "8f39ad3", ["*.json", "model.safetensors", "README.md"]),
+        ("ds4sd/docling-models", "v2.3.0", ["model_artifacts/tableformer/accurate/*", "README.md"]),
+    )
+    for repo_id, revision, patterns in models:
+        target = MODELS_DIR / "docling" / repo_id.replace("/", "--")
+        snapshot_download(repo_id, revision=revision, local_dir=target, allow_patterns=patterns)
+        print(f"[ok] Saved {repo_id} ({revision}) -> {target}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Prepare local models and binaries.")
     parser.add_argument("--skip-4b", action="store_true", help="Skip downloading Qwen3-4B GGUF")
-    parser.add_argument("--only", choices=["embeddings", "llm", "llama-cpp", "ocr"], default=None)
+    parser.add_argument("--only", choices=["embeddings", "llm", "llama-cpp", "ocr", "docling"], default=None)
     args = parser.parse_args()
 
     ensure_dirs()
@@ -206,6 +226,8 @@ def main() -> None:
         prepare_gguf_models(include_4b=not args.skip_4b)
     if args.only in (None, "ocr"):
         prepare_paddleocr()
+    if args.only == "docling":
+        prepare_docling()
 
 
 if __name__ == "__main__":

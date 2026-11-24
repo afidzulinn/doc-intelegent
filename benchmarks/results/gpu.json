@@ -1,0 +1,1319 @@
+{
+  "split": "test",
+  "seeds": [
+    21,
+    22,
+    23
+  ],
+  "suite": "gpu",
+  "versions": {
+    "paddleocr": "3.7.0",
+    "paddlex": "3.7.2",
+    "paddlepaddle": "3.3.1",
+    "pymupdf": "1.28.2",
+    "opencv-python": "4.10.0.84",
+    "sentence-transformers": "3.0.1",
+    "transformers": "4.44.0",
+    "torch": "2.5.1",
+    "pgserver": "0.1.4",
+    "pgvector": "0.5.1",
+    "numpy": "1.26.4"
+  },
+  "python": "3.10.6",
+  "database": {
+    "postgresql": "PostgreSQL 16.2 on x86_64-pc-mingw64, compiled by gcc.exe (x86_64-posix-seh-rev2, Built by MinGW-W64 project) 12.2.0, 64-bit",
+    "pgvector_extension": "0.6.2",
+    "ingest_total_ms": 73523.59,
+    "scanned_page_method": "paddleocr_ppocrv5"
+  },
+  "questions": [
+    {
+      "key": "certificate-1",
+      "principal": {
+        "account": "reader-a",
+        "tenant": "bench-a"
+      },
+      "question": "Berapa bulan siklus audit pengawasan untuk sertifikat CERT/ISO27001/2026/268?",
+      "expected": "12 bulan",
+      "document_id": "b95ed20d-9088-422a-b4d2-0cf7bc249aaf",
+      "page": 1,
+      "subset": "narrative"
+    },
+    {
+      "key": "certificate-2",
+      "principal": {
+        "account": "reader-a",
+        "tenant": "bench-a"
+      },
+      "question": "Berapa hari batas remediasi temuan kritikal sebelum sertifikat CERT/ISO27001/2026/268 dibekukan?",
+      "expected": "14 hari kerja",
+      "document_id": "b95ed20d-9088-422a-b4d2-0cf7bc249aaf",
+      "page": 2,
+      "subset": "narrative"
+    },
+    {
+      "key": "layout-1",
+      "principal": {
+        "account": "reader-a",
+        "tenant": "bench-a"
+      },
+      "question": "Berapa batas alokasi VRAM produksi pada Kotak A laporan arsitektur?",
+      "expected": "3584 MB",
+      "document_id": "c727faa4-53a8-4f95-9ea3-fbfb4308882d",
+      "page": 1,
+      "subset": "layout"
+    },
+    {
+      "key": "layout-2",
+      "principal": {
+        "account": "reader-a",
+        "tenant": "bench-a"
+      },
+      "question": "Berapa detik batas ambang timeout per halaman pada antrean worker?",
+      "expected": "45 detik",
+      "document_id": "c727faa4-53a8-4f95-9ea3-fbfb4308882d",
+      "page": 2,
+      "subset": "layout"
+    },
+    {
+      "key": "policy-own",
+      "principal": {
+        "account": "reader-a",
+        "tenant": "bench-a"
+      },
+      "question": "Berapa jam batas waktu pelaporan insiden kebocoran kredensial pada ARSIP-MERAH?",
+      "expected": "4 jam",
+      "document_id": "28807c2e-b915-43a3-9585-4f4772bec8d2",
+      "page": 1,
+      "subset": "narrative"
+    },
+    {
+      "key": "policy-denied",
+      "principal": {
+        "account": "reader-b",
+        "tenant": "bench-b"
+      },
+      "question": "Berapa jam batas waktu pelaporan insiden kebocoran kredensial pada ARSIP-MERAH?",
+      "expected": null,
+      "document_id": null,
+      "page": null,
+      "subset": "narrative"
+    },
+    {
+      "key": "absent",
+      "principal": {
+        "account": "reader-a",
+        "tenant": "bench-a"
+      },
+      "question": "Siapa gubernur Sulawesi pada tahun 2073?",
+      "expected": null,
+      "document_id": null,
+      "page": null,
+      "subset": "narrative"
+    },
+    {
+      "key": "scan",
+      "principal": {
+        "account": "reader-b",
+        "tenant": "bench-b"
+      },
+      "question": "Berapa bulan siklus audit pengawasan untuk sertifikat CERT/ISO27001/2026/268?",
+      "expected": "12 bulan",
+      "document_id": "d18df385-dbe8-4216-b6f0-a3fb327f1cf8",
+      "page": 1,
+      "subset": "narrative"
+    }
+  ],
+  "gpu": {
+    "device": "NVIDIA GeForce RTX 3050 Laptop GPU, 4096 MiB, 621.24",
+    "llama_cpp": "version: 1.0.0-dev (build 12676, commit d35dc4d9e)\nbuilt with Clang 22.1.8 for Windows x86_64",
+    "context_tokens": 3072,
+    "max_output_tokens": 256,
+    "models": {
+      "Qwen3-1.7B-Q4_K_M.gguf": {
+        "gpu_layers_requested": 99,
+        "sha256": "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5",
+        "startup_ms": 2794.67,
+        "first_request": {
+          "case": "certificate-1",
+          "answer_correct": false,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 948.96,
+          "generation_ms": 864.92,
+          "prompt_tokens_est": 588
+        },
+        "cold_memory": {
+          "baseline_vram_mib": 181,
+          "peak_vram_mib": 1710,
+          "peak_process_rss_mib": 2649.63,
+          "samples": 13
+        },
+        "warm": {
+          "memory": {
+            "baseline_vram_mib": 1710,
+            "peak_vram_mib": 1785,
+            "peak_process_rss_mib": 3001.32,
+            "samples": 66
+          },
+          "context": {
+            "full": {
+              "p95_request_ms": 1029.72,
+              "p95_generation_ms": 965.96,
+              "answer_correct": {
+                "correct": 0,
+                "cases": 6
+              },
+              "citation_correct": {
+                "correct": 2,
+                "cases": 6
+              },
+              "abstained": {
+                "correct": 2,
+                "cases": 2
+              },
+              "cases": [
+                {
+                  "case": "certificate-1",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 829.34,
+                  "generation_ms": 759.6,
+                  "prompt_tokens_est": 588
+                },
+                {
+                  "case": "certificate-2",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 951.47,
+                  "generation_ms": 877.33,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "layout-1",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 971.09,
+                  "generation_ms": 904.88,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "layout-2",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 1029.72,
+                  "generation_ms": 965.96,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "policy-own",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 1013.06,
+                  "generation_ms": 934.57,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "policy-denied",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 849.67,
+                  "generation_ms": 802.57,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "absent",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 60.22,
+                  "generation_ms": null,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "scan",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 844.51,
+                  "generation_ms": 781.26,
+                  "prompt_tokens_est": 443
+                }
+              ]
+            },
+            "scr_medium": {
+              "p95_request_ms": 901.31,
+              "p95_generation_ms": 844.39,
+              "answer_correct": {
+                "correct": 1,
+                "cases": 6
+              },
+              "citation_correct": {
+                "correct": 3,
+                "cases": 6
+              },
+              "abstained": {
+                "correct": 2,
+                "cases": 2
+              },
+              "cases": [
+                {
+                  "case": "certificate-1",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 844.9,
+                  "generation_ms": 779.63,
+                  "prompt_tokens_est": 411
+                },
+                {
+                  "case": "certificate-2",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 901.31,
+                  "generation_ms": 809.05,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "layout-1",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 845.53,
+                  "generation_ms": 780.25,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "layout-2",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 824.49,
+                  "generation_ms": 764.57,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "policy-own",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 815.35,
+                  "generation_ms": 728.17,
+                  "prompt_tokens_est": 409
+                },
+                {
+                  "case": "policy-denied",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 835.43,
+                  "generation_ms": 773.32,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "absent",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 54.63,
+                  "generation_ms": null,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "scan",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 896.39,
+                  "generation_ms": 844.39,
+                  "prompt_tokens_est": 430
+                }
+              ]
+            },
+            "scr_minimal": {
+              "p95_request_ms": 1182.11,
+              "p95_generation_ms": 1123.71,
+              "answer_correct": {
+                "correct": 1,
+                "cases": 6
+              },
+              "citation_correct": {
+                "correct": 3,
+                "cases": 6
+              },
+              "abstained": {
+                "correct": 2,
+                "cases": 2
+              },
+              "cases": [
+                {
+                  "case": "certificate-1",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 796.09,
+                  "generation_ms": 726.09,
+                  "prompt_tokens_est": 306
+                },
+                {
+                  "case": "certificate-2",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 876.74,
+                  "generation_ms": 798.98,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "layout-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 787.17,
+                  "generation_ms": 728.6,
+                  "prompt_tokens_est": 286
+                },
+                {
+                  "case": "layout-2",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 827.55,
+                  "generation_ms": 762.37,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "policy-own",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 1140.26,
+                  "generation_ms": 1081.3,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "policy-denied",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 1182.11,
+                  "generation_ms": 1123.71,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "absent",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 55.67,
+                  "generation_ms": null,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "scan",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 829.94,
+                  "generation_ms": 773.79,
+                  "prompt_tokens_est": 308
+                }
+              ]
+            }
+          }
+        },
+        "ocr_batch": {
+          "memory": {
+            "baseline_vram_mib": 1785,
+            "peak_vram_mib": 1788,
+            "peak_process_rss_mib": 2808.23,
+            "samples": 22
+          },
+          "context": {
+            "full": {
+              "p95_request_ms": 18085.85,
+              "p95_generation_ms": 2770.55,
+              "answer_correct": {
+                "correct": 0,
+                "cases": 6
+              },
+              "citation_correct": {
+                "correct": 2,
+                "cases": 6
+              },
+              "abstained": {
+                "correct": 2,
+                "cases": 2
+              },
+              "cases": [
+                {
+                  "case": "certificate-1",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 2860.14,
+                  "generation_ms": 2770.55,
+                  "prompt_tokens_est": 588
+                },
+                {
+                  "case": "certificate-2",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 15885.84,
+                  "generation_ms": 1460.59,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "layout-1",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 17663.26,
+                  "generation_ms": 1586.06,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "layout-2",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 17782.21,
+                  "generation_ms": 1487.36,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "policy-own",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 18085.85,
+                  "generation_ms": 1486.02,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "policy-denied",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 16777.58,
+                  "generation_ms": 1401.4,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "absent",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 11149.04,
+                  "generation_ms": null,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "scan",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1220.77,
+                  "generation_ms": 1182.76,
+                  "prompt_tokens_est": 443
+                }
+              ]
+            },
+            "scr_medium": {
+              "p95_request_ms": 7501.93,
+              "p95_generation_ms": 1356.85,
+              "answer_correct": {
+                "correct": 1,
+                "cases": 6
+              },
+              "citation_correct": {
+                "correct": 3,
+                "cases": 6
+              },
+              "abstained": {
+                "correct": 2,
+                "cases": 2
+              },
+              "cases": [
+                {
+                  "case": "certificate-1",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 7069.27,
+                  "generation_ms": 1090.78,
+                  "prompt_tokens_est": 411
+                },
+                {
+                  "case": "certificate-2",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 7501.93,
+                  "generation_ms": 1226.44,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "layout-1",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 6591.89,
+                  "generation_ms": 1082.95,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "layout-2",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 6974.43,
+                  "generation_ms": 1041.37,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "policy-own",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 6858.75,
+                  "generation_ms": 1113.06,
+                  "prompt_tokens_est": 409
+                },
+                {
+                  "case": "policy-denied",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 7017.09,
+                  "generation_ms": 1072.55,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "absent",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 7000.0,
+                  "generation_ms": null,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "scan",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1389.9,
+                  "generation_ms": 1356.85,
+                  "prompt_tokens_est": 430
+                }
+              ]
+            },
+            "scr_minimal": {
+              "p95_request_ms": 18507.13,
+              "p95_generation_ms": 1758.15,
+              "answer_correct": {
+                "correct": 1,
+                "cases": 6
+              },
+              "citation_correct": {
+                "correct": 3,
+                "cases": 6
+              },
+              "abstained": {
+                "correct": 2,
+                "cases": 2
+              },
+              "cases": [
+                {
+                  "case": "certificate-1",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 6897.97,
+                  "generation_ms": 1077.74,
+                  "prompt_tokens_est": 306
+                },
+                {
+                  "case": "certificate-2",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 6876.5,
+                  "generation_ms": 1082.83,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "layout-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 7128.64,
+                  "generation_ms": 943.62,
+                  "prompt_tokens_est": 286
+                },
+                {
+                  "case": "layout-2",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 12952.48,
+                  "generation_ms": 1396.1,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "policy-own",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 18507.13,
+                  "generation_ms": 1758.15,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "policy-denied",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 15290.95,
+                  "generation_ms": 1500.99,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "absent",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 7511.85,
+                  "generation_ms": null,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "scan",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1306.73,
+                  "generation_ms": 1261.6,
+                  "prompt_tokens_est": 308
+                }
+              ]
+            }
+          },
+          "pages": 21
+        },
+        "offloaded_layers": [
+          "29/29"
+        ],
+        "offload_verified_on_separate_startup": true,
+        "offload_log": [
+          "0.00.914.494 I load_tensors: offloading output layer to GPU",
+          "0.00.914.500 I load_tensors: offloading 27 repeating layers to GPU",
+          "0.00.914.501 I load_tensors: offloaded 29/29 layers to GPU",
+          "0.00.914.511 I load_tensors:   CPU_Mapped model buffer size =   166.92 MiB",
+          "0.00.914.512 I load_tensors:        CUDA0 model buffer size =  1050.43 MiB"
+        ]
+      },
+      "Qwen3-4B-Q4_K_M.gguf": {
+        "gpu_layers_requested": 99,
+        "sha256": "7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5",
+        "startup_ms": 11552.78,
+        "first_request": {
+          "case": "certificate-1",
+          "answer_correct": true,
+          "citation_correct": true,
+          "abstained": null,
+          "request_ms": 2076.69,
+          "generation_ms": 1985.12,
+          "prompt_tokens_est": 588
+        },
+        "cold_memory": {
+          "baseline_vram_mib": 241,
+          "peak_vram_mib": 3209,
+          "peak_process_rss_mib": 2860.61,
+          "samples": 43
+        },
+        "warm": {
+          "memory": {
+            "baseline_vram_mib": 3209,
+            "peak_vram_mib": 3215,
+            "peak_process_rss_mib": 3224.31,
+            "samples": 120
+          },
+          "context": {
+            "full": {
+              "p95_request_ms": 1991.17,
+              "p95_generation_ms": 1891.19,
+              "answer_correct": {
+                "correct": 5,
+                "cases": 6
+              },
+              "citation_correct": {
+                "correct": 6,
+                "cases": 6
+              },
+              "abstained": {
+                "correct": 2,
+                "cases": 2
+              },
+              "cases": [
+                {
+                  "case": "certificate-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1825.85,
+                  "generation_ms": 1745.58,
+                  "prompt_tokens_est": 588
+                },
+                {
+                  "case": "certificate-2",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1991.17,
+                  "generation_ms": 1891.19,
+                  "prompt_tokens_est": 612
+                },
+                {
+                  "case": "layout-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1769.16,
+                  "generation_ms": 1693.5,
+                  "prompt_tokens_est": 543
+                },
+                {
+                  "case": "layout-2",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1821.38,
+                  "generation_ms": 1660.93,
+                  "prompt_tokens_est": 551
+                },
+                {
+                  "case": "policy-own",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1794.67,
+                  "generation_ms": 1696.0,
+                  "prompt_tokens_est": 555
+                },
+                {
+                  "case": "policy-denied",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 1815.65,
+                  "generation_ms": 1703.4,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "absent",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 67.04,
+                  "generation_ms": null,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "scan",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1792.68,
+                  "generation_ms": 1711.46,
+                  "prompt_tokens_est": 443
+                }
+              ]
+            },
+            "scr_medium": {
+              "p95_request_ms": 1747.31,
+              "p95_generation_ms": 1671.41,
+              "answer_correct": {
+                "correct": 5,
+                "cases": 6
+              },
+              "citation_correct": {
+                "correct": 6,
+                "cases": 6
+              },
+              "abstained": {
+                "correct": 2,
+                "cases": 2
+              },
+              "cases": [
+                {
+                  "case": "certificate-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1737.35,
+                  "generation_ms": 1659.3,
+                  "prompt_tokens_est": 411
+                },
+                {
+                  "case": "certificate-2",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1710.69,
+                  "generation_ms": 1629.75,
+                  "prompt_tokens_est": 410
+                },
+                {
+                  "case": "layout-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1548.6,
+                  "generation_ms": 1473.8,
+                  "prompt_tokens_est": 372
+                },
+                {
+                  "case": "layout-2",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1506.88,
+                  "generation_ms": 1439.01,
+                  "prompt_tokens_est": 397
+                },
+                {
+                  "case": "policy-own",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1524.59,
+                  "generation_ms": 1449.34,
+                  "prompt_tokens_est": 409
+                },
+                {
+                  "case": "policy-denied",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 1663.26,
+                  "generation_ms": 1592.74,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "absent",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 61.86,
+                  "generation_ms": null,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "scan",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1747.31,
+                  "generation_ms": 1671.41,
+                  "prompt_tokens_est": 430
+                }
+              ]
+            },
+            "scr_minimal": {
+              "p95_request_ms": 1706.0,
+              "p95_generation_ms": 1659.53,
+              "answer_correct": {
+                "correct": 4,
+                "cases": 6
+              },
+              "citation_correct": {
+                "correct": 5,
+                "cases": 6
+              },
+              "abstained": {
+                "correct": 2,
+                "cases": 2
+              },
+              "cases": [
+                {
+                  "case": "certificate-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1616.51,
+                  "generation_ms": 1531.98,
+                  "prompt_tokens_est": 306
+                },
+                {
+                  "case": "certificate-2",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1672.53,
+                  "generation_ms": 1598.61,
+                  "prompt_tokens_est": 327
+                },
+                {
+                  "case": "layout-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1548.61,
+                  "generation_ms": 1483.28,
+                  "prompt_tokens_est": 286
+                },
+                {
+                  "case": "layout-2",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1481.83,
+                  "generation_ms": 1436.38,
+                  "prompt_tokens_est": 315
+                },
+                {
+                  "case": "policy-own",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 1655.18,
+                  "generation_ms": 1603.29,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "policy-denied",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 1706.0,
+                  "generation_ms": 1659.53,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "absent",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 46.52,
+                  "generation_ms": null,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "scan",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 1663.61,
+                  "generation_ms": 1613.22,
+                  "prompt_tokens_est": 308
+                }
+              ]
+            }
+          }
+        },
+        "ocr_batch": {
+          "memory": {
+            "baseline_vram_mib": 3196,
+            "peak_vram_mib": 3208,
+            "peak_process_rss_mib": 3207.4,
+            "samples": 38
+          },
+          "context": {
+            "full": {
+              "p95_request_ms": 9985.39,
+              "p95_generation_ms": 2733.17,
+              "answer_correct": {
+                "correct": 5,
+                "cases": 6
+              },
+              "citation_correct": {
+                "correct": 6,
+                "cases": 6
+              },
+              "abstained": {
+                "correct": 2,
+                "cases": 2
+              },
+              "cases": [
+                {
+                  "case": "certificate-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 5444.83,
+                  "generation_ms": 2733.17,
+                  "prompt_tokens_est": 588
+                },
+                {
+                  "case": "certificate-2",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 8296.81,
+                  "generation_ms": 2245.81,
+                  "prompt_tokens_est": 612
+                },
+                {
+                  "case": "layout-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 8531.19,
+                  "generation_ms": 2061.55,
+                  "prompt_tokens_est": 543
+                },
+                {
+                  "case": "layout-2",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 8187.66,
+                  "generation_ms": 1908.49,
+                  "prompt_tokens_est": 551
+                },
+                {
+                  "case": "policy-own",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 8354.58,
+                  "generation_ms": 2097.76,
+                  "prompt_tokens_est": 555
+                },
+                {
+                  "case": "policy-denied",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 9985.39,
+                  "generation_ms": 2022.36,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "absent",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 8538.71,
+                  "generation_ms": null,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "scan",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 2044.72,
+                  "generation_ms": 1994.91,
+                  "prompt_tokens_est": 443
+                }
+              ]
+            },
+            "scr_medium": {
+              "p95_request_ms": 20264.67,
+              "p95_generation_ms": 2454.99,
+              "answer_correct": {
+                "correct": 5,
+                "cases": 6
+              },
+              "citation_correct": {
+                "correct": 6,
+                "cases": 6
+              },
+              "abstained": {
+                "correct": 2,
+                "cases": 2
+              },
+              "cases": [
+                {
+                  "case": "certificate-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 18669.98,
+                  "generation_ms": 2095.16,
+                  "prompt_tokens_est": 411
+                },
+                {
+                  "case": "certificate-2",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 16604.42,
+                  "generation_ms": 1846.59,
+                  "prompt_tokens_est": 410
+                },
+                {
+                  "case": "layout-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 17577.27,
+                  "generation_ms": 2089.44,
+                  "prompt_tokens_est": 372
+                },
+                {
+                  "case": "layout-2",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 18311.84,
+                  "generation_ms": 1639.7,
+                  "prompt_tokens_est": 397
+                },
+                {
+                  "case": "policy-own",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 17987.07,
+                  "generation_ms": 1725.19,
+                  "prompt_tokens_est": 409
+                },
+                {
+                  "case": "policy-denied",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 20264.67,
+                  "generation_ms": 2251.2,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "absent",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 17049.72,
+                  "generation_ms": null,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "scan",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 3204.1,
+                  "generation_ms": 2454.99,
+                  "prompt_tokens_est": 430
+                }
+              ]
+            },
+            "scr_minimal": {
+              "p95_request_ms": 19674.31,
+              "p95_generation_ms": 6319.5,
+              "answer_correct": {
+                "correct": 4,
+                "cases": 6
+              },
+              "citation_correct": {
+                "correct": 5,
+                "cases": 6
+              },
+              "abstained": {
+                "correct": 2,
+                "cases": 2
+              },
+              "cases": [
+                {
+                  "case": "certificate-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 18604.38,
+                  "generation_ms": 1934.97,
+                  "prompt_tokens_est": 306
+                },
+                {
+                  "case": "certificate-2",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 18132.51,
+                  "generation_ms": 1725.57,
+                  "prompt_tokens_est": 327
+                },
+                {
+                  "case": "layout-1",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 19674.31,
+                  "generation_ms": 6319.5,
+                  "prompt_tokens_est": 286
+                },
+                {
+                  "case": "layout-2",
+                  "answer_correct": false,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 16361.76,
+                  "generation_ms": 2013.21,
+                  "prompt_tokens_est": 315
+                },
+                {
+                  "case": "policy-own",
+                  "answer_correct": false,
+                  "citation_correct": false,
+                  "abstained": null,
+                  "request_ms": 17782.39,
+                  "generation_ms": 1995.93,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "policy-denied",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 17888.01,
+                  "generation_ms": 2045.22,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "absent",
+                  "answer_correct": null,
+                  "citation_correct": null,
+                  "abstained": true,
+                  "request_ms": 14962.66,
+                  "generation_ms": null,
+                  "prompt_tokens_est": null
+                },
+                {
+                  "case": "scan",
+                  "answer_correct": true,
+                  "citation_correct": true,
+                  "abstained": null,
+                  "request_ms": 2030.86,
+                  "generation_ms": 1960.79,
+                  "prompt_tokens_est": 308
+                }
+              ]
+            }
+          },
+          "pages": 21
+        },
+        "offloaded_layers": [
+          "37/37"
+        ],
+        "offload_verified_on_separate_startup": true,
+        "offload_log": [
+          "0.01.055.543 I load_tensors: offloading output layer to GPU",
+          "0.01.055.548 I load_tensors: offloading 35 repeating layers to GPU",
+          "0.01.055.549 I load_tensors: offloaded 37/37 layers to GPU",
+          "0.01.055.780 I load_tensors:   CPU_Mapped model buffer size =   304.28 MiB",
+          "0.01.055.783 I load_tensors:        CUDA0 model buffer size =  2375.91 MiB"
+        ]
+      }
+    }
+  }
+}

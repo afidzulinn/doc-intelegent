@@ -102,6 +102,21 @@ def test_ktp_extractor_preserves_nik_string_and_flags_ambiguous_digits() -> None
     assert ambig["nik"].status == "perlu_verifikasi"
 
 
+def test_crop_recovery_uses_its_own_confidence(monkeypatch: pytest.MonkeyPatch) -> None:
+    image = np.zeros((100, 450, 3), dtype=np.uint8)
+    words = [OCRWord("NIK", [50, 70, 100, 95]), OCRWord("31710115O890000B", [165, 70, 430, 95], 0.97)]
+
+    monkeypatch.setattr("app.extractors.reocr_field_crop", lambda *_: ("3171011508900008", 0.65))
+    candidate = next(field for field in extract_ktp_fields(words, page_image=image) if field.field_name == "nik")
+    assert candidate.field_value == "3171011508900008"
+    assert candidate.confidence == 0.65
+    assert candidate.status == "perlu_verifikasi"
+
+    monkeypatch.setattr("app.extractors.reocr_field_crop", lambda *_: ("3171011508900008", 0.95))
+    candidate = next(field for field in extract_ktp_fields(words, page_image=image) if field.field_name == "nik")
+    assert candidate.status == "ditemukan"
+
+
 def test_kk_extractor_keeps_same_row_association_including_wrapped_names() -> None:
     pdf_bytes, expected_members = generate_dense_wrapped_kk_pdf(seed=11)
     page_res = inspect_pdf_page_or_ocr(pdf_bytes, page_index=0)
