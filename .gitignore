@@ -1,12 +1,16 @@
 .venv/
 .venv-docling/
+node_modules/
+web/node_modules/
 0.26.0
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.superpowers/
 .pgdata*/
 storage/
 models/
+dataset/
 bin/
 .env
 *.gguf

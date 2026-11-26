@@ -26,9 +26,12 @@ import psutil
 from sqlalchemy import text
 
 from app.config import REPO_ROOT, settings
+from app.chunking import embedding_text_from_search_text
 from app.db import DatabaseManager
+from app.evaluation import aggregate_scores, evaluate_rag_samples
+from app.eximbank_cases import EximbankWorkload, build_eximbank_corpus
 from app.extractors import extract_certificate_fields, extract_kk_members, extract_ktp_fields
-from app.inference import DeterministicTestLLMClient, LlamaCppServerClient
+from app.inference import DeterministicTestLLMClient, create_llm_client
 from app.ingest import IngestService
 from app.ingest_worker import IngestWorker
 from app.ocr import inspect_pdf_page_or_ocr
@@ -391,7 +394,8 @@ def sample_memory(server: psutil.Process):
     def sample():
         while not stop.is_set():
             try:
-                ram = (server.memory_info().rss + rss.memory_info().rss) / (1024 * 1024)
+                ram_bytes = server.memory_info().rss + rss.memory_info().rss
+                ram = ram_bytes / (1024 * 1024)
                 vram = gpu_memory()
             except (psutil.NoSuchProcess, subprocess.SubprocessError, ValueError):
                 break
@@ -475,6 +479,7 @@ def compare_gpu(rag: SearchAndRAGService, questions: list[Question], args: argpa
     results = {
         "device": device, "llama_cpp": (llama_version.stdout + llama_version.stderr).strip(),
         "context_tokens": settings.llm_context_tokens, "max_output_tokens": settings.llm_max_tokens,
+        "llm_transport": settings.llm_transport,
         "models": {},
     }
     base_url = f"http://127.0.0.1:{args.port}"
@@ -496,7 +501,7 @@ def compare_gpu(rag: SearchAndRAGService, questions: list[Question], args: argpa
                 process = subprocess.Popen(
                     command, stdout=console, stderr=subprocess.STDOUT, **windows_background(),
                 )
-            rag.llm_client = LlamaCppServerClient(base_url, model.name)
+            rag.llm_client = create_llm_client(base_url, model.name)
             try:
                 server = psutil.Process(process.pid)
                 with sample_memory(server) as cold_memory:
@@ -531,9 +536,556 @@ def compare_gpu(rag: SearchAndRAGService, questions: list[Question], args: argpa
     return results
 
 
+def run_ragas_suite(
+    rag: SearchAndRAGService,
+    grouped: dict[Principal, list[dict[str, Any]]],
+    use_llm_judge: bool,
+) -> dict[str, Any]:
+    """Evaluate samples per principal (RLS differs per account) and merge into one report."""
+    samples: list[dict[str, Any]] = []
+    judge_modes: dict[str, int] = {}
+    fallback_reasons: set[str] = set()
+    started = time.perf_counter()
+    for principal, items in grouped.items():
+        report = evaluate_rag_samples(rag, principal, items, use_ragas_llm_judge=use_llm_judge)
+        judge_modes[report["judge_mode"]] = judge_modes.get(report["judge_mode"], 0) + report["sample_count"]
+        if report["judge_fallback_reason"]:
+            fallback_reasons.add(report["judge_fallback_reason"])
+        samples.extend(
+            {**s, "principal": {"account": principal.user_id, "tenant": principal.tenant_id}}
+            for s in report["samples"]
+        )
+    return {
+        "judge_modes": judge_modes,
+        "judge_fallback_reasons": sorted(fallback_reasons),
+        "sample_count": len(samples),
+        "total_ms": round(elapsed(started), 2),
+        "aggregate": aggregate_scores(samples),
+        "samples": samples,
+    }
+
+
+SCALE_PERMISSIONS = frozenset({
+    "doc:read", "search:query", "confidential:read", "pii:read_sensitive", "pii:read_unmasked",
+})
+
+
+def optional_gpu_memory() -> int | None:
+    try:
+        return gpu_memory()
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
+@contextlib.contextmanager
+def resource_sampler(interval: float = 0.25):
+    """Sample this process' RSS (+ child processes such as pgserver/llama-server) and GPU VRAM."""
+    proc = psutil.Process()
+    stats: dict[str, Any] = {"peak_rss_mib": 0.0, "peak_vram_mib": optional_gpu_memory(), "samples": 0}
+    has_gpu = stats["peak_vram_mib"] is not None
+    stop = threading.Event()
+
+    def sample() -> None:
+        while not stop.is_set():
+            try:
+                rss = proc.memory_info().rss
+                for child in proc.children(recursive=True):
+                    with contextlib.suppress(psutil.Error):
+                        rss += child.memory_info().rss
+                stats["peak_rss_mib"] = max(stats["peak_rss_mib"], round(rss / (1024 * 1024), 1))
+                if has_gpu:
+                    vram = optional_gpu_memory()
+                    if vram is not None:
+                        stats["peak_vram_mib"] = max(stats["peak_vram_mib"], vram)
+                stats["samples"] += 1
+            except psutil.Error:
+                pass
+            stop.wait(interval)
+
+    thread = threading.Thread(target=sample, daemon=True)
+    thread.start()
+    try:
+        yield stats
+    finally:
+        stop.set()
+        thread.join()
+
+
+def _rate_per_min(pages: int, ms: float) -> float | None:
+    return round(pages / (ms / 60000.0), 2) if pages and ms > 0 else None
+
+
+def scale_once(
+    workload: EximbankWorkload, db: DatabaseManager, store: EncryptedFileStore, llm: Any,
+) -> dict[str, Any]:
+    """Ingest one workload and measure CPU ingest, storage, structured lookup, and unstructured RAG."""
+    service = IngestService(db, store)
+    doc_ids: dict[str, str] = {}
+    for d in workload.documents:
+        doc_ids[d.key] = service.enqueue_upload(d.filename, d.raw, d.workspace, "loader").document_id
+    by_db_id = {doc_ids[d.key]: d for d in workload.documents}
+
+    worker = IngestWorker(db, store, worker_id="scale")
+    job_ms: list[float] = []
+    started = time.perf_counter()
+    while True:
+        t0 = time.perf_counter()
+        if not worker.process_next_job():
+            break
+        job_ms.append(elapsed(t0))
+    ingest_total_ms = elapsed(started)
+
+    with db.owner_session() as s:
+        statuses = dict(s.execute(text("SELECT id, status FROM documents")).tuples().all())
+        page_rows = s.execute(text("""
+            SELECT document_id, count(*) AS pages, coalesce(sum(processing_ms), 0) AS ms,
+                   bool_or(extraction_method = 'paddleocr_ppocrv5') AS ocr
+            FROM document_pages GROUP BY document_id
+        """)).all()
+        chunk_texts = s.execute(text("SELECT content FROM document_chunks WHERE is_active")).scalars().all()
+        storage = s.execute(text("""
+            SELECT coalesce(sum(pg_column_size(embedding)), 0) AS vec,
+                   pg_total_relation_size('document_chunks') AS chunks_total
+            FROM document_chunks
+        """)).one()
+        kk_rows = s.execute(text("SELECT document_id, nik FROM kk_members WHERE is_active")).all()
+        ktp_rows = dict(s.execute(text(
+            "SELECT document_id, field_value FROM extracted_fields WHERE is_active AND field_name = 'nik'"
+        )).tuples().all())
+
+    digital = [r for r in page_rows if not r.ocr]
+    scanned = [r for r in page_rows if r.ocr]
+    rag = SearchAndRAGService(db, llm)
+    tokenizer = rag.embedder.tokenizer
+    embed_tokens = sum(
+        len(tokenizer.encode(f"passage: {embedding_text_from_search_text(c)}", add_special_tokens=True))
+        for c in chunk_texts
+    )
+
+    # ---- structured: SQL field lookup + UC-1 extraction accuracy
+    principals = {ws: Principal(f"analis-{ws}", ws, "analis", SCALE_PERMISSIONS) for ws in workload.workspaces}
+    sql_ms: list[float] = []
+    structured_ok = structured_total = 0
+    for q in (q for q in workload.queries if q.kind == "structured"):
+        t0 = time.perf_counter()
+        res = rag.answer_question(principals[q.workspace], q.question, document_id=doc_ids[q.doc_key])
+        sql_ms.append(elapsed(t0))
+        structured_total += 1
+        structured_ok += res.get("answer") == q.ground_truth
+    kk_by_doc: dict[str, set[str]] = {}
+    for r in kk_rows:
+        kk_by_doc.setdefault(r.document_id, set()).add(r.nik)
+    for db_id, d in by_db_id.items():
+        if d.truth.get("doc_type") == "kk":
+            for m in d.truth["members"]:
+                structured_total += 1
+                structured_ok += m["nik"] in kk_by_doc.get(db_id, set())
+        elif d.truth.get("doc_type") == "ktp":
+            structured_total += 1
+            structured_ok += ktp_rows.get(db_id) == d.truth["nik"]
+
+    # ---- unstructured: corpus-wide hybrid retrieval, grounded answers, cross-division canaries
+    unstructured = [q for q in workload.queries if q.kind == "unstructured"]
+    retrieval_ms: list[float] = []
+    answer_ms: list[float] = []
+    hits = answers_ok = citations_ok = leaks = 0
+    for q in unstructured:
+        principal = principals[q.workspace]
+        target = doc_ids[q.doc_key]
+        t0 = time.perf_counter()
+        chunks = rag.retrieve_chunks(principal, q.question, top_k=5, retrieval_mode="hybrid")
+        retrieval_ms.append(elapsed(t0))
+        hits += any(c.document_id == target and c.page_num == q.expected_page for c in chunks[:5])
+        t0 = time.perf_counter()
+        res = rag.answer_question(principal, q.question)
+        answer_ms.append(elapsed(t0))
+        answers_ok += q.ground_truth.casefold() in (res.get("answer") or "").casefold()
+        citations_ok += any(c["document_id"] == target for c in res.get("citations") or [])
+        if q.canary:
+            for ws in workload.workspaces:
+                if ws == q.workspace:
+                    continue
+                other = principals[ws]
+                leaked_chunks = rag.retrieve_chunks(other, q.question, top_k=5, retrieval_mode="hybrid")
+                leaked_answer = rag.answer_question(other, q.question)
+                leaks += any(c.document_id == target for c in leaked_chunks) or q.canary in json.dumps(leaked_answer)
+
+    ragas_samples = unstructured[:30]
+    ragas_report = run_ragas_suite(rag, {
+        principals[ws]: [
+            {"question": q.question, "ground_truth": q.ground_truth, "document_id": doc_ids[q.doc_key]}
+            for q in ragas_samples if q.workspace == ws
+        ]
+        for ws in workload.workspaces
+        if any(q.workspace == ws for q in ragas_samples)
+    }, use_llm_judge=False) if ragas_samples else None
+
+    return {
+        "documents": len(workload.documents),
+        "documents_by_use_case": workload.count_by("use_case"),
+        "documents_by_kind": workload.count_by("data_kind"),
+        "scanned_documents": sum(d.scanned for d in workload.documents),
+        "documents_failed": sum(1 for st in statuses.values() if st == "failed"),
+        "documents_needs_review": sum(1 for st in statuses.values() if st == "needs_review"),
+        "pages_total": sum(r.pages for r in page_rows),
+        "ingest_total_ms": round(ingest_total_ms, 1),
+        "ingest_p95_ms": p95(job_ms),
+        "pages_per_min": _rate_per_min(sum(r.pages for r in page_rows), ingest_total_ms),
+        "pages_per_min_digital": _rate_per_min(sum(r.pages for r in digital), sum(r.ms for r in digital)),
+        "pages_per_min_scan_ocr": _rate_per_min(sum(r.pages for r in scanned), sum(r.ms for r in scanned)),
+        "chunks": len(chunk_texts),
+        "embed_tokens_total": embed_tokens,
+        "pgvector_bytes": int(storage.vec),
+        "document_chunks_total_bytes": int(storage.chunks_total),
+        "structured": {
+            "queries_and_fields": structured_total,
+            "accuracy": round(structured_ok / structured_total, 4) if structured_total else None,
+            "sql_lookup_p95_ms": p95(sql_ms),
+        },
+        "unstructured": {
+            "queries": len(unstructured),
+            "hybrid_retrieval_p95_ms": p95(retrieval_ms),
+            "answer_p95_ms": p95(answer_ms),
+            "recall_at_5": round(hits / len(unstructured), 4) if unstructured else None,
+            "answer_accuracy": round(answers_ok / len(unstructured), 4) if unstructured else None,
+            "citation_accuracy": round(citations_ok / len(unstructured), 4) if unstructured else None,
+            "ragas_deterministic": ragas_report["aggregate"] if ragas_report else None,
+        },
+        "cross_division_canary_leaks": leaks,
+        # flat aliases used by the README table and regression tests
+        "sql_lookup_p95_ms": p95(sql_ms),
+        "hybrid_retrieval_p95_ms": p95(retrieval_ms),
+        "recall_at_5": round(hits / len(unstructured), 4) if unstructured else None,
+    }
+
+
+def compare_scale(
+    counts: list[int],
+    scan_ratio: float = 0.25,
+    *,
+    seed: int = 42,
+    llm_client: Any = None,
+    db_factory: Any = None,
+) -> dict[str, Any]:
+    """Run the Eximbank workload at each N on a fresh database and report capacity metrics."""
+    factory = db_factory or benchmark_db
+    llm = llm_client or DeterministicTestLLMClient()
+    results = []
+    for n in counts:
+        print(f"Skala N={n} (scan_ratio={scan_ratio})", file=sys.stderr, flush=True)
+        workload = build_eximbank_corpus(n, scan_ratio=scan_ratio, seed=seed)
+        with factory() as (db, store), resource_sampler() as resources:
+            row = scale_once(workload, db, store, llm)
+        row.update({"n": n, "peak_rss_mib": resources["peak_rss_mib"], "peak_vram_mib": resources["peak_vram_mib"]})
+        results.append(row)
+    return {
+        "counts": counts, "scan_ratio": scan_ratio, "seed": seed,
+        "generator": type(llm).__name__,
+        "devices": {
+            "ocr": "cpu (PP-OCRv5)", "embedding": "cpu (multilingual-e5-small)",
+            "llm": "gpu llama-server" if not isinstance(llm, DeterministicTestLLMClient) else "deterministic (tanpa LLM)",
+        },
+        "results": results,
+    }
+
+
+def run_ingest_stages_suite() -> dict[str, Any]:
+    """A8.4: Separate render, OCR, extraction, embedding, and DB indexing times + concurrent chat check."""
+    import cv2
+    import numpy as np
+    from app.embeddings import EmbeddingEngine
+    from app.ingest_pipeline import extract_version, index_sections, publish_version
+    from app.ocr import PageInspectionResult, OCRWord, _score_digital_text_layer, run_paddle_ocr_on_image
+
+    workload = build_eximbank_corpus(6, scan_ratio=0.34, seed=42)
+    embedder = EmbeddingEngine.shared()
+
+    def _measure_run(concurrent_chat: bool) -> dict[str, Any]:
+        stage_totals = {"render_ms": 0.0, "ocr_ms": 0.0, "extract_ms": 0.0, "embed_ms": 0.0, "index_ms": 0.0}
+        scan_pages = 0
+        total_pages = 0
+        scan_wall_ms = 0.0
+
+        with benchmark_db() as (db, store):
+            svc = IngestService(db, store)
+            rag = SearchAndRAGService(db, DeterministicTestLLMClient(), embedder=embedder)
+            stop_chat = threading.Event()
+            chat_count = {"queries": 0}
+
+            if concurrent_chat:
+                # Seed 1 doc first so concurrent chat queries hit real pgvector + FTS RLS
+                first = workload.documents[0]
+                q0 = svc.enqueue_upload(first.filename, first.raw, first.workspace, "u-bench")
+                w0 = IngestWorker(db, store, worker_id="pre")
+                while w0.process_next_job():
+                    pass
+                p_chat = Principal("u-bench", first.workspace, "evaluator", frozenset({"doc:read", "search:query", "confidential:read"}))
+
+                def _chat_loop() -> None:
+                    while not stop_chat.is_set():
+                        rag.answer_question(p_chat, workload.queries[0].question)
+                        chat_count["queries"] += 1
+
+                chat_thread = threading.Thread(target=_chat_loop, daemon=True)
+                chat_thread.start()
+            else:
+                chat_thread = None
+
+            t_batch = time.perf_counter()
+            try:
+                for doc_item in workload.documents:
+                    queued = svc.enqueue_upload(doc_item.filename, doc_item.raw, doc_item.workspace, "u-bench")
+                    pages_out: list[PageInspectionResult] = []
+
+                    if doc_item.mime_type == "application/pdf":
+                        with fitz.open(stream=doc_item.raw, filetype="pdf") as pdf:
+                            for p_idx in range(pdf.page_count):
+                                total_pages += 1
+                                t_ren = time.perf_counter()
+                                page = pdf[p_idx]
+                                raw_w = page.get_text("words")
+                                qual = _score_digital_text_layer(raw_w)
+                                if qual >= 0.75:
+                                    words = [
+                                        OCRWord(str(w[4]), [float(w[0]), float(w[1]), float(w[2]), float(w[3])], 0.99)
+                                        for w in raw_w
+                                        if str(w[4]).strip()
+                                    ]
+                                    ftxt = page.get_text("text").strip()
+                                    stage_totals["render_ms"] += elapsed(t_ren)
+                                    pages_out.append(PageInspectionResult(p_idx + 1, "digital_text", qual, words, ftxt))
+                                else:
+                                    pix = page.get_pixmap(dpi=200, alpha=False)
+                                    rgb = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)
+                                    bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+                                    ren_dt = elapsed(t_ren)
+                                    stage_totals["render_ms"] += ren_dt
+
+                                    t_ocr = time.perf_counter()
+                                    words, prep = run_paddle_ocr_on_image(bgr, enable_preprocess=True)
+                                    ocr_dt = elapsed(t_ocr)
+                                    stage_totals["ocr_ms"] += ocr_dt
+                                    scan_pages += 1
+                                    scan_wall_ms += ren_dt + ocr_dt
+                                    pages_out.append(
+                                        PageInspectionResult(
+                                            p_idx + 1,
+                                            "paddleocr_ppocrv5",
+                                            qual,
+                                            words,
+                                            " ".join(w.text for w in words),
+                                            rendered_image=prep.image,
+                                        )
+                                    )
+                    else:
+                        total_pages += 1
+                        t_ren = time.perf_counter()
+                        arr = np.frombuffer(doc_item.raw, dtype=np.uint8)
+                        bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+                        ren_dt = elapsed(t_ren)
+                        stage_totals["render_ms"] += ren_dt
+
+                        t_ocr = time.perf_counter()
+                        words, prep = run_paddle_ocr_on_image(bgr, enable_preprocess=True)
+                        ocr_dt = elapsed(t_ocr)
+                        stage_totals["ocr_ms"] += ocr_dt
+                        scan_pages += 1
+                        scan_wall_ms += ren_dt + ocr_dt
+                        pages_out.append(
+                            PageInspectionResult(
+                                1,
+                                "paddleocr_ppocrv5",
+                                0.0,
+                                words,
+                                " ".join(w.text for w in words),
+                                rendered_image=prep.image,
+                            )
+                        )
+
+                    t_ext = time.perf_counter()
+                    extracted = extract_version(pages_out, store, f"{doc_item.workspace}/{queued.document_id}/v1")
+                    stage_totals["extract_ms"] += elapsed(t_ext)
+
+                    t_emb = time.perf_counter()
+                    chunk_rows = index_sections(extracted.sections, embedder)
+                    stage_totals["embed_ms"] += elapsed(t_emb)
+
+                    t_idx = time.perf_counter()
+                    with db.app_session(
+                        user_id="worker",
+                        tenant_id=doc_item.workspace,
+                        allow_sensitive_pii=True,
+                        allow_confidential=True,
+                        is_ingest_worker=True,
+                    ) as s:
+                        publish_version(s, queued.document_id, queued.version_id, doc_item.workspace, extracted, chunk_rows)
+                    stage_totals["index_ms"] += elapsed(t_idx)
+            finally:
+                stop_chat.set()
+                if chat_thread is not None:
+                    chat_thread.join(timeout=5)
+
+            wall_ms = max(elapsed(t_batch), 1.0)
+            return {
+                "documents": len(workload.documents),
+                "total_pages": total_pages,
+                "scan_pages": scan_pages,
+                "wall_ms": round(wall_ms, 2),
+                "total_pages_per_hour": round((total_pages / (wall_ms / 1000.0)) * 3600.0, 1),
+                "scan_pages_per_hour": round((scan_pages / (scan_wall_ms / 1000.0)) * 3600.0, 1) if scan_pages and scan_wall_ms > 0 else None,
+                "docs_per_hour": round((len(workload.documents) / (wall_ms / 1000.0)) * 3600.0, 1),
+                "concurrent_chat_queries_completed": chat_count["queries"],
+                "stage_ms": {k: round(v, 2) for k, v in stage_totals.items()},
+            }
+
+    return {
+        "standalone_ingest": _measure_run(concurrent_chat=False),
+        "concurrent_with_chat": _measure_run(concurrent_chat=True),
+    }
+
+
+def run_arrival_rate_suite(*, auto_spawn_gpu: bool = False, port: int = 8182, target_p95_ms: float = 3000.0) -> dict[str, Any]:
+    """A8.3: Stepped arrival-rate load test measuring offered RPS, completed RPS, TTFT, p95, queue, drops, and goodput."""
+    import queue as queue_mod
+    from app.llama_manager import LlamaServerManager
+
+    mgr = LlamaServerManager(base_url=f"http://127.0.0.1:{port}")
+    gpu_client = None
+    model_used = "DeterministicTestLLMClient"
+    startup_ms = None
+
+    try:
+        if auto_spawn_gpu:
+            gpu_client, swap_meta = mgr.resolve_client("Qwen3-4B-Q4_K_M.gguf", auto_spawn=True)
+            if gpu_client is not None:
+                model_used = "Qwen3-4B-Q4_K_M.gguf"
+                startup_ms = swap_meta.get("startup_ms")
+
+        active_llm = gpu_client or DeterministicTestLLMClient()
+        rates = [0.20, 0.45, 0.75, 1.10] if gpu_client is not None else [2.0, 5.0, 10.0, 20.0]
+        max_queue = 6
+
+        with benchmark_db() as (db, store):
+            questions, _, _ = seed_corpus(db, store, "test")
+            labeled = [q for q in questions if q.expected]
+            rag = SearchAndRAGService(db, active_llm)
+            points: list[dict[str, Any]] = []
+
+            for rps in rates:
+                total_requests = 4 if gpu_client is not None else 12
+                interval_s = 1.0 / rps
+                req_q: queue_mod.Queue[tuple[int, float, Question] | None] = queue_mod.Queue(maxsize=max_queue)
+                records: list[dict[str, Any]] = []
+                dropped = 0
+                peak_q = 0
+                rec_lock = threading.Lock()
+
+                def _worker() -> None:
+                    while True:
+                        item = req_q.get()
+                        if item is None:
+                            req_q.task_done()
+                            break
+                        _, t_enq, q_obj = item
+                        try:
+                            retrieved = rag.retrieve_chunks(q_obj.principal, q_obj.question, top_k=4)
+                            res = rag.answer_from_retrieved_evidence(
+                                q_obj.principal, q_obj.question, retrieved, "full", use_streaming=(gpu_client is not None)
+                            )
+                            lat_ms = (time.perf_counter() - t_enq) * 1000.0
+                            ok_cite = bool(res.get("status") == "ok" and res.get("citations"))
+                            with rec_lock:
+                                records.append(
+                                    {
+                                        "latency_ms": round(lat_ms, 2),
+                                        "ttft_ms": res.get("ttft_ms") or round(lat_ms, 2),
+                                        "valid": ok_cite,
+                                        "timed_out": lat_ms > 30000.0,
+                                    }
+                                )
+                        except Exception:
+                            with rec_lock:
+                                records.append({"latency_ms": 30000.0, "ttft_ms": None, "valid": False, "timed_out": True})
+                        finally:
+                            req_q.task_done()
+
+                w_thread = threading.Thread(target=_worker, daemon=True)
+                w_thread.start()
+
+                t_win_start = time.perf_counter()
+                for idx in range(total_requests):
+                    q_pick = labeled[idx % len(labeled)]
+                    peak_q = max(peak_q, req_q.qsize())
+                    try:
+                        req_q.put_nowait((idx, time.perf_counter(), q_pick))
+                    except queue_mod.Full:
+                        dropped += 1
+                    if idx + 1 < total_requests:
+                        time.sleep(interval_s)
+
+                req_q.put(None)
+                w_thread.join(timeout=90)
+                win_sec = max(time.perf_counter() - t_win_start, 0.001)
+
+                lats = [r["latency_ms"] for r in records]
+                ttfts = [r["ttft_ms"] for r in records if r["ttft_ms"] is not None]
+                good_cnt = sum(1 for r in records if r["valid"] and not r["timed_out"] and r["latency_ms"] <= target_p95_ms)
+                timeouts = sum(1 for r in records if r["timed_out"])
+
+                points.append(
+                    {
+                        "offered_rps": rps,
+                        "requests_sent": total_requests,
+                        "completed_rps": round(len(records) / win_sec, 4),
+                        "goodput_rps": round(good_cnt / win_sec, 4),
+                        "p95_ms": p95(lats),
+                        "ttft_p95_ms": p95(ttfts),
+                        "timeouts": timeouts,
+                        "queue_depth_peak": peak_q,
+                        "dropped_requests": dropped,
+                    }
+                )
+
+        max_gp = max((pt["goodput_rps"] for pt in points if (pt["p95_ms"] or 999999) <= target_p95_ms), default=0.0)
+        return {
+            "model": model_used,
+            "startup_ms": startup_ms,
+            "target_p95_ms": target_p95_ms,
+            "max_goodput_rps_4b": max_gp if "4B" in model_used else None,
+            "points": points,
+        }
+    finally:
+        mgr.shutdown()
+
+
+def load_eval_dataset(path: Path) -> list[dict[str, Any]]:
+    """Read ``ragas_eval`` JSONL (from POST /api/v1/datasets/export) or hand-written samples."""
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            item = json.loads(line)
+            rows.append({
+                "question": item["question"],
+                "ground_truth": item.get("ground_truth"),
+                "document_id": item.get("document_id"),
+            })
+    return rows
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", choices=("ocr", "kk", "rag", "gpu"))
+    parser.add_argument("suite", choices=("ocr", "kk", "rag", "gpu", "ragas", "scale", "ingest-stages", "arrival-rate"))
+    parser.add_argument("--auto-spawn-gpu", action="store_true", help="Suite arrival-rate: jalankan llama-server Qwen3-4B otomatis")
+    parser.add_argument("--counts", default="10,25,50", help="Suite scale: daftar N dokumen, mis. 10,25,50")
+    parser.add_argument("--scan-ratio", type=float, default=0.25, help="Suite scale: porsi dokumen hasil scan (OCR)")
+    parser.add_argument("--llm", action="store_true", help="Suite scale: jawab dengan llama-server lokal (GPU)")
+    parser.add_argument("--dataset", type=Path, help="Suite ragas: JSONL ragas_eval, dievaluasi pada DATABASE_OWNER_URL")
+    parser.add_argument("--tenant", default="default", help="Suite ragas + --dataset: workspace evaluator")
+    parser.add_argument(
+        "--permission", action="append", default=[],
+        help="Suite ragas + --dataset: izin evaluator (ulangi), mis. confidential:read",
+    )
+    parser.add_argument("--no-llm-judge", action="store_true", help="Suite ragas: pakai metrik deterministik offline")
     parser.add_argument("--split", choices=tuple(SEEDS), default="test")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--gpu-layers", type=int, default=99)
@@ -562,6 +1114,42 @@ def main() -> None:
             result["metrics"] = compare_kk(args.split, args.docling)
             if args.docling:
                 result["versions"]["docling"] = version("docling")
+        elif args.suite == "scale":
+            try:
+                counts = [int(c) for c in args.counts.split(",") if c.strip()]
+            except ValueError:
+                parser.error("--counts harus berupa daftar angka, mis. 10,25,50")
+            if not counts or min(counts) < 1 or not 0.0 <= args.scan_ratio <= 1.0:
+                parser.error("--counts minimal 1 dan --scan-ratio di antara 0 dan 1")
+            result["versions"]["ragas"] = version("ragas")
+            result["scale"] = compare_scale(
+                counts, args.scan_ratio, llm_client=create_llm_client() if args.llm else None,
+            )
+        elif args.suite == "ingest-stages":
+            result["ingest_stages"] = run_ingest_stages_suite()
+        elif args.suite == "arrival-rate":
+            result["arrival_rate"] = run_arrival_rate_suite(auto_spawn_gpu=args.auto_spawn_gpu, port=args.port)
+        elif args.suite == "ragas":
+            result["versions"]["ragas"] = version("ragas")
+            llm = DeterministicTestLLMClient() if args.no_llm_judge else create_llm_client()
+            result["llm"] = {"generator": type(llm).__name__, "url": settings.llm_server_url,
+                             "model": settings.llm_model_name, "llm_judge": not args.no_llm_judge}
+            if args.dataset:
+                db = DatabaseManager()
+                principal = Principal("benchmark-eval", args.tenant, "evaluator", frozenset(args.permission))
+                result["dataset"] = str(args.dataset)
+                result["ragas"] = run_ragas_suite(
+                    SearchAndRAGService(db, llm), {principal: load_eval_dataset(args.dataset)}, not args.no_llm_judge,
+                )
+            else:
+                with benchmark_db() as (db, store):
+                    questions, scan, result["database"] = seed_corpus(db, store, args.split)
+                    grouped: dict[Principal, list[dict[str, Any]]] = {}
+                    for q in questions + [scan]:
+                        grouped.setdefault(q.principal, []).append(
+                            {"question": q.question, "ground_truth": q.expected, "document_id": q.document_id}
+                        )
+                    result["ragas"] = run_ragas_suite(SearchAndRAGService(db, llm), grouped, not args.no_llm_judge)
         else:
             with benchmark_db() as (db, store):
                 questions, scan, result["database"] = seed_corpus(db, store, args.split)

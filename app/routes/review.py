@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app import api_reference
 from app.routes.auth import CurrentPrincipal, require_perm
 from app.routes.dependencies import Database
 from app.routes.schemas import ReviewPatchRequest
@@ -18,7 +19,7 @@ from app.security import Principal, mask_nik
 router = APIRouter()
 
 
-@router.patch("/{document_id}/review")
+@router.patch("/{document_id}/review", **api_reference.REVIEW)
 def review_document_field(
     db_mgr: Database,
     document_id: str,

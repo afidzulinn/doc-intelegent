@@ -35,6 +35,7 @@ def lookup_verified_fields(
                   ef.document_id,
                   d.filename,
                   d.doc_type,
+                  d.current_version_num,
                   ef.field_name,
                   ef.field_value,
                   ef.status,
@@ -66,11 +67,12 @@ def retrieve_chunks(
     retrieval_mode: str = "hybrid",  # 'keyword' | 'dense' | 'hybrid'
     force_exact_scan: bool = True,
 ) -> list[RetrievedChunk]:
+    mode_norm = "keyword" if retrieval_mode == "fts" else retrieval_mode
     keywords = [re.sub(r"[^a-z0-9]", "", token) for token in sorted(content_tokens(question))]
     ts_query_str = " | ".join(filter(None, keywords))
 
     q_vec_str: str | None = None
-    if retrieval_mode in ("dense", "hybrid"):
+    if mode_norm in ("dense", "hybrid"):
         q_vec = embedder.embed_query(question)
         q_vec_str = format_pgvector(q_vec)
 
@@ -83,7 +85,7 @@ def retrieve_chunks(
     kw_rows: Sequence[Row[Any]] = []
 
     with db.principal_session(principal) as s:
-        if retrieval_mode in ("dense", "hybrid") and q_vec_str is not None:
+        if mode_norm in ("dense", "hybrid") and q_vec_str is not None:
             d_params = dict(base_params, qvec=q_vec_str)
             # An arithmetic expression forces exact ranking without disabling relational indexes.
             distance = "(c.embedding <=> CAST(:qvec AS vector))"
@@ -92,7 +94,7 @@ def retrieve_chunks(
                 text(
                     f"""
                     SELECT
-                      c.id, c.document_id, d.filename, c.page_num, c.section_title, c.content, c.bbox_json,
+                      c.id, c.document_id, d.filename, d.current_version_num, c.page_num, c.section_title, c.content, c.bbox_json,
                       (1.0 - (c.embedding <=> CAST(:qvec AS vector))) AS sim
                     FROM document_chunks c
                     JOIN documents d ON d.id = c.document_id
@@ -107,13 +109,13 @@ def retrieve_chunks(
                 d_params,
             ).all()
 
-        if retrieval_mode in ("keyword", "hybrid") and ts_query_str:
+        if mode_norm in ("keyword", "hybrid") and ts_query_str:
             k_params = dict(base_params, tsq=ts_query_str)
             kw_rows = s.execute(
                 text(
                     f"""
                     SELECT
-                      c.id, c.document_id, d.filename, c.page_num, c.section_title, c.content, c.bbox_json,
+                      c.id, c.document_id, d.filename, d.current_version_num, c.page_num, c.section_title, c.content, c.bbox_json,
                       ts_rank_cd(c.content_tsv, to_tsquery('simple', :tsq)) AS kw_rank
                     FROM document_chunks c
                     JOIN documents d ON d.id = c.document_id
@@ -128,7 +130,7 @@ def retrieve_chunks(
                 k_params,
             ).all()
 
-    return _rank_chunks(dense_rows, kw_rows, retrieval_mode)[:top_k]
+    return _rank_chunks(dense_rows, kw_rows, mode_norm)[:top_k]
 
 
 def _chunk_from_row(row: Row[Any]) -> RetrievedChunk:
@@ -140,6 +142,7 @@ def _chunk_from_row(row: Row[Any]) -> RetrievedChunk:
         section_title=row.section_title or "",
         content=row.content,
         bbox=row.bbox_json,
+        version_num=int(getattr(row, "current_version_num", 1) or 1),
     )
 
 

@@ -252,7 +252,7 @@ def detect_mime_from_magic_bytes(raw_bytes: bytes) -> str:
         return "image/webp"
     if raw_bytes.startswith((b"II*\x00", b"MM\x00*")):
         return "image/tiff"
-    raise ValidationError("Tipe file tidak valid berdasarkan magic bytes isi file (hanya PDF, PNG, JPEG, WEBP, TIFF)")
+    raise ValidationError("Tipe file tidak valid berdasarkan magic bytes isi file (hanya PDF, PNG, JPEG, WEBP, TIFF, DOCX, XLSX)")
 
 
 def validate_upload_payload(
@@ -327,6 +327,8 @@ def create_access_token(
     role: str,
     permissions: list[str],
     expires_seconds: int | None = None,
+    *,
+    audience: str | None = None,
 ) -> str:
     now = int(time.time())
     exp = now + (expires_seconds or settings.jwt_expire_minutes * 60)
@@ -338,12 +340,17 @@ def create_access_token(
         "iat": now,
         "exp": exp,
     }
+    if audience is not None:
+        payload["aud"] = audience
     return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
 
 
-def decode_access_token(token: str) -> Principal:
+def decode_access_token(token: str, *, audience: str | None = None) -> Principal:
     try:
-        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+        payload = jwt.decode(
+            token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm], audience=audience,
+            options={"require_aud": audience is not None},
+        )
     except JWTError as exc:
         raise PermissionError("Token autentikasi tidak valid atau kedaluwarsa") from exc
     sub = payload.get("sub")

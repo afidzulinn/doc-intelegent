@@ -25,6 +25,7 @@ class RetrievedChunk:
     section_title: str
     content: str
     bbox: list[float] | None
+    version_num: int = 1
     dense_score: float = 0.0
     keyword_score: float = 0.0
     fused_score: float = 0.0

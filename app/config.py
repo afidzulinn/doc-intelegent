@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -31,12 +32,18 @@ class Settings(BaseSettings):
 
     embedding_model_path: Path = REPO_ROOT / "models" / "multilingual-e5-small"
     paddle_cache_dir: Path = REPO_ROOT / "models" / "paddleocr"
+    llm_transport: Literal["langchain", "httpx", "ai_sdk"] = "langchain"
     llm_server_url: str = "http://127.0.0.1:8081"
     llm_model_name: str = "Qwen3-1.7B-Q4_K_M.gguf"
     llm_context_tokens: int = 3072
     llm_max_tokens: int = 256
+    langfuse_enabled: bool = False
+    langfuse_host: str = "http://127.0.0.1:3000"
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
 
-    worker_page_timeout_seconds: int = 45
+    # A dense scanned page read sideways needs up to about 40 s of CPU OCR on the reference laptop
+    worker_page_timeout_seconds: int = 120
     worker_max_memory_mb: int = 2048
     max_upload_bytes: int = 25 * 1024 * 1024
     max_pdf_pages: int = 50

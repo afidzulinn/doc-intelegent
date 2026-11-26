@@ -116,26 +116,34 @@ def test_parallel_or_duplicate_publish_produces_single_active_set_and_replaces_o
         assert old_active_chunks == 0
 
 
-def test_unrecognized_document_routes_to_needs_review_without_indexing_chunks(
+def test_unknown_upload_is_indexed_as_confidential_general_document_and_blank_scan_is_quarantined(
     pg_db: DatabaseManager, tmp_path: Path
 ) -> None:
+    import fitz
+
     store = EncryptedFileStore(tmp_path / "private")
     service = IngestService(db=pg_db, store=store)
     worker = IngestWorker(db=pg_db, store=store, worker_id="w-1")
 
-    memo_pdf = generate_unrecognized_memo_pdf()
-    q = service.enqueue_upload("unknown_receipt.pdf", memo_pdf, tenant_id="corp-a", owner_id="u-hr")
-    worker.process_next_job()
+    # A canteen note matches no known document type, but a client may upload anything and ask about it
+    memo = service.enqueue_upload("unknown_receipt.pdf", generate_unrecognized_memo_pdf(), tenant_id="corp-a", owner_id="u-hr")
+    scrap_pdf = fitz.open()
+    scrap_pdf.new_page().insert_text((72, 100), "xx 12 ok", fontsize=11)
+    scrap = service.enqueue_upload("scrap.pdf", scrap_pdf.tobytes(), tenant_id="corp-a", owner_id="u-hr")
+    while worker.process_next_job():
+        pass
 
-    with pg_db.owner_session() as s:
-        status, doc_type = s.execute(
-            text("SELECT status, doc_type FROM documents WHERE id = :d"),
-            {"d": q.document_id},
-        ).one()
-        chunk_count = s.execute(
-            text("SELECT count(*) FROM document_chunks WHERE document_id = :d AND is_active = true"),
-            {"d": q.document_id},
-        ).scalar_one()
-        assert doc_type == "unrecognized"
-        assert status == "needs_review"
-        assert chunk_count == 0
+    def state(document_id: str) -> tuple[str, str, str, int]:
+        with pg_db.owner_session() as s:
+            row = s.execute(text("SELECT status, doc_type, sensitivity FROM documents WHERE id = :d"), {"d": document_id}).one()
+            chunks = s.execute(
+                text("SELECT count(*) FROM document_chunks WHERE document_id = :d AND is_active = true"), {"d": document_id}
+            ).scalar_one()
+        return row.status, row.doc_type, row.sensitivity, int(chunks)
+
+    status, doc_type, sensitivity, chunks = state(memo.document_id)
+    assert (status, doc_type, sensitivity) == ("ready", "dokumen_umum", "confidential")
+    assert chunks >= 1
+
+    # Too little readable text to answer from: stays quarantined and unindexed
+    assert state(scrap.document_id) == ("needs_review", "unrecognized", "confidential", 0)

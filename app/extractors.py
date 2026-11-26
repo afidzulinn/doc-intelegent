@@ -13,6 +13,20 @@ from app.ocr import OCRWord, reocr_field_crop
 DATE_DMY_RE = re.compile(r"\b(\d{2})[-/](\d{2})[-/](\d{4})\b")
 DATE_YMD_RE = re.compile(r"\b(\d{4})[-/](\d{2})[-/](\d{2})\b")
 PURE_16_DIGITS_RE = re.compile(r"^\d{16}$")
+MONTHS = {
+    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "mei": 5, "may": 5, "jun": 6, "jul": 7,
+    "agu": 8, "aug": 8, "sep": 9, "okt": 10, "oct": 10, "nov": 11, "des": 12, "dec": 12,
+}
+_MONTH_WORD = (
+    r"(?:jan(?:uar[iy])?|feb(?:ruar[iy])?|mar(?:et|ch)?|apr(?:il)?|mei|may|jun[ie]?|jul[iy]?|"
+    r"agu(?:stus)?|aug(?:ust)?|sep(?:tember)?|okt(?:ober)?|oct(?:ober)?|nov(?:ember)?|des(?:ember)?|dec(?:ember)?)"
+)
+# "2 Oktober 2026" (day first) or "October 2, 2026" (month first)
+MONTH_NAME_DATE_RE = re.compile(
+    rf"\b(?:(?P<d1>\d{{1,2}})\s+(?P<m1>{_MONTH_WORD})\s+(?P<y1>\d{{4}})"
+    rf"|(?P<m2>{_MONTH_WORD})\s+(?P<d2>\d{{1,2}})\s*,?\s*(?P<y2>\d{{4}}))\b",
+    re.IGNORECASE,
+)
 AMBIGUOUS_CHAR_MAP = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "|": "1", "B": "8", "S": "5", "Z": "2"})
 
 
@@ -63,12 +77,68 @@ class NarrativeSection:
     bbox: list[float] | None = None
 
 
+PUBLIC_MARKERS = (
+    "STANDAR PELAYANAN",
+    "PELAYANAN PUBLIK",
+    "INFORMASI PUBLIK",
+    "DINAS KEPENDUDUKAN",
+    "KLASIFIKASI: PUBLIK",
+    "KLASIFIKASI: UMUM",
+    "UNTUK PUBLIK",
+)
+NPWP_RE = re.compile(r"\b\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}\b|\bNPWP\b\W{0,4}\d{15,16}\b")
+ACCOUNT_RE = re.compile(r"\b(?:NO\.?|NOMOR)\s*REK(?:ENING)?\b\.?\W{0,4}\d[\d -]{7,}")
+
+
+def contains_personal_identifiers(full_text: str) -> bool:
+    """True when the text carries a valid-format NIK, an NPWP, or a labelled bank account number."""
+    up = full_text.upper()
+    if NPWP_RE.search(up) or ACCOUNT_RE.search(up):
+        return True
+    return any(is_valid_indonesian_nik_format(m) for m in re.findall(r"(?<!\d)\d{16}(?!\d)", up))
+
+
 def classify_document(full_text: str) -> ClassificationResult:
+    """Classify, then apply default-deny: only explicitly public text stays 'general'.
+
+    A narrative or unknown document without a public marker is 'confidential' even when it
+    carries no RAHASIA stamp, and any personal identifier raises it to 'sensitive_pii'.
+    """
+    result = _classify_by_rules(full_text)
+    up = " ".join(full_text.upper().split())
+    sensitivity = result.sensitivity
+    if result.doc_type in ("dokumen_umum", "unrecognized") and sensitivity == "general":
+        if not any(marker in up for marker in PUBLIC_MARKERS):
+            sensitivity = "confidential"
+    if sensitivity != "sensitive_pii" and contains_personal_identifiers(full_text):
+        sensitivity = "sensitive_pii"
+    if sensitivity == result.sensitivity:
+        return result
+    return ClassificationResult(doc_type=result.doc_type, sensitivity=sensitivity, confidence=result.confidence)
+
+
+def _classify_by_rules(full_text: str) -> ClassificationResult:
     up = " ".join(full_text.upper().split())
     is_conf = "RAHASIA" in up or "CONFIDENTIAL" in up
 
-    if "KARTU KELUARGA" in up or ("SUSUNAN KELUARGA" in up and "KEPALA KELUARGA" in up):
+    if any(k in up for k in ("STANDAR PELAYANAN", "DAFTAR ISI", "KATA PENGANTAR")):
+        return ClassificationResult(
+            doc_type="dokumen_umum",
+            sensitivity="confidential" if is_conf else "general",
+            confidence=0.93,
+        )
+
+    if (
+        "KARTU KELUARGA" in up
+        and any(k in up for k in ("KEPALA KELUARGA", "SUSUNAN KELUARGA", "F-1.09", "STATUS HUBUNGAN", "NO."))
+    ) or ("SUSUNAN KELUARGA" in up and "KEPALA KELUARGA" in up):
         return ClassificationResult(doc_type="kk", sensitivity="sensitive_pii", confidence=0.97)
+
+    # A photocopied KK often loses its title to the scanner. Several distinct 16-digit numbers next to
+    # the family-table column names still mark it as a KK rather than a KTP, which carries one NIK.
+    kk_columns = sum(1 for k in ("KEPALA KELUARGA", "STATUS HUBUNGAN", "NAMA LENGKAP", "PENDIDIKAN", "NAMA ORANG TUA") if k in up)
+    if kk_columns >= 2 and len(set(re.findall(r"(?<!\d)\d{16}(?!\d)", up))) >= 2:
+        return ClassificationResult(doc_type="kk", sensitivity="sensitive_pii", confidence=0.85)
 
     ktp_signals = sum(
         1
@@ -78,7 +148,11 @@ def classify_document(full_text: str) -> ClassificationResult:
     if ktp_signals >= 2 and "NIK" in up:
         return ClassificationResult(doc_type="ktp", sensitivity="sensitive_pii", confidence=0.95)
 
-    if "SERTIFIKAT" in up and any(k in up for k in ("NOMOR", "PENERBIT", "DITERBITKAN", "TANGGAL")):
+    if (
+        "SERTIFIKAT" in up and any(k in up for k in ("NOMOR", "PENERBIT", "DITERBITKAN", "TANGGAL"))
+    ) or (
+        "CERTIFICATE" in up and any(k in up for k in ("ISSUED", "DATE", "AWARDED", "CERTIFY", "COMPLETION", "ACHIEVEMENT", "NUMBER"))
+    ):
         return ClassificationResult(
             doc_type="sertifikat",
             sensitivity="confidential" if is_conf else "general",
@@ -87,7 +161,17 @@ def classify_document(full_text: str) -> ClassificationResult:
 
     if is_conf or any(
         k in up
-        for k in ("KEBIJAKAN", "PROSEDUR", "STANDAR OPERASIONAL", "LAPORAN ARSITEKTUR", "KLASIFIKASI:")
+        for k in (
+            "KEBIJAKAN",
+            "PROSEDUR",
+            "STANDAR OPERASIONAL",
+            "STANDAR PELAYANAN",
+            "PELAYANAN PUBLIK",
+            "DINAS KEPENDUDUKAN",
+            "PERJANJIAN",
+            "LAPORAN ARSITEKTUR",
+            "KLASIFIKASI:",
+        )
     ):
         return ClassificationResult(
             doc_type="dokumen_umum",
@@ -138,6 +222,16 @@ def _normalize_date_iso(raw: str) -> str | None:
     m_dmy = DATE_DMY_RE.search(raw)
     if m_dmy:
         return f"{m_dmy.group(3)}-{m_dmy.group(2)}-{m_dmy.group(1)}"
+    m_name = MONTH_NAME_DATE_RE.search(raw)
+    if m_name:
+        day, month_name, year = (
+            (m_name.group("d1"), m_name.group("m1"), m_name.group("y1"))
+            if m_name.group("m1")
+            else (m_name.group("d2"), m_name.group("m2"), m_name.group("y2"))
+        )
+        month = MONTHS[month_name.lower()[:3]]
+        if 1 <= int(day) <= 31:
+            return f"{year}-{month:02d}-{int(day):02d}"
     return None
 
 
@@ -153,6 +247,24 @@ def is_valid_indonesian_nik_format(nik: str) -> bool:
     if not (1 <= day <= 31 and 1 <= mm <= 12):
         return False
     return True
+
+
+def name_needs_review(name: str) -> bool:
+    """Flag names OCR most likely damaged: merged words, stray punctuation, or digits.
+
+    OCR that drops the space between words still returns high confidence, so confidence alone
+    lets 'WINDAASTUTI' through. A single-word name of 10+ letters, any word above 14 letters,
+    or a character outside letters, space, apostrophe, period and comma goes to human review.
+    """
+    cleaned = name.strip()
+    if not cleaned:
+        return False
+    if re.search(r"[^A-Za-z\s'.,]", cleaned):
+        return True
+    tokens = cleaned.split()
+    if any(len(t) > 14 for t in tokens):
+        return True
+    return len(tokens) == 1 and len(tokens[0]) >= 10
 
 
 def _clean_after_colon(tokens: list[OCRWord], label_end_idx: int) -> tuple[str, list[OCRWord], float]:
@@ -172,7 +284,11 @@ def extract_ktp_fields(
     enable_crop_reocr: bool = True,
 ) -> list[ExtractedFieldCandidate]:
     """Extract Indonesian e-KTP fields using label + spatial line layout, keeping NIK strictly as string."""
-    lines = _group_words_into_lines(words, y_tol=13.0)
+    heights = sorted((w.bbox[3] - w.bbox[1]) for w in words if (w.bbox[3] - w.bbox[1]) > 2.0)
+    median_h = heights[len(heights) // 2] if heights else 18.0
+    line_y_tol = max(13.0, round(median_h * 0.72, 1))
+    max_x = max((w.bbox[2] for w in words), default=1000.0)
+    lines = _group_words_into_lines(words, y_tol=line_y_tol)
     found: dict[str, ExtractedFieldCandidate] = {}
 
     for line in lines:
@@ -220,7 +336,11 @@ def extract_ktp_fields(
             found["nama"] = ExtractedFieldCandidate(
                 field_name="nama",
                 field_value=val or None,
-                status="ditemukan" if val and conf >= review_threshold else ("perlu_verifikasi" if val else "tidak_ditemukan"),
+                status=(
+                    "ditemukan"
+                    if val and conf >= review_threshold and not name_needs_review(val)
+                    else ("perlu_verifikasi" if val else "tidak_ditemukan")
+                ),
                 confidence=conf,
                 page_num=page_num,
                 bbox=_union_bbox(vw),
@@ -231,10 +351,12 @@ def extract_ktp_fields(
 
         # 3. Tempat/Tgl Lahir
         if ("LAHIR" in joined_upper or "TEMPAT" in joined_upper) and "tanggal_lahir" not in found:
-            idx = next(
-                (i for i, w in enumerate(line) if "LAHIR" in w.text.upper() or "TGL" in w.text.upper()),
-                0,
-            )
+            label_indices = [
+                i
+                for i, w in enumerate(line)
+                if any(k in w.text.upper() for k in ("TEMPAT", "TGL", "LAHIR")) and w.bbox[0] < max_x * 0.36
+            ]
+            idx = max(label_indices) if label_indices else 0
             val, vw, conf = _clean_after_colon(line, idx + 1)
             iso_date = _normalize_date_iso(val)
             tempat = val.split(",")[0].strip(" :") if "," in val else None
@@ -298,7 +420,15 @@ def extract_ktp_fields(
         for label_kw, fname in (("AGAMA", "agama"), ("PEKERJAAN", "pekerjaan"), ("KEWARGANEGARAAN", "kewarganegaraan")):
             if label_kw in joined_upper and fname not in found:
                 idx = next((i for i, w in enumerate(line) if label_kw in w.text.upper()), 0)
-                val, vw, conf = _clean_after_colon(line, idx + 1)
+                left_tokens = [
+                    w
+                    for w in line
+                    if w.bbox[0] < max_x * 0.72 and not (fname == "pekerjaan" and DATE_DMY_RE.search(w.text))
+                ]
+                if idx < len(left_tokens):
+                    val, vw, conf = _clean_after_colon(left_tokens, idx + 1)
+                else:
+                    val, vw, conf = _clean_after_colon(line, idx + 1)
                 found[fname] = ExtractedFieldCandidate(
                     field_name=fname,
                     field_value=val or None,
@@ -309,6 +439,29 @@ def extract_ktp_fields(
                     evidence_snippet=" ".join(w.text for w in line),
                     is_sensitive=True,
                 )
+
+    # Cross-check NIK DDMMYY against extracted tanggal_lahir; re-OCR crop or route to review on mismatch
+    nik_cand = found.get("nik")
+    tgl_cand = found.get("tanggal_lahir")
+    if (
+        nik_cand is not None
+        and tgl_cand is not None
+        and nik_cand.field_value
+        and tgl_cand.field_value
+        and DATE_YMD_RE.match(tgl_cand.field_value)
+        and not _nik_matches_birthdate(nik_cand.field_value, tgl_cand.field_value)
+    ):
+        recovered = False
+        if enable_crop_reocr and page_image is not None and nik_cand.bbox is not None:
+            crop_txt, crop_conf = reocr_field_crop(page_image, nik_cand.bbox)
+            crop_compact = crop_txt.replace(" ", "").translate(AMBIGUOUS_CHAR_MAP)
+            if is_valid_indonesian_nik_format(crop_compact) and _nik_matches_birthdate(crop_compact, tgl_cand.field_value):
+                nik_cand.field_value = str(crop_compact)
+                nik_cand.confidence = crop_conf
+                nik_cand.status = "ditemukan" if crop_conf >= review_threshold else "perlu_verifikasi"
+                recovered = True
+        if not recovered:
+            nik_cand.status = "perlu_verifikasi"
 
     for required in ("nik", "nama", "tanggal_lahir", "alamat"):
         if required not in found:
@@ -358,40 +511,58 @@ def extract_kk_members(
     if not words:
         return []
 
+    max_x = max((w.bbox[2] for w in words), default=842.0)
+    scale = max(max_x / 842.0, 1.0)
+
     # Locate table header Y so header metadata ("No. 317101...") is excluded from member rows
-    header_words = [w for w in words if w.text.upper() in {"NAMA", "LENGKAP", "NIK", "TANGGAL", "AGAMA"}]
     header_bottom_y = 0.0
-    nik_col_x = 240.0
-    nama_col_x = 58.0
-    jk_col_x = 360.0
-    tempat_col_x = 440.0
-    tgl_col_x = 530.0
-    agama_col_x = 610.0
-    pekerjaan_col_x = 680.0
+    nik_col_x = 240.0 * scale
+    nama_col_x = 58.0 * scale
+    jk_col_x = 360.0 * scale
+    tempat_col_x = 440.0 * scale
+    tgl_col_x = 530.0 * scale
+    agama_col_x = 610.0 * scale
+    pekerjaan_col_x = 680.0 * scale
 
     for w in words:
         up = w.text.upper()
-        if up == "NIK" and w.bbox[1] < 250:
-            nik_col_x = w.bbox[0] - 8.0
+        if up == "NAMA" and w.bbox[0] < 230.0 * scale and 85.0 * scale < w.bbox[1] < 270.0 * scale:
+            nama_col_x = w.bbox[0] - 4.0 * scale
+        elif "NIK" in up and len(up) <= 5 and w.bbox[1] < 270.0 * scale:
+            nik_col_x = w.bbox[0] - 8.0 * scale
             header_bottom_y = max(header_bottom_y, w.bbox[3])
-        elif up == "JENIS" and w.bbox[0] < 430 and w.bbox[1] < 250:
-            jk_col_x = w.bbox[0] - 6.0
-        elif up == "TEMPAT" and w.bbox[1] < 250:
-            tempat_col_x = w.bbox[0] - 6.0
-        elif up == "TANGGAL" and w.bbox[1] < 250:
-            tgl_col_x = w.bbox[0] - 6.0
-        elif up == "AGAMA" and w.bbox[1] < 250:
-            agama_col_x = w.bbox[0] - 6.0
+        elif up == "JENIS" and w.bbox[0] < 450.0 * scale and w.bbox[1] < 270.0 * scale:
+            jk_col_x = w.bbox[0] - 6.0 * scale
+        elif up == "TEMPAT" and w.bbox[1] < 270.0 * scale:
+            tempat_col_x = w.bbox[0] - 6.0 * scale
+        elif up == "TANGGAL" and w.bbox[1] < 270.0 * scale:
+            tgl_col_x = w.bbox[0] - 6.0 * scale
+        elif up == "AGAMA" and w.bbox[1] < 270.0 * scale:
+            agama_col_x = w.bbox[0] - 6.0 * scale
+        elif up == "PENDIDIKAN" and w.bbox[1] < 270.0 * scale:
+            pekerjaan_col_x = w.bbox[0] - 6.0 * scale
 
-    table_words = [w for w in words if w.bbox[1] > header_bottom_y + 1.0]
+    lower_header_y = min(
+        (
+            w.bbox[1]
+            for w in words
+            if w.bbox[1] > header_bottom_y + 20.0 * scale
+            and any(k in w.text.upper() for k in ("PASPOR", "KITAP", "HUBUNGAN", "AYAH", "KAWIN"))
+        ),
+        default=99999.0,
+    )
+    table_words = [w for w in words if header_bottom_y + 1.0 * scale < w.bbox[1] and w.bbox[3] < lower_header_y - 2.0 * scale]
 
     if mode == "position_naive":
         # Naive fixed Y-tolerance grouping: wrapped line 2 gets detached or attached to neighbor row
-        lines = _group_words_into_lines(table_words, y_tol=7.0)
+        lines = _group_words_into_lines(table_words, y_tol=7.0 * scale)
         members: list[KKMemberCandidate] = []
         row_counter = 0
         for line in lines:
-            nik_tok = next((w for w in line if PURE_16_DIGITS_RE.match(w.text) and w.bbox[0] >= nik_col_x - 25), None)
+            nik_tok = next(
+                (w for w in line if PURE_16_DIGITS_RE.match(w.text.translate(AMBIGUOUS_CHAR_MAP)) and w.bbox[0] >= nik_col_x - 30.0 * scale),
+                None,
+            )
             if nik_tok is None:
                 continue
             row_counter += 1
@@ -399,12 +570,13 @@ def extract_kk_members(
             tgl_raw = " ".join(w.text for w in line if tgl_col_x <= w.bbox[0] < agama_col_x)
             tgl_iso = _normalize_date_iso(tgl_raw)
             nama_str = " ".join(nama_toks).strip() or None
-            valid = bool(nama_str and _nik_matches_birthdate(nik_tok.text, tgl_iso))
+            clean_nik = str(nik_tok.text.translate(AMBIGUOUS_CHAR_MAP))
+            valid = bool(nama_str and _nik_matches_birthdate(clean_nik, tgl_iso))
             members.append(
                 KKMemberCandidate(
                     row_index=row_counter,
                     nama_lengkap=nama_str,
-                    nik=str(nik_tok.text),
+                    nik=clean_nik,
                     jenis_kelamin=None,
                     tempat_lahir=None,
                     tanggal_lahir=tgl_iso,
@@ -426,7 +598,7 @@ def extract_kk_members(
         [
             w
             for w in table_words
-            if PURE_16_DIGITS_RE.match(w.text.translate(AMBIGUOUS_CHAR_MAP)) and w.bbox[0] >= nik_col_x - 30
+            if PURE_16_DIGITS_RE.match(w.text.translate(AMBIGUOUS_CHAR_MAP)) and w.bbox[0] >= nik_col_x - 35.0 * scale
         ],
         key=lambda w: w.bbox[1],
     )
@@ -434,25 +606,26 @@ def extract_kk_members(
         return []
 
     members = []
+    line_bucket = 8.0 * scale
     for idx, anchor in enumerate(nik_anchors):
-        band_top = anchor.bbox[1] - 4.0
+        band_top = anchor.bbox[1] - 4.0 * scale
         if idx + 1 < len(nik_anchors):
-            band_bottom = nik_anchors[idx + 1].bbox[1] - 4.0
+            band_bottom = nik_anchors[idx + 1].bbox[1] - 4.0 * scale
         else:
-            band_bottom = anchor.bbox[3] + 18.0
+            band_bottom = anchor.bbox[3] + 18.0 * scale
 
         row_words = [
             w
             for w in table_words
             if band_top <= ((w.bbox[1] + w.bbox[3]) / 2.0) < band_bottom
         ]
-        row_words.sort(key=lambda w: (round(w.bbox[1] / 8.0), w.bbox[0]))
+        row_words.sort(key=lambda w: (round(w.bbox[1] / line_bucket), w.bbox[0]))
 
         no_toks = [w.text for w in row_words if w.bbox[0] < nama_col_x and w.text.isdigit()]
         row_idx = int(no_toks[0]) if no_toks else (idx + 1)
 
         nama_words = [w for w in row_words if nama_col_x <= w.bbox[0] < nik_col_x]
-        nama_words.sort(key=lambda w: (round(w.bbox[1] / 8.0), w.bbox[0]))
+        nama_words.sort(key=lambda w: (round(w.bbox[1] / line_bucket), w.bbox[0]))
         nama_str = " ".join(w.text for w in nama_words).strip() or None
 
         jk_str = " ".join(w.text for w in row_words if jk_col_x <= w.bbox[0] < tempat_col_x).strip() or None
@@ -462,7 +635,7 @@ def extract_kk_members(
         agama_str = " ".join(w.text for w in row_words if agama_col_x <= w.bbox[0] < pekerjaan_col_x).strip() or None
         pek_str = " ".join(w.text for w in row_words if w.bbox[0] >= pekerjaan_col_x).strip() or None
 
-        nik_str = str(anchor.text)
+        nik_str = str(anchor.text.translate(AMBIGUOUS_CHAR_MAP))
         conf = round(sum(w.confidence for w in row_words) / max(len(row_words), 1), 4)
         same_row_valid = bool(
             nama_str
@@ -492,6 +665,66 @@ def extract_kk_members(
                 page_num=page_num,
                 bbox=_union_bbox(row_words),
                 validation_notes=notes,
+            )
+        )
+    return members
+
+
+def extract_kk_members_by_nik_anchor(words: list[OCRWord], page_num: int = 1) -> list[KKMemberCandidate]:
+    """Layout-free fallback for real KK scans whose table does not sit where the template expects.
+
+    Every valid NIK below the table header anchors one row; the name is the text to its left on the
+    same line. Nothing here is auto-approved: each row is `perlu_verifikasi` so a reviewer confirms it.
+    """
+    header = min(
+        (w for w in words if w.text.upper().strip(".:") == "NIK"),
+        key=lambda w: w.bbox[1],
+        default=None,
+    )
+    anchors = []
+    for w in words:
+        nik = w.text.translate(AMBIGUOUS_CHAR_MAP)
+        if not (PURE_16_DIGITS_RE.match(nik) and is_valid_indonesian_nik_format(nik)):
+            continue
+        if header is not None and w.bbox[1] <= header.bbox[3]:
+            continue  # the family card number printed above the table is not a member
+        anchors.append((w, nik))
+    anchors.sort(key=lambda item: item[0].bbox[1])
+
+    members: list[KKMemberCandidate] = []
+    seen: set[str] = set()
+    for anchor, nik in anchors:
+        if nik in seen:
+            continue
+        seen.add(nik)
+        height = max(anchor.bbox[3] - anchor.bbox[1], 1.0)
+        centre = (anchor.bbox[1] + anchor.bbox[3]) / 2.0
+        line = sorted(
+            (w for w in words if abs(((w.bbox[1] + w.bbox[3]) / 2.0) - centre) <= 0.6 * height),
+            key=lambda w: w.bbox[0],
+        )
+        name_words = [w for w in line if w.bbox[2] <= anchor.bbox[0] and sum(ch.isalpha() for ch in w.text) >= 2]
+        nama = " ".join(w.text for w in name_words).strip() or None
+        tgl_iso = _normalize_date_iso(" ".join(w.text for w in line if w.bbox[0] >= anchor.bbox[2]))
+        row_words = [*name_words, anchor]
+        members.append(
+            KKMemberCandidate(
+                row_index=len(members) + 1,
+                nama_lengkap=nama,
+                nik=nik,
+                jenis_kelamin=None,
+                tempat_lahir=None,
+                tanggal_lahir=tgl_iso,
+                agama=None,
+                pendidikan=None,
+                jenis_pekerjaan=None,
+                status_hubungan=None,
+                row_valid=bool(nama and tgl_iso and _nik_matches_birthdate(nik, tgl_iso)),
+                status="perlu_verifikasi",
+                confidence=round(sum(w.confidence for w in row_words) / len(row_words), 4),
+                page_num=page_num,
+                bbox=_union_bbox(row_words),
+                validation_notes="Tata letak KK tidak sesuai templat; baris dibaca dari posisi NIK dan perlu diverifikasi",
             )
         )
     return members
@@ -537,6 +770,48 @@ def extract_narrative_sections(words: list[OCRWord], full_text: str, page_num: i
     return [s for s in sections if len(s.content) >= 20]
 
 
+def _fill_unlabelled_certificate_fields(
+    found: dict[str, ExtractedFieldCandidate],
+    lines: list[list[OCRWord]],
+    full_text: str,
+    page_num: int,
+) -> None:
+    """English certificates often print the type in the heading and the date in a sentence, without a label.
+
+    These values are inferred from running text, so they are always 'perlu_verifikasi'.
+    """
+    flat = " ".join(full_text.split())
+    if "jenis_sertifikat" not in found:
+        m = re.search(r"\bCERTIFICATE\s+OF\s+([A-Z]+)\b", flat.upper())
+        if m:
+            found["jenis_sertifikat"] = ExtractedFieldCandidate(
+                field_name="jenis_sertifikat",
+                field_value=f"Certificate of {m.group(1).title()}",
+                status="perlu_verifikasi",
+                confidence=0.5,
+                page_num=page_num,
+                bbox=None,
+                evidence_snippet=m.group(0),
+                is_sensitive=False,
+            )
+    if "tanggal_terbit" not in found:
+        for line in lines:
+            line_text = " ".join(w.text for w in line)
+            iso = _normalize_date_iso(line_text)
+            if iso and MONTH_NAME_DATE_RE.search(line_text):
+                found["tanggal_terbit"] = ExtractedFieldCandidate(
+                    field_name="tanggal_terbit",
+                    field_value=iso,
+                    status="perlu_verifikasi",
+                    confidence=round(sum(w.confidence for w in line) / len(line), 4),
+                    page_num=page_num,
+                    bbox=_union_bbox(line),
+                    evidence_snippet=line_text,
+                    is_sensitive=False,
+                )
+                break
+
+
 def extract_certificate_fields(
     words: list[OCRWord],
     full_text: str,
@@ -548,10 +823,13 @@ def extract_certificate_fields(
     """Extract certificate metadata when label+value exist, plus approved narrative sections for search."""
     lines = _group_words_into_lines(words, y_tol=10.0)
     spec_map = [
-        ("jenis_sertifikat", ("JENIS SERTIFIKAT",)),
-        ("nomor_sertifikat", ("NOMOR SERTIFIKAT", "NOMOR :", "NO. SERTIFIKAT")),
-        ("penerbit", ("PENERBIT", "DITERBITKAN OLEH")),
-        ("tanggal_terbit", ("TANGGAL TERBIT", "TANGGAL DITERBITKAN")),
+        ("jenis_sertifikat", ("JENIS SERTIFIKAT", "CERTIFICATE TYPE")),
+        (
+            "nomor_sertifikat",
+            ("NOMOR SERTIFIKAT", "NOMOR :", "NO. SERTIFIKAT", "CERTIFICATE NUMBER", "CERTIFICATE NO", "CERTIFICATE ID"),
+        ),
+        ("penerbit", ("PENERBIT", "DITERBITKAN OLEH", "ISSUED BY", "ISSUING BODY")),
+        ("tanggal_terbit", ("TANGGAL TERBIT", "TANGGAL DITERBITKAN", "DATE OF ISSUE", "ISSUE DATE", "ISSUED ON")),
     ]
     found: dict[str, ExtractedFieldCandidate] = {}
 
@@ -597,6 +875,8 @@ def extract_certificate_fields(
                     evidence_snippet=" ".join(w.text for w in line),
                     is_sensitive=False,
                 )
+
+    _fill_unlabelled_certificate_fields(found, lines, full_text, page_num)
 
     for fname, _ in spec_map:
         if fname not in found:

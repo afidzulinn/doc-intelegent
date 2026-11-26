@@ -223,6 +223,7 @@ class IngestWorker:
                     text_quality_score=cached["text_quality_score"],
                     words=[OCRWord(word["text"], word["bbox"], word["confidence"]) for word in cached["words"]],
                     full_text=cached["full_text"],
+                    low_resolution=bool(cached.get("low_resolution", False)),
                 ))
                 continue
 
@@ -233,6 +234,7 @@ class IngestWorker:
                 "extraction_method": res.extraction_method,
                 "text_quality_score": res.text_quality_score,
                 "full_text": res.full_text,
+                "low_resolution": res.low_resolution,
                 "words": [{"text": w.text, "bbox": w.bbox, "confidence": w.confidence} for w in res.words],
             }
             self.store.save_bytes(ocr_key, json.dumps(serialized).encode("utf-8"))

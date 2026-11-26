@@ -1,0 +1,13 @@
+{
+  "scenario_id": "eximbank-pilot-menengah-2026",
+  "title": "Skenario Acuan Pilot Indonesia Eximbank (Divisi Trade Finance & Kepatuhan)",
+  "editable_note": "Ubah nilai pada berkas ini lalu jalankan ulang python -m scripts.generate_sizing_report untuk memperbarui perhitungan di LaTeX dan PDF.",
+  "dokumen_per_hari": 600,
+  "rata_rata_halaman_per_dokumen": 4.0,
+  "proporsi_scan": 0.35,
+  "jendela_ingest_jam": 8.0,
+  "faktor_waktu_efektif": 0.85,
+  "headroom": 0.25,
+  "request_di_menit_sibuk": 24.0,
+  "target_p95_ms": 3000.0
+}

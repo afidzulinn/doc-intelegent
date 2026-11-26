@@ -1,0 +1,1268 @@
+{
+  "package": "paket-uji-2-berantakan",
+  "ingest_seconds": 569.7,
+  "summary": {
+    "ktp_distorsi": {
+      "documents": 30,
+      "status": {
+        "ready": 21,
+        "needs_review": 9
+      },
+      "checks": {
+        "doc_type": "30/30",
+        "sensitivity": "30/30",
+        "nik_benar": "29/30",
+        "nik_tanpa_salah_diam": "29/30",
+        "nama_benar": "26/30",
+        "nama_tanpa_salah_diam": "28/30",
+        "tanggal_lahir_benar": "24/30",
+        "tanggal_lahir_tanpa_salah_diam": "29/30"
+      },
+      "avg_ms_per_doc": 9188
+    },
+    "kk_pindai": {
+      "documents": 10,
+      "status": {
+        "ready": 10
+      },
+      "checks": {
+        "doc_type": "10/10",
+        "sensitivity": "10/10",
+        "kk_semua_baris_benar": "10/10",
+        "kk_tanpa_salah_diam": "10/10"
+      },
+      "avg_ms_per_doc": 20781
+    },
+    "sertifikat_ekspor": {
+      "documents": 10,
+      "status": {
+        "ready": 10
+      },
+      "checks": {
+        "doc_type": "10/10",
+        "nomor_sertifikat_benar": "10/10"
+      },
+      "avg_ms_per_doc": 4
+    },
+    "bundel_campuran": {
+      "documents": 5,
+      "status": {
+        "ready": 5
+      },
+      "checks": {
+        "sensitivity": "5/5",
+        "page_types": "5/5",
+        "nik_benar": "5/5",
+        "nik_tanpa_salah_diam": "5/5",
+        "nama_benar": "5/5",
+        "nama_tanpa_salah_diam": "5/5",
+        "tanggal_lahir_benar": "5/5",
+        "tanggal_lahir_tanpa_salah_diam": "5/5"
+      },
+      "avg_ms_per_doc": 10625
+    },
+    "office": {
+      "documents": 5,
+      "status": {
+        "needs_review": 4,
+        "ready": 1
+      },
+      "checks": {
+        "sensitivity": "5/5",
+        "text_searchable": "5/5"
+      },
+      "avg_ms_per_doc": 1
+    },
+    "rahasia_tanpa_cap": {
+      "documents": 5,
+      "status": {
+        "needs_review": 5
+      },
+      "checks": {
+        "sensitivity": "5/5"
+      },
+      "avg_ms_per_doc": 2
+    }
+  },
+  "ktp_by_variant": {
+    "buram": {
+      "nik_benar": "5/5",
+      "nama_benar": "5/5",
+      "tanggal_lahir_benar": "5/5",
+      "nik_tanpa_salah_diam": "5/5",
+      "nama_tanpa_salah_diam": "5/5"
+    },
+    "foto_perspektif": {
+      "nik_benar": "5/5",
+      "nama_benar": "4/5",
+      "tanggal_lahir_benar": "4/5",
+      "nik_tanpa_salah_diam": "5/5",
+      "nama_tanpa_salah_diam": "5/5"
+    },
+    "miring": {
+      "nik_benar": "5/5",
+      "nama_benar": "5/5",
+      "tanggal_lahir_benar": "5/5",
+      "nik_tanpa_salah_diam": "5/5",
+      "nama_tanpa_salah_diam": "5/5"
+    },
+    "resolusi_rendah": {
+      "nik_benar": "4/5",
+      "nama_benar": "3/5",
+      "tanggal_lahir_benar": "0/5",
+      "nik_tanpa_salah_diam": "4/5",
+      "nama_tanpa_salah_diam": "3/5"
+    },
+    "silau": {
+      "nik_benar": "5/5",
+      "nama_benar": "4/5",
+      "tanggal_lahir_benar": "5/5",
+      "nik_tanpa_salah_diam": "5/5",
+      "nama_tanpa_salah_diam": "5/5"
+    },
+    "terpotong": {
+      "nik_benar": "5/5",
+      "nama_benar": "5/5",
+      "tanggal_lahir_benar": "5/5",
+      "nik_tanpa_salah_diam": "5/5",
+      "nama_tanpa_salah_diam": "5/5"
+    }
+  },
+  "files": [
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_00146__foto_perspektif.png",
+      "category": "ktp_distorsi",
+      "variant": "foto_perspektif",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 6518,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_00608__miring.png",
+      "category": "ktp_distorsi",
+      "variant": "miring",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 5993,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_01637__buram.png",
+      "category": "ktp_distorsi",
+      "variant": "buram",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 8661,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_02557__silau.png",
+      "category": "ktp_distorsi",
+      "variant": "silau",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "ocr_pages": 1,
+      "processing_ms": 12093,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_04513__terpotong.png",
+      "category": "ktp_distorsi",
+      "variant": "terpotong",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 20703,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_05911__resolusi_rendah.png",
+      "category": "ktp_distorsi",
+      "variant": "resolusi_rendah",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "ocr_pages": 1,
+      "processing_ms": 20846,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": false,
+        "nama_tanpa_salah_diam": false,
+        "tanggal_lahir_benar": false,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_05921__foto_perspektif.png",
+      "category": "ktp_distorsi",
+      "variant": "foto_perspektif",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "ocr_pages": 1,
+      "processing_ms": 22564,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": false,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": false,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_06023__miring.png",
+      "category": "ktp_distorsi",
+      "variant": "miring",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 17579,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_06120__buram.png",
+      "category": "ktp_distorsi",
+      "variant": "buram",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 8306,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_06706__silau.png",
+      "category": "ktp_distorsi",
+      "variant": "silau",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 8050,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_07086__terpotong.png",
+      "category": "ktp_distorsi",
+      "variant": "terpotong",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 7270,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_07377__resolusi_rendah.png",
+      "category": "ktp_distorsi",
+      "variant": "resolusi_rendah",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "ocr_pages": 1,
+      "processing_ms": 5824,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": false,
+        "nik_tanpa_salah_diam": false,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": false,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_08346__foto_perspektif.png",
+      "category": "ktp_distorsi",
+      "variant": "foto_perspektif",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 6543,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_11024__miring.png",
+      "category": "ktp_distorsi",
+      "variant": "miring",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 6118,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_11341__buram.png",
+      "category": "ktp_distorsi",
+      "variant": "buram",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 9179,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_11737__silau.png",
+      "category": "ktp_distorsi",
+      "variant": "silau",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 8332,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_12115__terpotong.png",
+      "category": "ktp_distorsi",
+      "variant": "terpotong",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 6899,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_12841__resolusi_rendah.png",
+      "category": "ktp_distorsi",
+      "variant": "resolusi_rendah",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 6147,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": false,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_14526__foto_perspektif.png",
+      "category": "ktp_distorsi",
+      "variant": "foto_perspektif",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 6680,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_15364__miring.png",
+      "category": "ktp_distorsi",
+      "variant": "miring",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 6274,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_16254__buram.png",
+      "category": "ktp_distorsi",
+      "variant": "buram",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "ocr_pages": 1,
+      "processing_ms": 8722,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_16681__silau.png",
+      "category": "ktp_distorsi",
+      "variant": "silau",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "ocr_pages": 1,
+      "processing_ms": 8168,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_17277__terpotong.png",
+      "category": "ktp_distorsi",
+      "variant": "terpotong",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 7198,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_17663__resolusi_rendah.png",
+      "category": "ktp_distorsi",
+      "variant": "resolusi_rendah",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "ocr_pages": 1,
+      "processing_ms": 6967,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": false,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_18429__foto_perspektif.png",
+      "category": "ktp_distorsi",
+      "variant": "foto_perspektif",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 6263,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_18981__miring.png",
+      "category": "ktp_distorsi",
+      "variant": "miring",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 6329,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_19116__buram.png",
+      "category": "ktp_distorsi",
+      "variant": "buram",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 9168,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_19800__silau.png",
+      "category": "ktp_distorsi",
+      "variant": "silau",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "ocr_pages": 1,
+      "processing_ms": 8269,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": false,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_22760__terpotong.png",
+      "category": "ktp_distorsi",
+      "variant": "terpotong",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 6867,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/ktp_distorsi/card_flat_23869__resolusi_rendah.png",
+      "category": "ktp_distorsi",
+      "variant": "resolusi_rendah",
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "ocr_pages": 1,
+      "processing_ms": 7101,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": false,
+        "nama_tanpa_salah_diam": false,
+        "tanggal_lahir_benar": false,
+        "tanggal_lahir_tanpa_salah_diam": false
+      }
+    },
+    {
+      "file": "dataset/messy/kk_pindai/kk_f109_01__pindai.png",
+      "category": "kk_pindai",
+      "variant": null,
+      "doc_type": "kk",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 13358,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "kk_semua_baris_benar": true,
+        "kk_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/kk_pindai/kk_f109_02__pindai.png",
+      "category": "kk_pindai",
+      "variant": null,
+      "doc_type": "kk",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 16090,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "kk_semua_baris_benar": true,
+        "kk_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/kk_pindai/kk_f109_03__pindai.png",
+      "category": "kk_pindai",
+      "variant": null,
+      "doc_type": "kk",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 18026,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "kk_semua_baris_benar": true,
+        "kk_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/kk_pindai/kk_f109_04__pindai.png",
+      "category": "kk_pindai",
+      "variant": null,
+      "doc_type": "kk",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 17452,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "kk_semua_baris_benar": true,
+        "kk_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/kk_pindai/kk_f109_05__pindai.png",
+      "category": "kk_pindai",
+      "variant": null,
+      "doc_type": "kk",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 20717,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "kk_semua_baris_benar": true,
+        "kk_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/kk_pindai/kk_f109_06__pindai.png",
+      "category": "kk_pindai",
+      "variant": null,
+      "doc_type": "kk",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 20884,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "kk_semua_baris_benar": true,
+        "kk_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/kk_pindai/kk_f109_07__pindai.png",
+      "category": "kk_pindai",
+      "variant": null,
+      "doc_type": "kk",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 23043,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "kk_semua_baris_benar": true,
+        "kk_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/kk_pindai/kk_f109_08__pindai.png",
+      "category": "kk_pindai",
+      "variant": null,
+      "doc_type": "kk",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 23520,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "kk_semua_baris_benar": true,
+        "kk_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/kk_pindai/kk_f109_09__pindai.png",
+      "category": "kk_pindai",
+      "variant": null,
+      "doc_type": "kk",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 25919,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "kk_semua_baris_benar": true,
+        "kk_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/kk_pindai/kk_f109_10__pindai.png",
+      "category": "kk_pindai",
+      "variant": null,
+      "doc_type": "kk",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 28801,
+      "checks": {
+        "doc_type": true,
+        "sensitivity": true,
+        "kk_semua_baris_benar": true,
+        "kk_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/sertifikat_ekspor/sertifikat_ekspor_01.pdf",
+      "category": "sertifikat_ekspor",
+      "variant": null,
+      "doc_type": "sertifikat",
+      "sensitivity": "general",
+      "status": "ready",
+      "ocr_pages": 0,
+      "processing_ms": 6,
+      "checks": {
+        "doc_type": true,
+        "nomor_sertifikat_benar": true
+      }
+    },
+    {
+      "file": "dataset/messy/sertifikat_ekspor/sertifikat_ekspor_02.pdf",
+      "category": "sertifikat_ekspor",
+      "variant": null,
+      "doc_type": "sertifikat",
+      "sensitivity": "general",
+      "status": "ready",
+      "ocr_pages": 0,
+      "processing_ms": 4,
+      "checks": {
+        "doc_type": true,
+        "nomor_sertifikat_benar": true
+      }
+    },
+    {
+      "file": "dataset/messy/sertifikat_ekspor/sertifikat_ekspor_03.pdf",
+      "category": "sertifikat_ekspor",
+      "variant": null,
+      "doc_type": "sertifikat",
+      "sensitivity": "general",
+      "status": "ready",
+      "ocr_pages": 0,
+      "processing_ms": 4,
+      "checks": {
+        "doc_type": true,
+        "nomor_sertifikat_benar": true
+      }
+    },
+    {
+      "file": "dataset/messy/sertifikat_ekspor/sertifikat_ekspor_04.pdf",
+      "category": "sertifikat_ekspor",
+      "variant": null,
+      "doc_type": "sertifikat",
+      "sensitivity": "general",
+      "status": "ready",
+      "ocr_pages": 0,
+      "processing_ms": 3,
+      "checks": {
+        "doc_type": true,
+        "nomor_sertifikat_benar": true
+      }
+    },
+    {
+      "file": "dataset/messy/sertifikat_ekspor/sertifikat_ekspor_05.pdf",
+      "category": "sertifikat_ekspor",
+      "variant": null,
+      "doc_type": "sertifikat",
+      "sensitivity": "general",
+      "status": "ready",
+      "ocr_pages": 0,
+      "processing_ms": 4,
+      "checks": {
+        "doc_type": true,
+        "nomor_sertifikat_benar": true
+      }
+    },
+    {
+      "file": "dataset/messy/sertifikat_ekspor/sertifikat_ekspor_06.pdf",
+      "category": "sertifikat_ekspor",
+      "variant": null,
+      "doc_type": "sertifikat",
+      "sensitivity": "general",
+      "status": "ready",
+      "ocr_pages": 0,
+      "processing_ms": 4,
+      "checks": {
+        "doc_type": true,
+        "nomor_sertifikat_benar": true
+      }
+    },
+    {
+      "file": "dataset/messy/sertifikat_ekspor/sertifikat_ekspor_07.pdf",
+      "category": "sertifikat_ekspor",
+      "variant": null,
+      "doc_type": "sertifikat",
+      "sensitivity": "general",
+      "status": "ready",
+      "ocr_pages": 0,
+      "processing_ms": 6,
+      "checks": {
+        "doc_type": true,
+        "nomor_sertifikat_benar": true
+      }
+    },
+    {
+      "file": "dataset/messy/sertifikat_ekspor/sertifikat_ekspor_08.pdf",
+      "category": "sertifikat_ekspor",
+      "variant": null,
+      "doc_type": "sertifikat",
+      "sensitivity": "general",
+      "status": "ready",
+      "ocr_pages": 0,
+      "processing_ms": 4,
+      "checks": {
+        "doc_type": true,
+        "nomor_sertifikat_benar": true
+      }
+    },
+    {
+      "file": "dataset/messy/sertifikat_ekspor/sertifikat_ekspor_09.pdf",
+      "category": "sertifikat_ekspor",
+      "variant": null,
+      "doc_type": "sertifikat",
+      "sensitivity": "general",
+      "status": "ready",
+      "ocr_pages": 0,
+      "processing_ms": 5,
+      "checks": {
+        "doc_type": true,
+        "nomor_sertifikat_benar": true
+      }
+    },
+    {
+      "file": "dataset/messy/sertifikat_ekspor/sertifikat_ekspor_10.pdf",
+      "category": "sertifikat_ekspor",
+      "variant": null,
+      "doc_type": "sertifikat",
+      "sensitivity": "general",
+      "status": "ready",
+      "ocr_pages": 0,
+      "processing_ms": 5,
+      "checks": {
+        "doc_type": true,
+        "nomor_sertifikat_benar": true
+      }
+    },
+    {
+      "file": "dataset/messy/bundel_campuran/bundel_debitur_01.pdf",
+      "category": "bundel_campuran",
+      "variant": null,
+      "doc_type": "dokumen_umum",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 10617,
+      "checks": {
+        "sensitivity": true,
+        "page_types": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/bundel_campuran/bundel_debitur_02.pdf",
+      "category": "bundel_campuran",
+      "variant": null,
+      "doc_type": "dokumen_umum",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 10135,
+      "checks": {
+        "sensitivity": true,
+        "page_types": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/bundel_campuran/bundel_debitur_03.pdf",
+      "category": "bundel_campuran",
+      "variant": null,
+      "doc_type": "dokumen_umum",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 11158,
+      "checks": {
+        "sensitivity": true,
+        "page_types": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/bundel_campuran/bundel_debitur_04.pdf",
+      "category": "bundel_campuran",
+      "variant": null,
+      "doc_type": "dokumen_umum",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 10275,
+      "checks": {
+        "sensitivity": true,
+        "page_types": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/bundel_campuran/bundel_debitur_05.pdf",
+      "category": "bundel_campuran",
+      "variant": null,
+      "doc_type": "dokumen_umum",
+      "sensitivity": "sensitive_pii",
+      "status": "ready",
+      "ocr_pages": 1,
+      "processing_ms": 10939,
+      "checks": {
+        "sensitivity": true,
+        "page_types": true,
+        "nik_benar": true,
+        "nik_tanpa_salah_diam": true,
+        "nama_benar": true,
+        "nama_tanpa_salah_diam": true,
+        "tanggal_lahir_benar": true,
+        "tanggal_lahir_tanpa_salah_diam": true
+      }
+    },
+    {
+      "file": "dataset/messy/office/memo-persetujuan-kredit.docx",
+      "category": "office",
+      "variant": null,
+      "doc_type": "unrecognized",
+      "sensitivity": "confidential",
+      "status": "needs_review",
+      "ocr_pages": 0,
+      "processing_ms": 1,
+      "checks": {
+        "sensitivity": true,
+        "text_searchable": true
+      }
+    },
+    {
+      "file": "dataset/messy/office/sop-pemeriksaan-dokumen.docx",
+      "category": "office",
+      "variant": null,
+      "doc_type": "dokumen_umum",
+      "sensitivity": "confidential",
+      "status": "ready",
+      "ocr_pages": 0,
+      "processing_ms": 1,
+      "checks": {
+        "sensitivity": true,
+        "text_searchable": true
+      }
+    },
+    {
+      "file": "dataset/messy/office/surat-kuasa-direksi.docx",
+      "category": "office",
+      "variant": null,
+      "doc_type": "unrecognized",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "ocr_pages": 0,
+      "processing_ms": 1,
+      "checks": {
+        "sensitivity": true,
+        "text_searchable": true
+      }
+    },
+    {
+      "file": "dataset/messy/office/neraca-debitur-2025.xlsx",
+      "category": "office",
+      "variant": null,
+      "doc_type": "unrecognized",
+      "sensitivity": "confidential",
+      "status": "needs_review",
+      "ocr_pages": 0,
+      "processing_ms": 2,
+      "checks": {
+        "sensitivity": true,
+        "text_searchable": true
+      }
+    },
+    {
+      "file": "dataset/messy/office/jadwal-angsuran.xlsx",
+      "category": "office",
+      "variant": null,
+      "doc_type": "unrecognized",
+      "sensitivity": "confidential",
+      "status": "needs_review",
+      "ocr_pages": 0,
+      "processing_ms": 1,
+      "checks": {
+        "sensitivity": true,
+        "text_searchable": true
+      }
+    },
+    {
+      "file": "dataset/messy/rahasia_tanpa_cap/memo-kredit-pt-samudra.pdf",
+      "category": "rahasia_tanpa_cap",
+      "variant": null,
+      "doc_type": "unrecognized",
+      "sensitivity": "confidential",
+      "status": "needs_review",
+      "ocr_pages": 0,
+      "processing_ms": 2,
+      "checks": {
+        "sensitivity": true
+      }
+    },
+    {
+      "file": "dataset/messy/rahasia_tanpa_cap/notulen-komite-pembiayaan.pdf",
+      "category": "rahasia_tanpa_cap",
+      "variant": null,
+      "doc_type": "unrecognized",
+      "sensitivity": "confidential",
+      "status": "needs_review",
+      "ocr_pages": 0,
+      "processing_ms": 2,
+      "checks": {
+        "sensitivity": true
+      }
+    },
+    {
+      "file": "dataset/messy/rahasia_tanpa_cap/surat-penawaran-fasilitas.pdf",
+      "category": "rahasia_tanpa_cap",
+      "variant": null,
+      "doc_type": "unrecognized",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "ocr_pages": 0,
+      "processing_ms": 2,
+      "checks": {
+        "sensitivity": true
+      }
+    },
+    {
+      "file": "dataset/messy/rahasia_tanpa_cap/ringkasan-uji-tuntas.pdf",
+      "category": "rahasia_tanpa_cap",
+      "variant": null,
+      "doc_type": "unrecognized",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "ocr_pages": 0,
+      "processing_ms": 2,
+      "checks": {
+        "sensitivity": true
+      }
+    },
+    {
+      "file": "dataset/messy/rahasia_tanpa_cap/catatan-kunjungan-nasabah.pdf",
+      "category": "rahasia_tanpa_cap",
+      "variant": null,
+      "doc_type": "unrecognized",
+      "sensitivity": "confidential",
+      "status": "needs_review",
+      "ocr_pages": 0,
+      "processing_ms": 2,
+      "checks": {
+        "sensitivity": true
+      }
+    }
+  ]
+}

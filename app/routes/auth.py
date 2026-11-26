@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
-import json
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import text
 
+from app import api_reference
+from app.accounts import authenticate_account, resolve_username
 from app.db import DatabaseManager
 from app.routes.dependencies import Database
 from app.routes.schemas import LoginRequest, RevokeAccessRequest
-from app.security import Principal, create_access_token, decode_access_token, verify_password
+from app.security import Principal, create_access_token, decode_access_token
 
 router = APIRouter()
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -54,21 +55,37 @@ def require_perm(principal: Principal, perm: str) -> None:
 CurrentPrincipal = Annotated[Principal, Depends(get_current_principal)]
 
 
-@router.post("/auth/login")
+@router.post("/auth/login", **api_reference.LOGIN)
 def login(req: LoginRequest, db_mgr: Database) -> dict[str, Any]:
-    with db_mgr.owner_session() as s:
-        user = s.execute(
-            text("SELECT id, password_hash, tenant_id, role, permissions FROM users WHERE username = :u"),
-            {"u": req.username},
-        ).one_or_none()
-    if user is None or not verify_password(req.password, user.password_hash):
+    principal = authenticate_account(db_mgr, req.username, req.password)
+    if principal is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Kredensial salah")
-    perms = list(user.permissions) if isinstance(user.permissions, list) else json.loads(user.permissions)
-    tok = create_access_token(user.id, user.tenant_id, user.role, perms)
+    tok = create_access_token(
+        principal.user_id, principal.tenant_id, principal.role, list(principal.permissions)
+    )
     return {"access_token": tok, "token_type": "bearer"}
 
 
-@router.post("/admin/revoke-access")
+@router.get("/auth/me", **api_reference.AUTH_ME)
+def get_me(principal: CurrentPrincipal, db_mgr: Database) -> dict[str, Any]:
+    view_mode = "evaluator" if principal.has_permission("eval:run") else "client"
+    allowed_pages = (
+        ["dokumen", "chat", "evaluasi", "sizing"]
+        if view_mode == "evaluator"
+        else ["dokumen", "chat"]
+    )
+    return {
+        "user_id": principal.user_id,
+        "username": resolve_username(db_mgr, principal.user_id) or principal.user_id,
+        "tenant_id": principal.tenant_id,
+        "role": principal.role,
+        "permissions": sorted(principal.permissions),
+        "view_mode": view_mode,
+        "allowed_pages": allowed_pages,
+    }
+
+
+@router.post("/admin/revoke-access", **api_reference.REVOKE)
 def revoke_user_access(
     db_mgr: Database,
     req: RevokeAccessRequest,

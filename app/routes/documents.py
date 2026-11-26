@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import base64
+import io
 from typing import Any
 
-from fastapi import APIRouter, File, HTTPException, Response, UploadFile, status
+import fitz
+from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile, status
+from PIL import Image
 from sqlalchemy import text
 
+from app import api_reference
 from app.config import settings
 from app.routes.auth import CurrentPrincipal, require_perm
 from app.routes.dependencies import Database, FileStore, Ingest
@@ -16,11 +20,26 @@ from app.security import ValidationError, mask_nik
 router = APIRouter()
 
 
-@router.post("/batch", status_code=status.HTTP_202_ACCEPTED)
+def _describe_stage(status_val: str, processed_pages: int, page_count: int, error_message: str | None = None) -> str:
+    if status_val == "queued":
+        return "Menunggu antrean"
+    if status_val == "processing":
+        return f"Memproses halaman {processed_pages} dari {max(page_count, 1)}"
+    if status_val == "needs_review":
+        return "Perlu review field"
+    if status_val == "ready":
+        return "Siap dicari"
+    if status_val == "failed":
+        return error_message or "Gagal diproses"
+    return status_val
+
+
+@router.post("/batch", status_code=status.HTTP_202_ACCEPTED, **api_reference.UPLOAD_BATCH)
 async def upload_batch(
     ingest_service: Ingest,
     principal: CurrentPrincipal,
-    files: list[UploadFile] = File(...),
+    files: list[UploadFile] = File(..., description="Satu field multipart files untuk setiap PDF atau gambar."),
+    is_demo_data: bool = Form(default=False),
 ) -> dict[str, Any]:
     require_perm(principal, "doc:upload")
     if not files:
@@ -35,6 +54,7 @@ async def upload_batch(
                 raw_bytes=raw,
                 tenant_id=principal.tenant_id,
                 owner_id=principal.user_id,
+                is_demo_data=is_demo_data,
             )
         except ValidationError as exc:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
@@ -51,12 +71,12 @@ async def upload_batch(
         )
     return {"documents": results}
 
-@router.post("/{document_id}/versions", status_code=status.HTTP_202_ACCEPTED)
+@router.post("/{document_id}/versions", status_code=status.HTTP_202_ACCEPTED, **api_reference.UPLOAD_VERSION)
 async def replace_document_version(
     ingest_service: Ingest,
     document_id: str,
     principal: CurrentPrincipal,
-    file: UploadFile = File(...),
+    file: UploadFile = File(..., description="Satu PDF atau gambar untuk versi pengganti."),
 ) -> dict[str, Any]:
     require_perm(principal, "doc:upload")
     raw = await file.read()
@@ -81,16 +101,45 @@ async def replace_document_version(
     }
 
 
-@router.get("")
+@router.get("", **api_reference.LIST_DOCUMENTS)
 def list_documents(principal: CurrentPrincipal, db_mgr: Database) -> dict[str, Any]:
     require_perm(principal, "doc:read")
     with db_mgr.principal_session(principal) as s:
         rows = s.execute(
             text(
                 """
-                SELECT id, filename, mime_type, doc_type, sensitivity, status, current_version_num, created_at, updated_at
-                FROM documents
-                ORDER BY created_at DESC
+                SELECT
+                  d.id,
+                  d.filename,
+                  d.mime_type,
+                  d.doc_type,
+                  d.sensitivity,
+                  d.status,
+                  d.current_version_num,
+                  d.is_demo_data,
+                  d.error_message,
+                  d.created_at,
+                  d.updated_at,
+                  COALESCE(
+                    (SELECT v.page_count FROM document_versions v
+                     WHERE v.id = COALESCE(d.active_version_id,
+                       (SELECT v2.id FROM document_versions v2 WHERE v2.document_id = d.id ORDER BY v2.version_num DESC LIMIT 1))),
+                    1
+                  ) AS page_count,
+                  (SELECT count(*) FROM document_pages p
+                   WHERE p.version_id = COALESCE(d.active_version_id,
+                     (SELECT v2.id FROM document_versions v2 WHERE v2.document_id = d.id ORDER BY v2.version_num DESC LIMIT 1))
+                     AND p.extraction_method = 'paddleocr_ppocrv5') AS ocr_pages_count,
+                  (SELECT count(*) FROM document_pages p
+                   WHERE p.version_id = COALESCE(d.active_version_id,
+                     (SELECT v2.id FROM document_versions v2 WHERE v2.document_id = d.id ORDER BY v2.version_num DESC LIMIT 1))
+                     AND p.status = 'done') AS processed_pages_count,
+                  (SELECT COALESCE(sum(p.processing_ms), 0) FROM document_pages p
+                   WHERE p.version_id = COALESCE(d.active_version_id,
+                     (SELECT v2.id FROM document_versions v2 WHERE v2.document_id = d.id ORDER BY v2.version_num DESC LIMIT 1))
+                  ) AS processing_ms
+                FROM documents d
+                ORDER BY d.created_at DESC
                 """
             )
         ).all()
@@ -104,12 +153,23 @@ def list_documents(principal: CurrentPrincipal, db_mgr: Database) -> dict[str, A
                 "sensitivity": r.sensitivity,
                 "status": r.status,
                 "version": r.current_version_num,
+                "is_demo_data": bool(r.is_demo_data),
+                "page_count": int(r.page_count or 1),
+                "ocr_pages_count": int(r.ocr_pages_count or 0),
+                "processed_pages_count": int(r.processed_pages_count or 0),
+                "processing_ms": round(float(r.processing_ms or 0)),
+                "current_stage": _describe_stage(
+                    r.status,
+                    int(r.processed_pages_count or 0),
+                    int(r.page_count or 1),
+                    r.error_message,
+                ),
             }
             for r in rows
         ]
     }
 
-@router.get("/{document_id}")
+@router.get("/{document_id}", **api_reference.DETAIL_DOCUMENT)
 def get_document_detail(
     db_mgr: Database,
     document_id: str,
@@ -120,7 +180,7 @@ def get_document_detail(
         doc = s.execute(
             text(
                 """
-                SELECT id, filename, mime_type, doc_type, sensitivity, status, active_version_id, current_version_num, error_message
+                SELECT id, filename, mime_type, doc_type, sensitivity, status, active_version_id, current_version_num, is_demo_data, error_message
                 FROM documents
                 WHERE id = :did
                 """
@@ -157,7 +217,7 @@ def get_document_detail(
         pages = s.execute(
             text(
                 """
-                SELECT page_num, extraction_method, status, attempts, processing_ms
+                SELECT page_num, extraction_method, page_doc_type, status, attempts, processing_ms
                 FROM document_pages
                 WHERE version_id = COALESCE(:vid, (SELECT id FROM document_versions WHERE document_id = :did ORDER BY version_num DESC LIMIT 1))
                 ORDER BY page_num ASC
@@ -173,6 +233,10 @@ def get_document_detail(
         document_id=document_id,
     )
 
+    page_count = max(len(pages), 1)
+    ocr_pages_count = sum(1 for p in pages if p.extraction_method == "paddleocr_ppocrv5")
+    processed_pages_count = sum(1 for p in pages if p.status == "done")
+
     return {
         "document_id": doc.id,
         "filename": doc.filename,
@@ -182,11 +246,17 @@ def get_document_detail(
         "status": doc.status,
         "active_version_id": doc.active_version_id,
         "version": doc.current_version_num,
+        "is_demo_data": bool(doc.is_demo_data),
+        "page_count": page_count,
+        "ocr_pages_count": ocr_pages_count,
+        "processed_pages_count": processed_pages_count,
+        "current_stage": _describe_stage(doc.status, processed_pages_count, page_count, doc.error_message),
         "error_message": doc.error_message,
         "pages": [
             {
                 "page_num": p.page_num,
                 "extraction_method": p.extraction_method,
+                "page_doc_type": p.page_doc_type,
                 "status": p.status,
                 "attempts": p.attempts,
                 "processing_ms": p.processing_ms,
@@ -232,7 +302,7 @@ def get_document_detail(
     }
 
 
-@router.get("/{document_id}/evidence/{target_id}")
+@router.get("/{document_id}/evidence/{target_id}", **api_reference.EVIDENCE)
 def get_source_evidence(
     db_mgr: Database,
     file_store: FileStore,
@@ -311,7 +381,7 @@ def get_source_evidence(
         "content": chunk_row.content,
     }
 
-@router.get("/{document_id}/file")
+@router.get("/{document_id}/file", response_class=Response, **api_reference.DOWNLOAD)
 def download_original_file(
     db_mgr: Database,
     file_store: FileStore,
@@ -355,7 +425,64 @@ def download_original_file(
     )
 
 
-@router.delete("/{document_id}")
+@router.get("/{document_id}/pages/{page_num}/preview", response_class=Response, **api_reference.PREVIEW_PAGE)
+def preview_document_page(
+    db_mgr: Database,
+    file_store: FileStore,
+    document_id: str,
+    page_num: int,
+    principal: CurrentPrincipal,
+) -> Response:
+    require_perm(principal, "doc:read")
+    if page_num < 1:
+        raise HTTPException(status_code=404, detail="Nomor halaman tidak valid")
+    with db_mgr.principal_session(principal) as s:
+        row = s.execute(
+            text(
+                """
+                SELECT d.filename, d.mime_type, d.doc_type, d.sensitivity, v.storage_key
+                FROM documents d
+                JOIN document_versions v ON v.id = d.active_version_id
+                WHERE d.id = :did AND d.status IN ('ready', 'needs_review')
+                  AND (d.doc_type <> 'unrecognized' OR d.owner_id = :uid)
+                """
+            ),
+            {"did": document_id, "uid": principal.user_id},
+        ).one_or_none()
+
+    if row is None:
+        raise HTTPException(status_code=404, detail="Dokumen tidak ditemukan atau akses ditolak")
+    if (row.sensitivity == "sensitive_pii" or row.doc_type in {"ktp", "kk"}) and not principal.allow_unmasked_nik:
+        raise HTTPException(
+            status_code=403,
+            detail="Membuka pratinjau halaman KTP/KK memerlukan izin eksplisit pii:read_unmasked",
+        )
+
+    raw = file_store.read_bytes(row.storage_key)
+    if row.mime_type == "application/pdf" or raw.startswith(b"%PDF-"):
+        with fitz.open(stream=raw, filetype="pdf") as pdf:
+            if page_num > pdf.page_count:
+                raise HTTPException(status_code=404, detail="Nomor halaman melebihi jumlah halaman dokumen")
+            png_bytes = pdf[page_num - 1].get_pixmap(dpi=150, alpha=False).tobytes("png")
+    else:
+        if page_num != 1:
+            raise HTTPException(status_code=404, detail="Dokumen gambar hanya memiliki 1 halaman")
+        with Image.open(io.BytesIO(raw)) as img:
+            out = io.BytesIO()
+            img.convert("RGB").save(out, format="PNG")
+            png_bytes = out.getvalue()
+
+    db_mgr.record_audit_event(
+        actor_id=principal.user_id,
+        action="document.preview_page",
+        tenant_id=principal.tenant_id,
+        document_id=document_id,
+        metadata={"page_num": page_num},
+    )
+    return Response(content=png_bytes, media_type="image/png")
+
+
+@router.delete("/{document_id}", **api_reference.DELETE)
 def delete_document_permanently(
     db_mgr: Database,
     file_store: FileStore,

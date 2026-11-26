@@ -10,6 +10,7 @@ from sqlalchemy import text
 from app import PIPELINE_VERSION
 from app.db import DatabaseManager
 from app.ingest_worker import IngestWorker as IngestWorker
+from app.normalize import normalize_office_upload
 from app.security import EncryptedFileStore, validate_upload_payload
 
 
@@ -37,7 +38,9 @@ class IngestService:
         tenant_id: str,
         owner_id: str,
         replace_document_id: str | None = None,
+        is_demo_data: bool = False,
     ) -> QueuedDocumentInfo:
+        filename, raw_bytes = normalize_office_upload(filename, raw_bytes)
         meta = validate_upload_payload(filename, raw_bytes)
 
         with self.db.app_session(
@@ -60,11 +63,16 @@ class IngestService:
                     text(
                         """
                         UPDATE documents
-                        SET current_version_num = :vn, status = 'queued', filename = :fn, mime_type = :mt, updated_at = now()
+                        SET current_version_num = :vn,
+                            status = 'queued',
+                            filename = :fn,
+                            mime_type = :mt,
+                            is_demo_data = (is_demo_data OR :demo),
+                            updated_at = now()
                         WHERE id = :d
                         """
                     ),
-                    {"vn": version_num, "fn": meta.filename, "mt": meta.mime_type, "d": doc_id},
+                    {"vn": version_num, "fn": meta.filename, "mt": meta.mime_type, "demo": bool(is_demo_data), "d": doc_id},
                 )
             else:
                 doc_id = str(uuid.uuid4())
@@ -72,11 +80,18 @@ class IngestService:
                 session.execute(
                     text(
                         """
-                        INSERT INTO documents (id, tenant_id, owner_id, filename, mime_type, doc_type, sensitivity, status, current_version_num)
-                        VALUES (:id, :tid, :oid, :fn, :mt, 'pending', 'general', 'queued', 1)
+                        INSERT INTO documents (id, tenant_id, owner_id, filename, mime_type, doc_type, sensitivity, status, current_version_num, is_demo_data)
+                        VALUES (:id, :tid, :oid, :fn, :mt, 'pending', 'general', 'queued', 1, :demo)
                         """
                     ),
-                    {"id": doc_id, "tid": tenant_id, "oid": owner_id, "fn": meta.filename, "mt": meta.mime_type},
+                    {
+                        "id": doc_id,
+                        "tid": tenant_id,
+                        "oid": owner_id,
+                        "fn": meta.filename,
+                        "mt": meta.mime_type,
+                        "demo": bool(is_demo_data),
+                    },
                 )
 
             version_id = str(uuid.uuid4())

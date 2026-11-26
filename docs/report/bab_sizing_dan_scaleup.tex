@@ -1,0 +1,57 @@
+% Bab Laporan Kapasitas: dihasilkan otomatis dari benchmarks/results/capacity-matrix.json
+\section{Sizing dan Rencana Scale-Up}
+
+Bab ini menggunakan berkas data tunggal \texttt{benchmarks/results/capacity-matrix.json} dan \texttt{capacity-matrix.csv} yang juga dibaca langsung oleh dashboard web lokal. Lingkungan baseline yang terverifikasi pada host pengembangan adalah \texttt{NVIDIA GeForce RTX 3050 Laptop GPU, 4096 MiB, 621.24} (Dedicated Laptop GPU (WDDM, tanpa partisi MIG/vGPU)), CPU 16 thread logis, dan RAM 15.7 GiB.
+
+\subsection{Rumus Perhitungan Beban dan Pemisahan Bottleneck}
+GPU inferensi yang lebih cepat tidak otomatis meningkatkan kapasitas OCR apabila OCR tetap dijalankan pada CPU. Oleh sebab itu, target kapasitas ingest dan kapasitas chat dihitung secara terpisah:
+\begin{align*}
+\text{total\_halaman\_per\_hari} &= \text{dokumen\_per\_hari} \times \text{rata\_rata\_halaman\_per\_dokumen} \\
+\text{halaman\_scan\_per\_hari} &= \text{total\_halaman\_per\_hari} \times \text{proporsi\_scan} \\
+\text{jam\_efektif} &= \text{jendela\_ingest\_jam} \times \text{faktor\_waktu\_efektif} \\
+\text{target\_total\_halaman\_per\_jam} &= \frac{\text{total\_halaman\_per\_hari}}{\text{jam\_efektif}}, \quad
+\text{target\_scan\_per\_jam} = \frac{\text{halaman\_scan\_per\_hari}}{\text{jam\_efektif}} \\
+\text{target\_chat\_RPS} &= \frac{\text{request\_di\_menit\_sibuk}}{60}
+\end{align*}
+Perkiraan jumlah replika hanya dihitung setelah \textit{goodput} per replika diukur langsung pada profil target. Tidak dilakukan perkalian rasio VRAM, bandwidth, atau TFLOPS dari RTX 3050 untuk menebak throughput L40 maupun H100.
+
+\subsection{Matriks Profil GPU (Terukur vs Screening Memori Kandidat Server)}
+\begin{table}[htbp]
+\centering
+\scriptsize
+\begin{tabular}{lrrrrrrrlll}
+\toprule
+Hardware & VRAM (MiB) & Model & Runtime & Conc. & Scan/jam & Goodput (RPS) & p95 & Peak VRAM & Status & Run ID / Dasar \\
+\midrule
+RTX 3050 Laptop 4 GB & 4096 & Qwen3-4B-Q4\_K\_M.gguf & llama.cpp b12676 (CUDA, 1 slot) & 1 & 223.8 & 0.576 & 1991 ms & 3215 & \textbf{TERUKUR} & \texttt{gpu-json-rtx3050-4b-warm} \\
+RTX 3050 Laptop 4 GB & 4096 & Qwen3-4B-Q4\_K\_M.gguf & llama.cpp b12676 + PP-OCRv5 CPU aktif & 1 & 223.8 & 0.000 & 9985 ms & 3215 & \textbf{TERUKUR} & \texttt{gpu-json-rtx3050-4b-ocr} \\
+RTX 3050 Laptop 4 GB & 4096 & Qwen3-1.7B-Q4\_K\_M.gguf & llama.cpp b12676 (CUDA, 1 slot) & 1 & 223.8 & 1.329 & 1030 ms & 1788 & \textbf{TERUKUR} & \texttt{gpu-json-rtx3050-17b-warm} \\
+NVIDIA L4 24 GB & 24576 & Qwen3-4B (AWQ\_INT4) & vLLM (AWQ, paritas model) & 8 & CPU/Pilot & Belum diukur & Belum diukur & 7455 & \textbf{BELUM DIUJI} & \texttt{screening-spec-awq\_int4-ctx3072} \\
+NVIDIA L40 48 GB & 49152 & Qwen3-4B (BF16) & vLLM (BF16, paritas model) & 16 & CPU/Pilot & Belum diukur & Belum diukur & 16640 & \textbf{BELUM DIUJI} & \texttt{screening-spec-bf16-ctx3072} \\
+NVIDIA L40 48 GB & 49152 & Qwen3-14B (FP8) & vLLM (FP8 continuous batching + GPU OCR 2 GB) & 16 & CPU/Pilot & Belum diukur & Belum diukur & 24617 & \textbf{BELUM DIUJI} & \texttt{screening-spec-fp8-ctx4096} \\
+NVIDIA L40S 48 GB & 49152 & Qwen3-14B (FP8) & vLLM / TensorRT-LLM (FP8 optimasi server) & 24 & CPU/Pilot & Belum diukur & Belum diukur & 27177 & \textbf{BELUM DIUJI} & \texttt{screening-spec-fp8-ctx4096} \\
+NVIDIA H100 SXM 80 GB & 81920 & Qwen3-4B (FP8) & vLLM (FP8, paritas model) & 32 & CPU/Pilot & Belum diukur & Belum diukur & 12749 & \textbf{BELUM DIUJI} & \texttt{screening-spec-fp8-ctx3072} \\
+NVIDIA H100 SXM 80 GB & 81920 & Qwen3-14B (FP8) & TensorRT-LLM / vLLM (FP8 skala bank + GPU OCR 4 GB) & 48 & CPU/Pilot & Belum diukur & Belum diukur & 52265 & \textbf{BELUM DIUJI} & \texttt{screening-spec-fp8-ctx8192} \\
+NVIDIA H100 PCIe 80 GB & 81920 & Qwen3-14B (FP8) & vLLM (FP8 profil PCIe terpisah) & 32 & CPU/Pilot & Belum diukur & Belum diukur & 39977 & \textbf{BELUM DIUJI} & \texttt{screening-spec-fp8-ctx8192} \\
+NVIDIA H100 NVL 94 GB & 96256 & Qwen3-14B (FP8) & vLLM (FP8 profil NVL 94 GB konteks panjang) & 48 & CPU/Pilot & Belum diukur & Belum diukur & 82985 & \textbf{BELUM DIUJI} & \texttt{screening-spec-fp8-ctx16384} \\
+\bottomrule
+\end{tabular}
+\caption{Perbandingan profil GPU. Peak VRAM pada baris BELUM DIUJI merupakan screening memori proyeksi (bobot + KV-cache + buffer runtime).}
+\end{table}
+
+\subsection{Skenario Hitung yang Dapat Diedit (Skenario Acuan Pilot Indonesia Eximbank (Divisi Trade Finance \& Kepatuhan))}
+Parameter diambil dari \texttt{benchmarks/scenarios/eximbank\_pilot\_scenario.json}:
+\begin{itemize}
+  \item Input: 600 dokumen/hari, 4.0 halaman/dokumen, proporsi scan 0.35, jendela ingest 8.0 jam (faktor efektif 0.85), headroom 0.25, dan 24.0 request/menit sibuk (target p95 3000.0 ms).
+  \item Hasil target: \textbf{2400.0 halaman/hari} (840.0 halaman scan/hari), jam efektif \textbf{6.8 jam}, target ingest \textbf{352.94 halaman/jam} (\textbf{123.53 halaman scan/jam}), serta target chat \textbf{0.4 RPS} (\textbf{0.5 RPS} termasuk headroom).
+  \item Target validasi pilot lintas skenario: Rendah membutuhkan minimal 0.125 RPS, Menengah membutuhkan minimal 0.5 RPS, dan Tinggi membutuhkan minimal 1.95 RPS, dibandingkan goodput terukur RTX 3050 1-slot sebesar 0.576 RPS saat tanpa batch OCR.
+\end{itemize}
+
+\subsection{Daftar Pengujian Wajib pada Perangkat Pilot Sebelum Pengadaan GPU}
+\begin{enumerate}
+  \item Verifikasi \texttt{nvidia-smi} untuk model GPU, VRAM efektif yang terlihat runtime, versi driver, dan ketiadaan partisi MIG/vGPU tersembunyi.
+  \item Jalankan paritas model \texttt{Qwen3-4B} pada konteks 3.072 token dan korpus uji yang sama untuk memisahkan efek hardware dari efek perubahan runtime.
+  \item Jalankan eksperimen optimasi runtime terpisah dengan \texttt{vLLM benchmark CLI} (continuous batching, prefix caching, FP8) dan uji laju kedatangan bertahap (prinsip \texttt{k6 constant-arrival-rate}) hingga menemukan titik \textit{goodput} tertinggi yang masih memenuhi target p95, batas error rate, dan akurasi kutipan/abstensi.
+  \item Ukur kapasitas ingest dan chat secara terpisah lalu secara bersamaan untuk memastikan antrean CPU OCR, koneksi PostgreSQL RLS, atau disk enkripsi tidak menjadi bottleneck baru.
+  \item Verifikasi nol kebocoran akses lintas-akun/divisi (canary RLS) di bawah beban konkuren sebelum menentukan jumlah replika produksi.
+\end{enumerate}

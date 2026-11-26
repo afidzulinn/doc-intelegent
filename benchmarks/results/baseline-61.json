@@ -1,0 +1,331 @@
+{
+  "package": "baseline-61-indonesia-docintel",
+  "total_documents": 61,
+  "counts_by_category": {
+    "ktp": 30,
+    "kk": 10,
+    "sertifikat": 20,
+    "standar_pelayanan": 1
+  },
+  "ktp_30": {
+    "evaluated_count": 30,
+    "nik_exact_match": 0.9667,
+    "nama_exact_match": 0.8667,
+    "nama_alnum_exact_match": 1.0,
+    "tanggal_lahir_exact_match": 1.0,
+    "nik_auto_accepted": 29,
+    "nik_auto_accuracy": 1.0,
+    "review_rate": 0.0333,
+    "p95_ms": 9067.74,
+    "cases": [
+      {
+        "file": "dataset/ktp/card_flat_00146.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 15183.57
+      },
+      {
+        "file": "dataset/ktp/card_flat_00608.png",
+        "nik_exact": false,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "perlu_verifikasi",
+        "ms": 8186.53
+      },
+      {
+        "file": "dataset/ktp/card_flat_01637.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7514.08
+      },
+      {
+        "file": "dataset/ktp/card_flat_02557.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7617.27
+      },
+      {
+        "file": "dataset/ktp/card_flat_04513.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7014.41
+      },
+      {
+        "file": "dataset/ktp/card_flat_05911.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7615.1
+      },
+      {
+        "file": "dataset/ktp/card_flat_05921.png",
+        "nik_exact": true,
+        "nama_exact": false,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 8014.13
+      },
+      {
+        "file": "dataset/ktp/card_flat_06023.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 8082.04
+      },
+      {
+        "file": "dataset/ktp/card_flat_06120.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 8046.27
+      },
+      {
+        "file": "dataset/ktp/card_flat_06706.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7431.47
+      },
+      {
+        "file": "dataset/ktp/card_flat_07086.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 8271.21
+      },
+      {
+        "file": "dataset/ktp/card_flat_07377.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7528.65
+      },
+      {
+        "file": "dataset/ktp/card_flat_08346.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 8908.71
+      },
+      {
+        "file": "dataset/ktp/card_flat_11024.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 9067.74
+      },
+      {
+        "file": "dataset/ktp/card_flat_11341.png",
+        "nik_exact": true,
+        "nama_exact": false,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 8924.26
+      },
+      {
+        "file": "dataset/ktp/card_flat_11737.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 8208.4
+      },
+      {
+        "file": "dataset/ktp/card_flat_12115.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7777.02
+      },
+      {
+        "file": "dataset/ktp/card_flat_12841.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7537.68
+      },
+      {
+        "file": "dataset/ktp/card_flat_14526.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 8148.63
+      },
+      {
+        "file": "dataset/ktp/card_flat_15364.png",
+        "nik_exact": true,
+        "nama_exact": false,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7705.18
+      },
+      {
+        "file": "dataset/ktp/card_flat_16254.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7839.65
+      },
+      {
+        "file": "dataset/ktp/card_flat_16681.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7566.16
+      },
+      {
+        "file": "dataset/ktp/card_flat_17277.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 8201.81
+      },
+      {
+        "file": "dataset/ktp/card_flat_17663.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7320.53
+      },
+      {
+        "file": "dataset/ktp/card_flat_18429.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7411.97
+      },
+      {
+        "file": "dataset/ktp/card_flat_18981.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 8556.57
+      },
+      {
+        "file": "dataset/ktp/card_flat_19116.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7580.29
+      },
+      {
+        "file": "dataset/ktp/card_flat_19800.png",
+        "nik_exact": true,
+        "nama_exact": false,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7311.51
+      },
+      {
+        "file": "dataset/ktp/card_flat_22760.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7321.31
+      },
+      {
+        "file": "dataset/ktp/card_flat_23869.png",
+        "nik_exact": true,
+        "nama_exact": true,
+        "nama_alnum_exact": true,
+        "tanggal_lahir_exact": true,
+        "nik_status": "ditemukan",
+        "ms": 7968.55
+      }
+    ]
+  },
+  "kk_f109_10": {
+    "families_evaluated": 10,
+    "expected_member_rows": 50,
+    "extracted_member_rows": 50,
+    "row_association_errors": 0,
+    "position_naive_row_errors": 9,
+    "similar_name_pair_swaps": 0,
+    "long_wrapped_name_exact": "9/9",
+    "p95_ms": 5.15,
+    "ocr_scan_200dpi": {
+      "extracted_member_rows": 50,
+      "structure_grid_row_errors": 0,
+      "position_naive_row_errors": 9,
+      "similar_name_pair_swaps": 0,
+      "long_wrapped_name_exact": "9/9",
+      "p95_ms": 28878.5
+    }
+  },
+  "qvista_sertifikat_20": {
+    "evaluated_count": 20,
+    "templates_covered": 10,
+    "ocr_readable_count": 20,
+    "p95_ms": 7306.6
+  },
+  "standar_pelayanan_1": {
+    "document_id": "83089d76-c0e7-459c-90e2-1aeb6ffc4d3c",
+    "page_count": 48,
+    "ingest_ms": 23643.95,
+    "indexed_chunks": 96,
+    "rag_evaluation": {
+      "context_recall": 1.0,
+      "context_precision": 0.8056,
+      "faithfulness": 1.0,
+      "answer_relevancy": 0.8659,
+      "citation_accuracy": 1.0,
+      "abstention_accuracy": 1.0
+    }
+  }
+}

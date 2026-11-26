@@ -1,0 +1,59 @@
+{
+  "split": "test",
+  "seeds": [
+    21,
+    22,
+    23
+  ],
+  "suite": "ingest-stages",
+  "versions": {
+    "paddleocr": "3.7.0",
+    "paddlex": "3.7.2",
+    "paddlepaddle": "3.3.1",
+    "pymupdf": "1.28.2",
+    "opencv-python": "4.10.0.84",
+    "sentence-transformers": "3.0.1",
+    "transformers": "4.44.0",
+    "torch": "2.5.1",
+    "pgserver": "0.1.4",
+    "pgvector": "0.5.1",
+    "numpy": "1.26.4"
+  },
+  "python": "3.10.6",
+  "ingest_stages": {
+    "standalone_ingest": {
+      "documents": 6,
+      "total_pages": 10,
+      "scan_pages": 1,
+      "wall_ms": 52763.92,
+      "total_pages_per_hour": 682.3,
+      "scan_pages_per_hour": 133.8,
+      "docs_per_hour": 409.4,
+      "concurrent_chat_queries_completed": 0,
+      "stage_ms": {
+        "render_ms": 53.62,
+        "ocr_ms": 26888.99,
+        "extract_ms": 44.28,
+        "embed_ms": 25447.15,
+        "index_ms": 171.95
+      }
+    },
+    "concurrent_with_chat": {
+      "documents": 6,
+      "total_pages": 10,
+      "scan_pages": 1,
+      "wall_ms": 19388.8,
+      "total_pages_per_hour": 1856.7,
+      "scan_pages_per_hour": 220.7,
+      "docs_per_hour": 1114.0,
+      "concurrent_chat_queries_completed": 16,
+      "stage_ms": {
+        "render_ms": 53.75,
+        "ocr_ms": 16282.64,
+        "extract_ms": 54.11,
+        "embed_ms": 2716.58,
+        "index_ms": 149.93
+      }
+    }
+  }
+}

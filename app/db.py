@@ -207,6 +207,9 @@ class DatabaseManager:
                 text(
                     """
                     TRUNCATE TABLE
+                      eval_runs,
+                      rag_feedback_documents,
+                      rag_feedback,
                       review_history,
                       document_chunks,
                       kk_members,

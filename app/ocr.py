@@ -35,6 +35,7 @@ class PreprocessResult:
     skew_deg: float = 0.0
     perspective_corrected: bool = False
     blur_score: float = 0.0
+    low_resolution: bool = False
 
 
 @dataclass
@@ -49,6 +50,7 @@ class PageInspectionResult:
     perspective_corrected: bool = False
     rendered_image: np.ndarray | None = None
     processing_ms: float = 0.0
+    low_resolution: bool = False
 
 
 def _ocr_page_text(words: list[OCRWord]) -> str:
@@ -146,10 +148,18 @@ def _estimate_and_deskew(img: np.ndarray) -> tuple[np.ndarray, float]:
     return deskewed, round(median_angle, 2)
 
 
+# Below this short side, characters are a few pixels tall and OCR returns confident but wrong text.
+LOW_RESOLUTION_MIN_SIDE = 320
+
+
 def preprocess_document_image(bgr_image: np.ndarray) -> PreprocessResult:
     """Correct perspective, rotation/skew, specular glare (CLAHE), and mild defocus blur."""
     work = bgr_image.copy()
     rotation_deg = 0
+
+    h0, w0 = work.shape[:2]
+    if min(h0, w0) < 520 and max(h0, w0) < 900:
+        work = cv2.resize(work, None, fx=1.6, fy=1.6, interpolation=cv2.INTER_CUBIC)
 
     work, persp = _try_perspective_warp(work)
     work, skew_deg = _estimate_and_deskew(work)
@@ -173,6 +183,7 @@ def preprocess_document_image(bgr_image: np.ndarray) -> PreprocessResult:
         skew_deg=skew_deg,
         perspective_corrected=persp,
         blur_score=round(blur_var, 2),
+        low_resolution=min(h0, w0) < LOW_RESOLUTION_MIN_SIDE,
     )
 
 
@@ -211,7 +222,47 @@ def _get_paddle_ocr() -> Any:
             enable_mkldnn=False,
             **model_paths,
         )
+        _accelerate_recognition_models(_OCR_INSTANCE, model_paths)
         return _OCR_INSTANCE
+
+
+def _accelerate_recognition_models(ocr: Any, model_paths: dict[str, str]) -> bool:
+    """Run text recognition and line orientation with oneDNN while detection stays on plain Paddle.
+
+    On paddlepaddle 3.3.1 the detection model fails under oneDNN (ConvertPirAttribute2RuntimeAttribute),
+    so the whole pipeline had oneDNN switched off. Recognition is where a dense scanned page spends
+    its time: a 180-line KK page took 75 to 140 s without oneDNN and 11 s with it on the same CPU.
+    Any failure leaves the original, slower models in place.
+    """
+    try:
+        inner = getattr(ocr.paddlex_pipeline, "_pipeline", ocr.paddlex_pipeline)
+        fast_engine = {"paddle_static": {"run_mode": "mkldnn", "cpu_threads": 8, "enable_cinn": False}}
+        swaps = []
+        for attr, name, key in (
+            ("text_rec_model", "latin_PP-OCRv5_mobile_rec", "text_recognition_model_dir"),
+            ("textline_orientation_model", "PP-LCNet_x1_0_textline_ori", "textline_orientation_model_dir"),
+        ):
+            current = getattr(inner, attr, None)
+            if current is None:
+                continue
+            batch_size = int(getattr(getattr(current, "batch_sampler", None), "batch_size", 1) or 1)
+            config = {"model_name": name, "batch_size": batch_size, "engine_config": fast_engine}
+            if key in model_paths:
+                config["model_dir"] = model_paths[key]
+            model = inner.create_model(config)
+            # Prove the accelerated copy actually runs before it replaces the working one
+            list(model.predict([np.full((48, 240, 3), 255, np.uint8)]))
+            swaps.append((attr, model))
+        for attr, model in swaps:
+            setattr(inner, attr, model)
+        return bool(swaps)
+    except Exception:  # noqa: BLE001 - acceleration is optional; the plain models keep working
+        return False
+
+
+# A page counts as scanned sideways when at least this share of its text boxes stand upright.
+SIDEWAYS_BOX_SHARE = 0.5
+SIDEWAYS_MIN_BOXES = 6
 
 
 def run_paddle_ocr_on_image(bgr_image: np.ndarray, enable_preprocess: bool = True) -> tuple[list[OCRWord], PreprocessResult]:
@@ -220,9 +271,55 @@ def run_paddle_ocr_on_image(bgr_image: np.ndarray, enable_preprocess: bool = Tru
     else:
         prep = PreprocessResult(image=bgr_image)
 
+    if enable_preprocess and _detect_sideways_share(prep.image) >= SIDEWAYS_BOX_SHARE:
+        # Photocopies of KK and KTP are often fed into the scanner sideways. The line-orientation
+        # model only fixes upside-down text, and not reliably, so both quarter turns are read at
+        # full size and the one with more confidently read words wins. Choosing at half size was
+        # tried and picked the wrong turn on a real KTP photocopy.
+        best: tuple[float, list[OCRWord], np.ndarray, int] | None = None
+        for degrees, code in ((90, cv2.ROTATE_90_CLOCKWISE), (270, cv2.ROTATE_90_COUNTERCLOCKWISE)):
+            turned = cv2.rotate(prep.image, code)
+            turned_words, _, quality = _ocr_words(turned)
+            if best is None or quality > best[0]:
+                best = (quality, turned_words, turned, degrees)
+        assert best is not None
+        _, words, prep.image, prep.rotation_deg = best
+        return words, prep
+    words, _, _ = _ocr_words(prep.image)
+    return words, prep
+
+
+def _detect_sideways_share(image: np.ndarray) -> float:
+    """Share of text boxes that stand upright, from text detection alone on a small copy (about 1 s)."""
+    try:
+        ocr = _get_paddle_ocr()
+        inner = getattr(ocr.paddlex_pipeline, "_pipeline", ocr.paddlex_pipeline)
+        scale = min(1.0, 900.0 / max(image.shape[:2]))
+        small = image if scale >= 1.0 else cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        polys = list(inner.text_det_model.predict(small))[0]["dt_polys"]
+    except Exception:  # noqa: BLE001 - orientation is a best-effort improvement
+        return 0.0
+    if len(polys) < SIDEWAYS_MIN_BOXES:
+        return 0.0
+    upright = 0
+    for poly in polys:
+        pts = np.asarray(poly, dtype=float)
+        upright += int(np.ptp(pts[:, 1]) > 1.5 * np.ptp(pts[:, 0]))
+    return upright / len(polys)
+
+
+def _ocr_words(image: np.ndarray) -> tuple[list[OCRWord], float, float]:
+    """OCR one image. Returns words, the share of upright (sideways-text) boxes, and a quality score.
+
+    The quality score is the summed confidence of lines that contain a real word, so a rotation that
+    yields more confidently read text wins over one that yields a few lucky fragments.
+    """
     ocr = _get_paddle_ocr()
-    preds = ocr.predict(prep.image)
+    preds = ocr.predict(image)
     words: list[OCRWord] = []
+    boxes = 0
+    upright = 0
+    quality = 0.0
 
     for res in preds:
         data = res.json.get("res", res.json) if hasattr(res, "json") and isinstance(res.json, dict) else {}
@@ -246,6 +343,11 @@ def run_paddle_ocr_on_image(bgr_image: np.ndarray, enable_preprocess: bool = Tru
             else:
                 x1, y1, x2, y2 = 0.0, 0.0, 10.0, 10.0
 
+            boxes += 1
+            upright += int((y2 - y1) > 1.5 * (x2 - x1))
+            if sum(ch.isalpha() for ch in txt) >= 3:
+                quality += score
+
             # Split multi-word OCR line boxes proportionally into word-level tokens when needed,
             # while keeping full line bbox precision for single tokens
             parts = txt.split()
@@ -267,7 +369,8 @@ def run_paddle_ocr_on_image(bgr_image: np.ndarray, enable_preprocess: bool = Tru
                     cur_x += pw
 
     words.sort(key=lambda w: (round(w.bbox[1] / 12.0), w.bbox[0]))
-    return words, prep
+    sideways_share = upright / boxes if boxes >= SIDEWAYS_MIN_BOXES else 0.0
+    return words, sideways_share, quality
 
 
 def reocr_field_crop(bgr_image: np.ndarray, bbox: list[float]) -> tuple[str, float]:
@@ -354,6 +457,7 @@ def inspect_pdf_page_or_ocr(
             skew_deg=prep.skew_deg,
             perspective_corrected=prep.perspective_corrected,
             rendered_image=prep.image,
+            low_resolution=prep.low_resolution,
             processing_ms=round((time.perf_counter() - t0) * 1000.0, 2),
         )
 
