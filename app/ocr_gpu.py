@@ -54,6 +54,8 @@ def gpu_engine_config(memory_mb: int) -> dict[str, Any]:
         "gpu_mem_limit": memory_mb * 2**20,
         "arena_extend_strategy": "kSameAsRequested",  # take what a page needs, not the next power of two
         "cudnn_conv_algo_search": "HEURISTIC",  # pages differ in size; an exhaustive search per size costs seconds
+        "cudnn_conv_use_max_workspace": "1",  # unlock cuDNN FP16 Tensor Core HMMA kernels
+        "do_copy_in_default_stream": "1",
     }
     return {"providers": [CUDA_PROVIDER, CPU_PROVIDER], "provider_options": [card, {}]}
 

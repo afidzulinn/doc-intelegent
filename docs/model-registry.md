@@ -18,9 +18,9 @@ Hasil `app.model_registry.detect_hardware_profile()`:
 
 | ID model | Nama | Peran | Runtime & presisi | Ukuran ONNX/GGUF di disk | Lisensi | Boleh produksi Eximbank |
 | --- | --- | --- | --- | ---: | --- | --- |
-| `ppocrv5_mobile` | PP-OCRv5 mobile | OCR utama (bawaan) | ONNX Runtime CPU/CUDA, FP32 | 18,74 MB | Apache-2.0 | Ya |
-| `ppocrv6_small` | PP-OCRv6 small | OCR generasi baru ringan (50 bahasa) | ONNX Runtime CPU/CUDA, FP32 | 29,60 MB | Apache-2.0 | Ya |
-| `ppocrv6_medium` | PP-OCRv6 medium | OCR generasi baru paling teliti | ONNX Runtime CPU/CUDA, FP32 | 132,17 MB | Apache-2.0 | Ya |
+| `ppocrv5_mobile` | PP-OCRv5 mobile | OCR utama (bawaan) | ONNX Runtime CUDA, FP16 Tensor Core (FP32 arsip) | 9,6 MB FP16 (18,74 MB FP32) | Apache-2.0 | Ya |
+| `ppocrv6_small` | PP-OCRv6 small | OCR generasi baru ringan (50 bahasa) | ONNX Runtime CUDA, FP32 det + FP16 rec | 19,5 MB aktif (29,60 MB FP32) | Apache-2.0 | Ya |
+| `ppocrv6_medium` | PP-OCRv6 medium | OCR generasi baru paling teliti | ONNX Runtime CUDA, FP16 Tensor Core (FP32 arsip) | 66,1 MB FP16 (132,17 MB FP32) | Apache-2.0 | Ya |
 | `ocria_nano` | OCRia-nano-1 (LlamaIndex) | Pembanding OCR + LayoutNet (8,1M param, CPU-first) | ONNX Runtime CPU/CUDA, FP32 + INT8 (`rec_latin`) | 17,77 MB (1,4 MB untuk det+router+Latin) | `ocria-nano-1-license` (Open RAIL-M modified) | Tidak tanpa lisensi komersial (> USD 2 juta) |
 | `paddleocr_vl_1_5` | PaddleOCR-VL-1.5 | VLM pembaca halaman kompleks (0,9B) | llama.cpp CUDA, GGUF | 1.733,34 MB | Apache-2.0 | Ya |
 | `paddleocr_vl_1_6` | PaddleOCR-VL-1.6 | VLM pembaca halaman kompleks terbaru (0,9B) | llama.cpp CUDA, GGUF | 1.733,34 MB | Apache-2.0 | Ya |
@@ -44,6 +44,22 @@ Hasil `app.model_registry.detect_hardware_profile()`:
 | `paddleocr_vl_1_5` | `models/vlm/PaddleOCR-VL-1.5-mmproj.gguf` | 881.770.496 | `e7f1a72400fba517046f90d964e2fa0f4dac7781ee3b1bc5d2022f5f8cecbd87` |
 | `paddleocr_vl_1_6` | `models/vlm/PaddleOCR-VL-1.6/PaddleOCR-VL-1.6-GGUF.gguf` | 935.769.056 | `f3ae46ec885050acf4b3d31944431e1fd90d50664fb09126af4a3c050ba14ee8` |
 | `paddleocr_vl_1_6` | `models/vlm/PaddleOCR-VL-1.6/PaddleOCR-VL-1.6-GGUF-mmproj.gguf` | 881.770.560 | `204d757d7610d9b3faab10d506d69e5b244e32bf765e2bab2d0167e65e0a058a` |
+
+## Optimasi FP16 ONNX + Graph Fusion di GPU RTX 3050 (1 Des 2026)
+
+Dikonversi lewat `python -m scripts.optimize_ocr_fp16` (`app/ocr_fp16.py`) dengan arsip FP32 tetap utuh (`inference.onnx` + `inference_fp16.onnx`), gerbang paritas numerik GPU (`cosine >= 0,995`, `argmax >= 0,985`, 0 NaN/Inf) dan gerbang kecepatan (`min_speedup >= 1,02x`), serta `ORT_ENABLE_ALL` + `cudnn_conv_use_max_workspace=1` (`OCR_PRECISION=auto`):
+
+| Mesin (GPU RTX 3050, 60 dok) | Waktu FP32 | Waktu FP16 | Percepatan | Terbaca (/400) | Delta akurasi | Catatan |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| **PP-OCRv5 mobile** | 38,62 dtk (644 ms/dok) | **17,91 dtk (298 ms/dok)** | **2,16x (-53,6%)** | **396 / 400** | **+0** | Ketiga model (`det`, `rec`, `ori`) fused FP16; ukuran 18,8 MB -> 9,6 MB |
+| **PP-OCRv6 small** | 24,77 dtk (413 ms/dok) | **23,77 dtk (396 ms/dok)** | **1,04x (-4,0%)** | **397 / 400** | **+0** | `rec` & `ori` fused FP16; `small_det` otomatis tetap FP32 oleh gerbang kecepatan |
+| **PP-OCRv6 medium** | 40,19 dtk (670 ms/dok) | **34,53 dtk (576 ms/dok)** | **1,16x (-14,1%)** | **399 / 400** | **+0** | `rec` fused FP16 (1,47x), `medium_det` conservative FP16 (1,03x); ukuran 132 MB -> 66 MB |
+
+Uji aplikasi penuh (`aplikasi:ppocrv5_mobile@gpu` dengan FP16 aktif, termasuk unggah terenkripsi, PostgreSQL, ekstraksi, dan validasi): turun dari **30,3 dtk (505 ms/dok)** menjadi **22,9 dtk (382 ms/dok, median 316 ms/dok, -24,4% end-to-end)** dengan **405/422** benar otomatis, **13** benar dicek, **4** tertahan, **0 salah lolos**, dan **80/80 NIK sah** (KTP 282 ms/dok, sertifikat 351 ms/dok, KK 742 ms/dok).
+
+Catatan `TensorrtExecutionProvider`: paket `onnxruntime-gpu==1.19.0` menyertakan penyedia TensorRT, tetapi pustaka `nvinfer*.dll` tidak terpasang di host ini (`LoadLibrary` error 126). Jalur aktif menggunakan `CUDAExecutionProvider` + cuDNN 9.3 + `ORT_ENABLE_ALL` + `cudnn_conv_use_max_workspace=1` yang langsung menjalankan kernel FP16 Tensor Core Ampere di RTX 3050.
+
+Data mentah paritas kernel dan benchmark 60 dokumen tersimpan di `benchmarks/results/ocr-fp16-parity.json` dan `benchmarks/results/ocr-fp16-vs-fp32.json`.
 
 ## Ringkasan uji langsung PaddleOCR-VL-1.6 GGUF (1 Des 2026)
 
