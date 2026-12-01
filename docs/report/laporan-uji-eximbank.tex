@@ -59,7 +59,7 @@
 
 \section{Ringkasan}
 
-DocIntel Lokal membaca dokumen berbahasa Indonesia dan menjawab pertanyaan tentang isinya di satu mesin tanpa koneksi internet. Laporan ini menjawab tiga pertanyaan: dokumen apa saja yang sudah diproses, seberapa tepat dan cepat hasilnya, dan di perangkat keras apa pengukuran dilakukan.
+DocIntel Lokal membaca dokumen fisik hasil pindai maupun berkas digital dan mengambil data terstruktur darinya di satu mesin tanpa koneksi internet. Laporan ini menjawab tiga pertanyaan: dokumen apa saja yang sudah diproses, seberapa tepat dan cepat hasilnya, dan di perangkat keras apa pengukuran dilakukan.
 
 \begin{table}[H]
 \centering
@@ -70,8 +70,7 @@ DocIntel Lokal membaca dokumen berbahasa Indonesia dan menjawab pertanyaan tenta
 KTP (30 gambar) & NIK tepat 96,7\%, tanggal lahir tepat 100,0\%; setiap NIK yang diterima otomatis benar \\
 Kartu Keluarga (10 keluarga) & 50 dari 50 baris anggota terbaca, 0 nama tertukar NIK \\
 Sertifikat, 14 jenis & Berkas digital: 488 dari 488 field tepat. Pindaian: 488 dari 488 tepat, 0 nilai salah lolos tanpa review \\
-Tanya jawab (Qwen3-4B di GPU 4 GB) & Kata pertama muncul dalam 0,8 sampai 0,9 detik, jawaban selesai dalam 1,0 sampai 1,5 detik \\
-Memproses dokumen campuran (25\% pindaian) & 26,7 halaman per menit pada 50 dokumen, 0 gagal \\
+Kecepatan, 60 dokumen pindaian & 30,3 detik lewat aplikasi utuh dengan PP-OCRv5 mobile di GPU, 0,51 detik per dokumen \\
 Pindaian nyata tanpa kunci jawaban & 3 dari 3 berkas selesai, semuanya masuk review manusia \\
 \bottomrule
 \end{tabularx}
@@ -102,7 +101,7 @@ Dokumen contoh demo & SOP trade finance dua edisi, kebijakan pembiayaan dua revi
 \caption{Kelompok dokumen uji. ``Kunci jawaban'' berarti nilai yang benar diketahui sehingga ketepatan bisa dihitung.}
 \end{table}
 
-Format berkas yang diterima: PDF berteks, PDF hasil pindai, PNG, JPEG, DOCX, dan XLSX. Berkas Office diubah menjadi PDF berteks saat diunggah. Dokumen yang tidak cocok dengan jenis mana pun tetap bisa ditanya selama memuat minimal delapan kata yang terbaca, dengan tingkat akses rahasia.
+Format berkas yang diterima: PDF berteks, PDF hasil pindai, PNG, JPEG, DOCX, dan XLSX. Berkas Office diubah menjadi PDF berteks saat diunggah. Dokumen yang tidak cocok dengan jenis mana pun tetap disimpan sebagai dokumen umum selama memuat minimal delapan kata yang terbaca, dengan tingkat akses rahasia.
 
 \subsection{Jenis dokumen yang dikenali}
 
@@ -110,7 +109,7 @@ Format berkas yang diterima: PDF berteks, PDF hasil pindai, PNG, JPEG, DOCX, dan
 \item \textbf{KTP}: NIK, nama, tanggal lahir, alamat, dan field lain pada kartu.
 \item \textbf{Kartu Keluarga}: setiap baris anggota sebagai pasangan nama dan NIK.
 \item \textbf{Sertifikat}: 14 jenis dengan daftar field masing-masing (Lampiran~\ref{app:skema}).
-\item \textbf{Dokumen naratif}: kebijakan, SOP, perjanjian, memo. Isinya dicari dan dijawab dengan kutipan halaman.
+\item \textbf{Dokumen umum}: kebijakan, SOP, perjanjian, memo. Teksnya dibaca dan disimpan; pengambilan pasangan label dan nilai serta tabel sedang dikembangkan.
 \item \textbf{Bundel}: beberapa jenis dalam satu PDF. Setiap halaman dikenali sendiri.
 \end{itemize}
 
@@ -142,14 +141,12 @@ Sistem operasi & Windows 11 Pro \\
 \toprule
 \textbf{Pekerjaan} & \textbf{Dikerjakan oleh} & \textbf{Ukuran model} \\
 \midrule
-Membaca gambar dan pindaian & Prosesor (CPU) & 3 model kecil \\
-Mencari bagian dokumen & Prosesor (CPU) & 0,5 GB \\
-Menulis jawaban, model utama & Kartu grafis (GPU), Qwen3-4B & 2,4 GB \\
-Menulis jawaban, model kecil & Kartu grafis (GPU), Qwen3-1.7B & 1,2 GB \\
+Membaca gambar dan pindaian & Prosesor (CPU) atau kartu grafis (GPU) & 3 model kecil \\
+Membaca halaman sulit (uji) & Kartu grafis (GPU), PaddleOCR-VL-1.5 & 1,9 GB \\
 Menyimpan dan membatasi akses & PostgreSQL di SSD & - \\
 \bottomrule
 \end{tabularx}
-\caption{Pembagian kerja. Kartu grafis 4 GB hanya memuat satu model bahasa pada satu waktu, jadi OCR dan pencarian sengaja dijalankan di prosesor.}
+\caption{Pembagian kerja. Kartu grafis 4 GB hanya memuat satu model penglihatan pada satu waktu.}
 \end{table}
 
 \begin{table}[H]
@@ -158,11 +155,10 @@ Menyimpan dan membatasi akses & PostgreSQL di SSD & - \\
 \toprule
 \textbf{Bagian} & \textbf{Perangkat lunak} \\
 \midrule
-Bahasa dan layanan & Python 3.10.6, FastAPI, antarmuka web React \\
-Basis data & PostgreSQL 16 dengan pgvector (pencarian vektor) dan Row-Level Security \\
+Bahasa dan layanan & Python 3.10, FastAPI, antarmuka web React \\
+Basis data & PostgreSQL 16 dengan Row-Level Security \\
 Pembaca gambar (OCR) & PP-OCRv5 mobile lewat PaddleOCR 3.7.0, PaddlePaddle 3.3.1 \\
-Pencarian (embedding) & multilingual-e5-small, 384 dimensi, Sentence Transformers 3.0.1 \\
-Model bahasa & Qwen3-4B dan Qwen3-1.7B, kuantisasi Q4\_K\_M, dijalankan llama.cpp \\
+Pembaca penglihatan (uji) & PaddleOCR-VL-1.5, GGUF, dijalankan llama.cpp di kartu grafis \\
 Pembaca PDF & PyMuPDF 1.28.2 \\
 \bottomrule
 \end{tabularx}
@@ -288,7 +284,7 @@ Polis penjaminan LPEI & 40/40 & 40 & 0 & 0 & 0 & 40 & 3,5 \\
 \end{table}
 
 \begin{itemize}
-\item \textbf{Berkas digital}: 488 dari 488 field tepat (100,0\%), 56 dari 56 berkas langsung siap. Seluruh 56 berkas selesai dalam 13 detik, termasuk membuat indeks pencarian.
+\item \textbf{Berkas digital}: 488 dari 488 field tepat (100,0\%), 56 dari 56 berkas langsung siap. Seluruh 56 berkas selesai dalam 13 detik.
 \item \textbf{Pindaian}: 488 dari 488 field tepat (100,0\%). 55 dari 56 berkas siap tanpa review, 1 masuk review.
 \item \textbf{Nilai salah yang lolos pada pindaian}: 0 dari 488 field (0,0\%).
 \item \textbf{Jenis sertifikat dikenali dengan benar}: 56 dari 56 berkas digital, 56 dari 56 pindaian.
@@ -358,8 +354,8 @@ Berkas yang lolos tanpa review & 0 dari 3 \\
 Halaman dikenali sebagai KTP / sebagai KK & 3 / 3 \\
 Berkas dengan NIK KTP berformat sah & 2 dari 3 \\
 Baris anggota KK terbaca, dengan NIK berformat sah & 12 baris, 10 sah \\
-Waktu per berkas & 17 sampai 59 detik \\
-Waktu OCR per halaman & 6 sampai 22 detik \\
+Waktu per berkas & 22 sampai 84 detik \\
+Waktu OCR per halaman & 6 sampai 29 detik \\
 \bottomrule
 \end{tabularx}
 \caption{Pindaian nyata. ``Format sah'' berarti 16 digit dengan kode wilayah dan tanggal yang masuk akal; itu belum berarti nilainya benar.}
@@ -369,148 +365,77 @@ Uji inilah yang paling banyak mengubah sistem. Pada percobaan pertama hanya satu
 
 Yang masih kurang: NPWP belum punya pembaca field sendiri dan disimpan sebagai teks biasa, dan tidak semua KTP terbaca NIK-nya.
 
-\section{Hasil: tanya jawab}
-
-Pengguna mengunggah dokumen, lalu bertanya. Jawaban hanya diambil dari dokumen yang boleh dilihat akun penanya dan selalu menyertakan halaman sumber. Bila dokumen tidak memuat jawabannya, sistem menolak menjawab.
-
-\subsection{Pengukuran langsung lewat halaman chat, 26 November 2026}
-
-\begin{table}[H]
-\centering
-\begin{tabularx}{\textwidth}{@{}Xr@{}}
-\toprule
-\textbf{Ukuran} & \textbf{Hasil} \\
-\midrule
-Lima soal contoh, Qwen3-4B & 4 dari 4 benar, 1 dari 1 penolakan benar \\
-Lima soal contoh, Qwen3-1.7B & 4 dari 4 benar, 1 dari 1 penolakan benar \\
-Waktu sampai kata pertama muncul (4B) & 0,8 sampai 0,9 detik \\
-Waktu sampai jawaban selesai (4B) & 1,0 sampai 1,5 detik \\
-Kecepatan menulis, 4B / 1.7B & sekitar 52 / sekitar 105 token per detik \\
-Mengganti model dari halaman chat & 1,3 sampai 3 detik \\
-Pertanyaan pertama setelah server menyala & 15 sampai 31 detik \\
-Mengunggah DOCX satu halaman sampai bisa ditanya & sekitar 1 detik \\
-Memori kartu grafis terpakai saat 4B dimuat & sekitar 3,5 dari 4 GB \\
-\bottomrule
-\end{tabularx}
-\caption{Diukur dengan tangan lewat server demo. Sampelnya kecil: lima soal contoh dan dua dokumen baru yang bukan bagian dari paket uji.}
-\end{table}
-
-Pertanyaan pertama lambat karena model pencarian baru dimuat ke memori; setelah itu tidak lagi.
-
-\subsection{Dua model bahasa pada kartu grafis 4 GB}
-
-\begin{table}[H]
-\centering
-\begin{tabularx}{\textwidth}{@{}Xrrrr@{}}
-\toprule
-\textbf{Model} & \textbf{Waktu muat} & \textbf{Memori GPU} & \textbf{Waktu jawab,} & \textbf{Waktu jawab saat} \\
- & \textbf{(detik)} & \textbf{puncak (GB)} & \textbf{normal (detik)} & \textbf{OCR berjalan (detik)} \\
-\midrule
-Qwen3-1.7B & 2,8 & 1,7 & 1,0 & 18,1 \\
-Qwen3-4B & 11,6 & 3,1 & 2,0 & 10,0 \\
-\bottomrule
-\end{tabularx}
-\caption{Waktu jawab adalah waktu yang cukup untuk 19 dari 20 pertanyaan. Kedua model muat seluruhnya di kartu grafis. Diukur sebelum OCR dipercepat dan sebelum format kutipan diperbaiki, dan belum diulang.}
-\end{table}
-
-Saat OCR sedang memproses banyak pindaian di prosesor yang sama, jawaban melambat tajam. Pada pemakaian nyata, pembacaan dokumen dan tanya jawab sebaiknya berjalan di mesin atau jadwal yang terpisah.
-
-\subsection{Berapa pertanyaan per menit yang sanggup dilayani}
-
-\begin{table}[H]
-\centering
-\begin{tabularx}{\textwidth}{@{}Xrrr@{}}
-\toprule
-\textbf{Pertanyaan masuk} & \textbf{Waktu jawab} & \textbf{Kata pertama} & \textbf{Di bawah} \\
-\textbf{per menit} & \textbf{(detik)} & \textbf{(detik)} & \textbf{3 detik?} \\
-\midrule
-12 & 2,0 & 0,8 & ya \\
-27 & 1,8 & 0,6 & ya \\
-45 & 2,9 & 0,6 & ya \\
-66 & 3,6 & 0,6 & tidak \\
-\bottomrule
-\end{tabularx}
-\caption{Qwen3-4B, satu pertanyaan dilayani pada satu waktu. Tiap baris hanya empat pertanyaan, jadi angka ini petunjuk awal, bukan uji beban.}
-\end{table}
-
-Laptop ini sanggup melayani sekitar 35 pertanyaan per menit dengan waktu jawab di bawah 3 detik. Di atas itu pertanyaan mulai mengantre.
-
-\subsection{Dokumen panjang: standar pelayanan 48 halaman}
-
-PDF 48 halaman dibaca dan diindeks dalam 20,1 detik menjadi 96 potongan teks. Pada dua pertanyaan uji (satu terjawab, satu tanpa bukti), kutipan menunjuk ke dokumen yang benar pada 100,0\% jawaban dan penolakan tepat pada 100,0\% pertanyaan tanpa bukti. Uji ini memakai penjawab sederhana tanpa model bahasa dan penilai otomatis, jadi yang diukur adalah pencarian dan kutipannya, bukan mutu kalimat jawaban. Empat puluh pertanyaan berlabel untuk dokumen ini sudah disiapkan tetapi belum dijalankan.
-
 \section{Kecepatan memproses dokumen}
 
-Kecepatan sangat bergantung pada jenis halaman. Halaman berteks hampir seketika. Halaman pindaian harus dibaca dengan OCR di prosesor, dan itulah yang menentukan kapasitas.
+Kecepatan sangat bergantung pada pembaca gambar yang dipakai dan apakah ia berjalan di prosesor (CPU) atau di kartu grafis (GPU). Rincian per jumlah dokumen (3, 5, 7, 10, sampai 60) ada di buku benchmark baca (\texttt{docs/report/buku-benchmark-baca.pdf}).
 
-\subsection{Dokumen berteks saja}
-
-Pada 50 dokumen berteks (84 halaman), sistem memproses 715 halaman per menit, termasuk membuat indeks pencarian. Batch pertama setelah server menyala lebih lambat karena model pencarian baru dimuat.
-
-\subsection{Dokumen campuran: seperempatnya pindaian}
+\subsection{Lewat aplikasi utuh}
 
 \begin{table}[H]
 \centering
 \small
-\begin{tabularx}{\textwidth}{@{}Xrrrrrr@{}}
+\begin{tabularx}{\textwidth}{@{}Xl*{4}{>{\raggedleft\arraybackslash}p{2.0cm}}@{}}
 \toprule
- & \multicolumn{2}{c}{\textbf{Halaman per menit}} & \multicolumn{2}{c}{\textbf{Dokumen gagal}} & \multicolumn{2}{c}{\textbf{Total menit}} \\
-\textbf{Jumlah dokumen} & sebelum & sesudah & sebelum & sesudah & sebelum & sesudah \\
+\textbf{Pembaca} & \textbf{Di} & \textbf{Detik untuk 60 dokumen} & \textbf{Detik per dokumen} & \textbf{Benar, langsung dipakai} & \textbf{Salah tapi lolos} \\
 \midrule
-10 (2 pindaian) & 3,4 & 13,9 & 0 & 0 & 5,1 & 1,2 \\
-25 (6 pindaian) & 5,7 & 20,9 & 2 & 0 & 7,4 & 2,0 \\
-50 (16 pindaian) & 5,8 & 26,7 & 3 & 0 & 14,6 & 3,1 \\
+PP-OCRv5 mobile & GPU & 30,3 & 0,51 & 404 & 0 \\
+PP-OCRv6 small & GPU & 30,6 & 0,51 & 394 & 3 \\
+PP-OCRv6 small & CPU & 125,4 & 2,09 & 394 & 3 \\
+PP-OCRv5 mobile & CPU & 149,6 & 2,49 & 404 & 0 \\
 \bottomrule
 \end{tabularx}
-\caption{``Sebelum'' dan ``sesudah'' merujuk pada percepatan OCR yang dipasang 26 November 2026. Dokumen yang dulu gagal semuanya melewati batas waktu per halaman.}
+\caption{60 dokumen satu halaman (KTP, KK, sertifikat) lewat aplikasi utuh: baca, kenali jenis, ambil nilai, periksa, simpan. Dua kolom terakhir dihitung dari 422 nilai yang jawabannya diketahui.}
 \end{table}
+
+\subsection{Membaca teks saja, tiap model}
 
 \begin{figure}[H]
 \centering
 \begin{tikzpicture}
-\node[anchor=east, font=\small] at (-0.15,0.00) {Sebelum};
-\fill[black!35] (0,-0.25) rectangle (1.84,0.25);
-\node[anchor=west, font=\small] at (1.94,0.00) {5,8 halaman/menit};
-\node[anchor=east, font=\small] at (-0.15,-0.80) {Sesudah};
-\fill[black!75] (0,-1.05) rectangle (8.50,-0.55);
-\node[anchor=west, font=\small] at (8.60,-0.80) {26,7 halaman/menit};
+\node[anchor=east, font=\small] at (-0.15,0.00) {PP-OCRv5 mobile, GPU};
+\fill[black!65] (0,-0.25) rectangle (0.24,0.25);
+\node[anchor=west, font=\small] at (0.34,0.00) {26,1 detik};
+\node[anchor=east, font=\small] at (-0.15,-0.80) {PP-OCRv6 small, GPU};
+\fill[black!65] (0,-1.05) rectangle (0.29,-0.55);
+\node[anchor=west, font=\small] at (0.39,-0.80) {30,7 detik};
+\node[anchor=east, font=\small] at (-0.15,-1.60) {PP-OCRv6 medium, GPU};
+\fill[black!65] (0,-1.85) rectangle (0.49,-1.35);
+\node[anchor=west, font=\small] at (0.59,-1.60) {52,1 detik};
+\node[anchor=east, font=\small] at (-0.15,-2.40) {PP-OCRv6 small, CPU};
+\fill[black!65] (0,-2.65) rectangle (0.81,-2.15);
+\node[anchor=west, font=\small] at (0.91,-2.40) {87,0 detik};
+\node[anchor=east, font=\small] at (-0.15,-3.20) {PP-OCRv5 mobile, CPU};
+\fill[black!65] (0,-3.45) rectangle (1.10,-2.95);
+\node[anchor=west, font=\small] at (1.20,-3.20) {117,2 detik};
+\node[anchor=east, font=\small] at (-0.15,-4.00) {VL-1.6, GPU};
+\fill[black!65] (0,-4.25) rectangle (2.36,-3.75);
+\node[anchor=west, font=\small] at (2.46,-4.00) {251,7 detik};
+\node[anchor=east, font=\small] at (-0.15,-4.80) {VL-1.5, GPU};
+\fill[black!65] (0,-5.05) rectangle (2.48,-4.55);
+\node[anchor=west, font=\small] at (2.58,-4.80) {265,0 detik};
+\node[anchor=east, font=\small] at (-0.15,-5.60) {VL-1.6 + tata letak, GPU};
+\fill[black!65] (0,-5.85) rectangle (5.22,-5.35);
+\node[anchor=west, font=\small] at (5.32,-5.60) {557,8 detik};
+\node[anchor=east, font=\small] at (-0.15,-6.40) {PP-OCRv6 medium, CPU};
+\fill[black!65] (0,-6.65) rectangle (8.50,-6.15);
+\node[anchor=west, font=\small] at (8.60,-6.40) {908,4 detik};
 \end{tikzpicture}
-\caption{Halaman per menit pada 50 dokumen dengan seperempat pindaian, sebelum dan sesudah OCR dipercepat.}
+\caption{Detik untuk membaca 60 dokumen, tiap model. Makin pendek makin cepat. VL berarti PaddleOCR-VL; ``+ tata letak'' berarti halaman dipotong dulu dengan PP-DocLayoutV3.}
 \end{figure}
 
-Khusus halaman pindaian, kecepatannya 9,8 halaman per menit, atau sekitar 586 halaman pindaian per jam, dengan satu pekerja di laptop ini.
-
-\subsection{Ke mana waktunya habis}
-
-\begin{table}[H]
-\centering
-\begin{tabularx}{0.75\textwidth}{@{}Xrr@{}}
-\toprule
-\textbf{Tahap} & \textbf{Detik} & \textbf{Porsi} \\
-\midrule
-Menggambar halaman & 0,1 & 0,1\% \\
-OCR & 26,9 & 51,1\% \\
-Mengenali jenis dan membaca field & 0,0 & 0,1\% \\
-Membuat indeks pencarian & 25,4 & 48,4\% \\
-Menyimpan ke basis data & 0,2 & 0,3\% \\
-\bottomrule
-\end{tabularx}
-\caption{Satu batch 6 dokumen, 10 halaman, 1 di antaranya pindaian. Diukur sebelum OCR dipercepat; angka OCR dan indeks pencarian mencakup waktu memuat model untuk pertama kali.}
-\end{table}
-
-OCR dan pembuatan indeks pencarian memakan hampir seluruh waktu. Keduanya berjalan di prosesor, jadi menambah kartu grafis untuk model bahasa tidak mempercepat pembacaan dokumen.
+PP-OCRv5 di kartu grafis adalah yang tercepat dan menjadi bawaan. Model penglihatan (PaddleOCR-VL) lebih lambat dan dipakai sebagai pembaca cadangan untuk dokumen yang sulit, bukan untuk semua halaman.
 
 \section{Keamanan akses}
 
 \begin{itemize}
 \item Berkas asli, hasil OCR, dan potongan gambar disimpan terenkripsi di mesin lokal.
-\item Pembatasan akses dijalankan oleh basis data, bukan hanya oleh aplikasi. Dokumen rahasia dan dokumen berisi data pribadi hanya muncul untuk akun yang punya izinnya, termasuk dalam pencarian dan jawaban chat.
+\item Pembatasan akses dijalankan oleh basis data, bukan hanya oleh aplikasi. Dokumen rahasia dan dokumen berisi data pribadi hanya muncul untuk akun yang punya izinnya.
 \item NIK ditampilkan tersamar kecuali untuk akun yang berizin melihat NIK lengkap.
 \item Koneksi ke luar mesin ditolak selama sistem berjalan.
-\item NIK lengkap, teks OCR, dan isi pertanyaan tidak ditulis ke log.
+\item NIK lengkap dan teks OCR tidak ditulis ke log.
 \end{itemize}
 
-Uji akses memakai dokumen penanda: dokumen milik satu unit kerja tidak boleh muncul bagi unit lain lewat pencarian, jawaban, kutipan, pratinjau, maupun unduhan, termasuk setelah izin dicabut di tengah jawaban. Semua uji akses itu lulus.  Pada korpus skala, jumlah dokumen yang bocor antar-unit adalah nol.
+Uji akses memakai dokumen penanda: dokumen milik satu unit kerja tidak boleh muncul bagi unit lain lewat daftar dokumen, bukti, pratinjau, maupun unduhan, termasuk setelah izin dicabut. Semua uji akses itu lulus.  Pada korpus skala, jumlah dokumen yang bocor antar-unit adalah nol.
 
 Yang belum dilakukan: uji penetrasi oleh pihak ketiga, dan uji akses di bawah beban banyak pengguna sekaligus.
 
@@ -525,8 +450,6 @@ Yang belum dilakukan: uji penetrasi oleh pihak ketiga, dan uji akses di bawah be
 \item \textbf{Belum ada pencocokan ke sumber resmi} seperti OSS, BPJPH, atau BPN untuk memastikan nomor sertifikat masih berlaku.
 \item \textbf{Tulisan tangan} tidak didukung.
 \item \textbf{Semua angka kecepatan berasal dari satu laptop.} Server pilot belum diukur.
-\item \textbf{Tanya jawab tidak mengingat pertanyaan sebelumnya.} Setiap pertanyaan dijawab mandiri.
-\item \textbf{Model bahasa 4B} cukup untuk pertanyaan fakta singkat. Pertanyaan yang membandingkan banyak dokumen panjang belum diuji dan kemungkinan butuh model lebih besar.
 \item \textbf{Waktu OCR berubah-ubah} sampai dua kali lipat antar-percobaan pada laptop yang sama, terutama saat pekerjaan lain berjalan.
 \end{itemize}
 
@@ -842,8 +765,7 @@ Review & Pemeriksaan oleh manusia terhadap nilai yang diragukan sistem. \\
 Diterima otomatis & Nilai yang dianggap cukup yakin sehingga tidak dikirim ke review. \\
 Salah yang lolos & Nilai keliru yang diterima otomatis. Ini yang paling perlu ditekan. \\
 Kunci jawaban & Nilai yang benar, dipakai untuk menghitung ketepatan. \\
-Token & Potongan kata. Satu kata biasanya satu sampai tiga token. \\
-VRAM & Memori kartu grafis. Model bahasa harus muat di sini. \\
+VRAM & Memori kartu grafis. Model pembaca yang berjalan di kartu grafis harus muat di sini. \\
 19 dari 20 & Cara menyatakan waktu tunggu yang hampir selalu dipenuhi; satu dari dua puluh permintaan boleh lebih lambat. Istilah teknisnya p95. \\
 Tingkat akses & Umum, rahasia, atau data pribadi. Menentukan akun mana yang boleh melihat dokumen. \\
 \bottomrule
@@ -859,8 +781,7 @@ python -m scripts.prepare_messy_package         membuat paket uji 2
 python -m scripts.evaluate_messy_package        menilai paket uji 2
 python -m scripts.evaluate_certificate_schemas  sertifikat 14 jenis
 python -m scripts.evaluate_real_scans           pindaian nyata
-python -m scripts.benchmark scale --counts 10,25,50 --scan-ratio 0.25
-python -m scripts.benchmark gpu                 dua model bahasa
+python -m scripts.benchmark_reading             baca per n dokumen
 python -m pytest                                uji otomatis
 python -m scripts.generate_exim_report          membuat laporan ini
 \end{verbatim}

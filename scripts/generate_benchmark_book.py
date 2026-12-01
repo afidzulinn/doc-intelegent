@@ -38,7 +38,7 @@ REAL_DATA_DIR = REPO_ROOT / "storage" / "laporan-data-asli"  # not under version
 FIELD_STATUS_TEXT = {"ditemukan": "Diterima otomatis", "perlu_verifikasi": "Perlu dicek petugas", "tidak_ditemukan": "Tidak ditemukan"}
 DOC_TYPE_TEXT = {"ktp": "KTP", "kk": "Kartu Keluarga", "sertifikat": "Sertifikat", "dokumen_umum": "Dokumen umum", "unrecognized": "Belum dikenali"}
 STATUS_TEXT = {"ready": "langsung siap", "needs_review": "dikirim untuk dicek petugas", "failed": "gagal diproses"}
-CHART_RUNS = ("ppocrv5_mobile", "ppocrv5_mobile@gpu", "ppocrv6_small@gpu", "ppocrv6_medium@gpu", "paddleocr_vl_1_6", "paddleocr_vl_1_6+layout")
+CHART_RUNS = ("ocria_nano@gpu", "ppocrv5_mobile", "ppocrv5_mobile@gpu", "ppocrv6_small@gpu", "ppocrv6_medium@gpu", "paddleocr_vl_1_6", "paddleocr_vl_1_6+layout")
 MISSING = r"\emph{belum diukur}"
 KIND_DETAIL = {
     "ktp": "Foto KTP dummy (data fiktif) yang sengaja dirusak: perspektif, miring, buram, silau, terpotong, resolusi rendah",
@@ -212,8 +212,9 @@ def chapter_models(text_runs: dict[str, dict[str, Any]], shots: dict[str, Path])
         devices = list(dict.fromkeys("GPU" if ("@gpu" in key or model.startswith("paddleocr_vl")) else "CPU" for key in text_runs if key.partition("@")[0] == model))
         rows.append([rf"\textbf{{{tex(info['name'])}}}", tex(info["role"]), tex(info["size"]), tex(info["runtime"]), ", ".join(devices) or MISSING, tex(info["license"])])
     return rf"""\chapter{{Model yang Diuji}}\label{{bab:model}}
-{table(r"@{}p{3.1cm}p{3.6cm}p{2.6cm}p{2cm}p{1.3cm}p{1.6cm}@{}", ["Model", "Peran", "Ukuran", "Dijalankan dengan", "Diuji di", "Lisensi"], rows, "Model yang diuji")}
+{table(r"@{}p{2.9cm}p{3.4cm}p{2.5cm}p{2cm}p{1.2cm}p{2.2cm}@{}", ["Model", "Peran", "Ukuran", "Dijalankan dengan", "Diuji di", "Lisensi"], rows, "Model yang diuji")}
 \note{{Model penjawab pertanyaan dan model pencarian tidak diuji karena proyek ini hanya mengambil data dari dokumen; tidak ada chatbot.}}
+\warn{{\textbf{{Catatan lisensi OCRia-nano-1.}} Bobot \texttt{{llamaindex/OCRia-nano-1}} memakai lisensi Open RAIL-M termodifikasi: gratis untuk riset, evaluasi, benchmark, dan R\&D internal, tetapi pemakaian produksi komersial oleh organisasi dengan pendapatan atau pendanaan di atas USD 2 juta (termasuk lembaga pembiayaan seperti Indonesia Eximbank) membutuhkan lisensi komersial terpisah dari LlamaIndex. Model PP-OCRv5, PP-OCRv6, dan PaddleOCR-VL berlisensi Apache-2.0.}}
 {figure(shots, "model", SHOT_CAPTIONS["model"])}"""
 
 
@@ -330,7 +331,11 @@ def chapter_folder(folders: list[dict[str, Any]], shots: dict[str, Path]) -> str
     for key in ordered(text_runs):
         last = text_runs[key]["by_sample_size"][-1]
         counts = last.get("counts", {})
-        agree = f"{counts['kata_sama_dengan_acuan']} dari {counts['kata_acuan']}" if counts.get("kata_acuan") else "acuan"
+        agree = (
+            f"{counts['kata_sama_dengan_acuan']} dari {counts['kata_acuan']}"
+            if counts.get("kata_acuan")
+            else ("acuan" if key == "ppocrv5_mobile" else MISSING)
+        )
         trouble = ", ".join(f"{counts[name]} {label}" for name, label in (("halaman_berulang", "hal. berulang"), ("halaman_terpotong", "hal. terpotong")) if counts.get(name))
         if text_runs[key].get("reads_moved_to_cpu"):
             trouble = (trouble + ", " if trouble else "") + f"{text_runs[key]['reads_moved_to_cpu']} pindah ke CPU"

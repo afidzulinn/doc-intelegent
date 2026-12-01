@@ -1,80 +1,86 @@
-"""Section on speed: document throughput."""
+"""Section on speed: how long reading n documents takes, from the reading benchmark."""
 
 from __future__ import annotations
 
-from scripts.exim_report.data import REPORT_DATE
-from scripts.exim_report.latex import bar_chart, missing, num, pct, tex
+from scripts.exim_report.latex import bar_chart, missing, num, tex
+
+RESULT_FILE = "reading-by-sample-size.json"
 
 
-def section_speed(scale: dict | None, scan_old: dict | None, scan_new: dict | None, stages: dict | None) -> str:
-    out = """\\section{Kecepatan memproses dokumen}
+def _full_size(run: dict) -> dict:
+    """The row measured on every document of the run (the largest n)."""
+    return run["by_sample_size"][-1]
 
-Kecepatan sangat bergantung pada jenis halaman. Halaman berteks hampir seketika. Halaman pindaian harus dibaca dengan OCR di prosesor, dan itulah yang menentukan kapasitas.
-"""
-    if scale:
-        last = scale["scale"]["results"][-1]
-        out += f"""
-\\subsection{{Dokumen berteks saja}}
 
-Pada {last['documents']} dokumen berteks ({last['pages_total']} halaman), sistem memproses {num(last['pages_per_min'], 0)} halaman per menit, termasuk membuat indeks pencarian. Batch pertama setelah server menyala lebih lambat karena model pencarian baru dimuat.
-"""
-    if scan_old and scan_new:
-        rows = []
-        for o, n in zip(scan_old["scale"]["results"], scan_new["scale"]["results"]):
-            rows.append(
-                f"{n['documents']} ({n['scanned_documents']} pindaian) & {num(o['pages_per_min'], 1)} & {num(n['pages_per_min'], 1)} & "
-                f"{o['documents_failed']} & {n['documents_failed']} & {num(o['ingest_total_ms'] / 60000, 1)} & {num(n['ingest_total_ms'] / 60000, 1)} \\\\"
-            )
-        body = "\n".join(rows)
-        o_last, n_last = scan_old["scale"]["results"][-1], scan_new["scale"]["results"][-1]
-        chart = bar_chart(
-            f"Halaman per menit pada {n_last['documents']} dokumen dengan seperempat pindaian, sebelum dan sesudah OCR dipercepat.",
-            [("Sebelum", o_last["pages_per_min"], "black!35"), ("Sesudah", n_last["pages_per_min"], "black!75")],
-            "halaman/menit",
+def application_runs(reading: dict) -> list[dict]:
+    """Runs through the whole application: reading, recognising the type, taking and checking values."""
+    return [run for run in reading.get("runs", []) if run.get("mode") == "aplikasi"]
+
+
+def fastest_application_run(reading: dict | None) -> dict | None:
+    runs = application_runs(reading or {})
+    return min(runs, key=lambda run: _full_size(run)["seconds_total"]) if runs else None
+
+
+def _application_table(runs: list[dict]) -> str:
+    rows = []
+    for run in sorted(runs, key=lambda r: _full_size(r)["seconds_total"]):
+        full = _full_size(run)
+        rows.append(
+            f"{tex(run['model'].split(' + ')[0])} & {tex(run['device'])} & {num(full['seconds_total'], 1)} & "
+            f"{num(full['ms_per_document'] / 1000, 2)} & {full['benar_otomatis']} & {full.get('salah_lolos', 0)} \\\\"
         )
-        out += f"""
-\\subsection{{Dokumen campuran: seperempatnya pindaian}}
-
-\\begin{{table}}[H]
+    body = "\n".join(rows)
+    documents = _full_size(runs[0])["documents"]
+    values = _full_size(runs[0])["values"]
+    return f"""\\begin{{table}}[H]
 \\centering
 \\small
-\\begin{{tabularx}}{{\\textwidth}}{{@{{}}Xrrrrrr@{{}}}}
+\\begin{{tabularx}}{{\\textwidth}}{{@{{}}Xl*{{4}}{{>{{\\raggedleft\\arraybackslash}}p{{2.0cm}}}}@{{}}}}
 \\toprule
- & \\multicolumn{{2}}{{c}}{{\\textbf{{Halaman per menit}}}} & \\multicolumn{{2}}{{c}}{{\\textbf{{Dokumen gagal}}}} & \\multicolumn{{2}}{{c}}{{\\textbf{{Total menit}}}} \\\\
-\\textbf{{Jumlah dokumen}} & sebelum & sesudah & sebelum & sesudah & sebelum & sesudah \\\\
+\\textbf{{Pembaca}} & \\textbf{{Di}} & \\textbf{{Detik untuk {documents} dokumen}} & \\textbf{{Detik per dokumen}} & \\textbf{{Benar, langsung dipakai}} & \\textbf{{Salah tapi lolos}} \\\\
 \\midrule
 {body}
 \\bottomrule
 \\end{{tabularx}}
-\\caption{{``Sebelum'' dan ``sesudah'' merujuk pada percepatan OCR yang dipasang {REPORT_DATE}. Dokumen yang dulu gagal semuanya melewati batas waktu per halaman.}}
+\\caption{{{documents} dokumen satu halaman (KTP, KK, sertifikat) lewat aplikasi utuh: baca, kenali jenis, ambil nilai, periksa, simpan. Dua kolom terakhir dihitung dari {values} nilai yang jawabannya diketahui.}}
 \\end{{table}}
-
-{chart}
-Khusus halaman pindaian, kecepatannya {num(n_last['pages_per_min_scan_ocr'], 1)} halaman per menit, atau sekitar {num(n_last['pages_per_min_scan_ocr'] * 60, 0)} halaman pindaian per jam, dengan satu pekerja di laptop ini.
 """
-    elif scan_old:
-        out += "\n" + missing("eximbank-scale-scan25-ocr-accel.json")
-    if stages:
-        st = stages["ingest_stages"]["standalone_ingest"]
-        s = st["stage_ms"]
-        total = sum(s.values()) or 1
-        names = {"render_ms": "Menggambar halaman", "ocr_ms": "OCR", "extract_ms": "Mengenali jenis dan membaca field", "embed_ms": "Membuat indeks pencarian", "index_ms": "Menyimpan ke basis data"}
-        srows = "\n".join(f"{names.get(k, tex(k))} & {num(v / 1000, 1)} & {pct(v, total)} \\\\" for k, v in s.items())
-        out += f"""
-\\subsection{{Ke mana waktunya habis}}
 
-\\begin{{table}}[H]
-\\centering
-\\begin{{tabularx}}{{0.75\\textwidth}}{{@{{}}Xrr@{{}}}}
-\\toprule
-\\textbf{{Tahap}} & \\textbf{{Detik}} & \\textbf{{Porsi}} \\\\
-\\midrule
-{srows}
-\\bottomrule
-\\end{{tabularx}}
-\\caption{{Satu batch {st['documents']} dokumen, {st['total_pages']} halaman, {st['scan_pages']} di antaranya pindaian. Diukur sebelum OCR dipercepat; angka OCR dan indeks pencarian mencakup waktu memuat model untuk pertama kali.}}
-\\end{{table}}
 
-OCR dan pembuatan indeks pencarian memakan hampir seluruh waktu. Keduanya berjalan di prosesor, jadi menambah kartu grafis untuk model bahasa tidak mempercepat pembacaan dokumen.
+def _reading_chart(reading: dict) -> str:
+    runs = [run for run in reading.get("runs", []) if run.get("mode") == "teks"]
+    runs.sort(key=lambda r: _full_size(r)["seconds_total"])
+    bars = [
+        (f"{tex(_short_name(run['model']))}, {tex(run['device'].split(' ')[0])}", _full_size(run)["seconds_total"], "black!65")
+        for run in runs
+    ]
+    documents = _full_size(runs[0])["documents"]
+    return bar_chart(
+        f"Detik untuk membaca {documents} dokumen, tiap model. Makin pendek makin cepat. VL berarti PaddleOCR-VL; ``+ tata letak'' berarti halaman dipotong dulu dengan PP-DocLayoutV3.",
+        bars,
+        "detik",
+    )
+
+
+def _short_name(model: str) -> str:
+    """Model names short enough for a chart label."""
+    return model.replace("PaddleOCR-VL", "VL").replace("PP-DocLayoutV3", "tata letak")
+
+
+def section_speed(reading: dict | None) -> str:
+    out = """\\section{Kecepatan memproses dokumen}
+
+Kecepatan sangat bergantung pada pembaca gambar yang dipakai dan apakah ia berjalan di prosesor (CPU) atau di kartu grafis (GPU). Rincian per jumlah dokumen (3, 5, 7, 10, sampai 60) ada di buku benchmark baca (\\texttt{docs/report/buku-benchmark-baca.pdf}).
+"""
+    if not reading:
+        return out + "\n" + missing(RESULT_FILE)
+    runs = application_runs(reading)
+    if runs:
+        out += "\n\\subsection{Lewat aplikasi utuh}\n\n" + _application_table(runs)
+    if any(run.get("mode") == "teks" for run in reading.get("runs", [])):
+        out += "\n\\subsection{Membaca teks saja, tiap model}\n\n" + _reading_chart(reading)
+    out += """
+PP-OCRv5 di kartu grafis adalah yang tercepat dan menjadi bawaan. Model penglihatan (PaddleOCR-VL) lebih lambat dan dipakai sebagai pembaca cadangan untuk dokumen yang sulit, bukan untuk semua halaman.
 """
     return out

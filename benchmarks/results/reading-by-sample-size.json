@@ -1,6 +1,6 @@
 {
   "suite": "reading-by-sample-size",
-  "date": "2026-11-27",
+  "date": "2026-12-01",
   "machine": {
     "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
     "cores": 12,
@@ -18137,6 +18137,6611 @@
           },
           "cut_off": false,
           "looped": false
+        }
+      ]
+    },
+    {
+      "mode": "teks",
+      "key": "ocria_nano",
+      "model": "OCRia-nano-1",
+      "device": "CPU",
+      "backend": "onnxruntime",
+      "warmup_seconds": 0.5,
+      "reads_moved_to_cpu": 0,
+      "documents_read": 60,
+      "by_sample_size": [
+        {
+          "documents": 3,
+          "kinds": {
+            "ktp": 2,
+            "sertifikat": 1
+          },
+          "seconds_total": 0.6,
+          "ms_per_document": 198,
+          "ms_median_per_document": 160,
+          "values": 16,
+          "tidak_terbaca": 2,
+          "terbaca": 14,
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "kata": 154
+          },
+          "ms_per_page": 198
+        },
+        {
+          "documents": 5,
+          "kinds": {
+            "ktp": 3,
+            "sertifikat": 1,
+            "kk": 1
+          },
+          "seconds_total": 1.2,
+          "ms_per_document": 231,
+          "ms_median_per_document": 207,
+          "values": 25,
+          "tidak_terbaca": 2,
+          "terbaca": 23,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "kata": 303
+          },
+          "ms_per_page": 231
+        },
+        {
+          "documents": 7,
+          "kinds": {
+            "ktp": 4,
+            "sertifikat": 2,
+            "kk": 1
+          },
+          "seconds_total": 1.7,
+          "ms_per_document": 240,
+          "ms_median_per_document": 218,
+          "values": 37,
+          "tidak_terbaca": 3,
+          "terbaca": 34,
+          "counts": {
+            "halaman": 7,
+            "halaman_dipindai": 7,
+            "kata": 396
+          },
+          "ms_per_page": 240
+        },
+        {
+          "documents": 10,
+          "kinds": {
+            "ktp": 5,
+            "sertifikat": 3,
+            "kk": 2
+          },
+          "seconds_total": 2.6,
+          "ms_per_document": 257,
+          "ms_median_per_document": 252,
+          "values": 58,
+          "tidak_terbaca": 4,
+          "terbaca": 54,
+          "counts": {
+            "halaman": 10,
+            "halaman_dipindai": 10,
+            "kata": 604
+          },
+          "ms_per_page": 257
+        },
+        {
+          "documents": 15,
+          "kinds": {
+            "ktp": 8,
+            "sertifikat": 5,
+            "kk": 2
+          },
+          "seconds_total": 3.7,
+          "ms_per_document": 245,
+          "ms_median_per_document": 218,
+          "values": 84,
+          "tidak_terbaca": 9,
+          "terbaca": 75,
+          "counts": {
+            "halaman": 15,
+            "halaman_dipindai": 15,
+            "kata": 833
+          },
+          "ms_per_page": 245
+        },
+        {
+          "documents": 20,
+          "kinds": {
+            "ktp": 10,
+            "sertifikat": 7,
+            "kk": 3
+          },
+          "seconds_total": 5.1,
+          "ms_per_document": 253,
+          "ms_median_per_document": 238,
+          "values": 117,
+          "tidak_terbaca": 12,
+          "terbaca": 105,
+          "counts": {
+            "halaman": 20,
+            "halaman_dipindai": 20,
+            "kata": 1139
+          },
+          "ms_per_page": 253
+        },
+        {
+          "documents": 30,
+          "kinds": {
+            "ktp": 15,
+            "sertifikat": 10,
+            "kk": 5
+          },
+          "seconds_total": 7.5,
+          "ms_per_document": 251,
+          "ms_median_per_document": 240,
+          "values": 177,
+          "tidak_terbaca": 18,
+          "terbaca": 159,
+          "counts": {
+            "halaman": 30,
+            "halaman_dipindai": 30,
+            "kata": 1798
+          },
+          "ms_per_page": 251
+        },
+        {
+          "documents": 40,
+          "kinds": {
+            "ktp": 20,
+            "sertifikat": 13,
+            "kk": 7
+          },
+          "seconds_total": 10.5,
+          "ms_per_document": 262,
+          "ms_median_per_document": 240,
+          "values": 244,
+          "tidak_terbaca": 24,
+          "terbaca": 220,
+          "counts": {
+            "halaman": 40,
+            "halaman_dipindai": 40,
+            "kata": 2492
+          },
+          "ms_per_page": 262
+        },
+        {
+          "documents": 50,
+          "kinds": {
+            "ktp": 25,
+            "sertifikat": 17,
+            "kk": 8
+          },
+          "seconds_total": 13.2,
+          "ms_per_document": 265,
+          "ms_median_per_document": 258,
+          "values": 314,
+          "tidak_terbaca": 34,
+          "terbaca": 280,
+          "counts": {
+            "halaman": 50,
+            "halaman_dipindai": 50,
+            "kata": 3088
+          },
+          "ms_per_page": 265
+        },
+        {
+          "documents": 60,
+          "kinds": {
+            "ktp": 30,
+            "sertifikat": 20,
+            "kk": 10
+          },
+          "seconds_total": 16.0,
+          "ms_per_document": 267,
+          "ms_median_per_document": 258,
+          "values": 400,
+          "tidak_terbaca": 40,
+          "terbaca": 360,
+          "counts": {
+            "halaman": 60,
+            "halaman_dipindai": 60,
+            "kata": 3884
+          },
+          "ms_per_page": 267
+        }
+      ],
+      "by_kind": {
+        "kk": {
+          "documents": 10,
+          "ms_slowest": 691,
+          "ms_per_document": 461,
+          "ms_median_per_document": 434,
+          "values": 150,
+          "terbaca": 145,
+          "tidak_terbaca": 5,
+          "counts": {
+            "halaman": 10,
+            "halaman_dipindai": 10,
+            "kata": 1558
+          },
+          "ms_per_page": 461
+        },
+        "ktp": {
+          "documents": 30,
+          "ms_slowest": 272,
+          "ms_per_document": 182,
+          "ms_median_per_document": 190,
+          "values": 90,
+          "tidak_terbaca": 33,
+          "terbaca": 57,
+          "counts": {
+            "halaman": 30,
+            "halaman_dipindai": 30,
+            "kata": 1585
+          },
+          "ms_per_page": 182
+        },
+        "sertifikat": {
+          "documents": 20,
+          "ms_slowest": 388,
+          "ms_per_document": 297,
+          "ms_median_per_document": 288,
+          "values": 160,
+          "terbaca": 158,
+          "tidak_terbaca": 2,
+          "counts": {
+            "halaman": 20,
+            "halaman_dipindai": 20,
+            "kata": 741
+          },
+          "ms_per_page": 297
+        }
+      },
+      "examples": [
+        {
+          "name": "KK 2 anggota",
+          "kind": "kk",
+          "seconds": 0.352,
+          "values": [
+            {
+              "field": "baris 1: nik",
+              "expected": "321101******0010",
+              "got": "321101******0010",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 1: nama_lengkap",
+              "expected": "AHMAD FAUZAN PRATAMA",
+              "got": "AHMAD FAUZAN PRATAMA",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 1: tanggal_lahir",
+              "expected": "22-02-1975",
+              "got": "22-02-1975",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 2: nik",
+              "expected": "321101******0011",
+              "got": "321101******0011",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 2: nama_lengkap",
+              "expected": "AHMAD FAUZI PRATAMA",
+              "got": "AHMAD FAUZI PRATAMA",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 2: tanggal_lahir",
+              "expected": "23-04-1977",
+              "got": "23-04-1977",
+              "outcome": "terbaca"
+            }
+          ]
+        },
+        {
+          "name": "KK 4 anggota",
+          "kind": "kk",
+          "seconds": 0.417,
+          "values": [
+            {
+              "field": "baris 1: nik",
+              "expected": "321101******0030",
+              "got": "321101******0030",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 1: nama_lengkap",
+              "expected": "SITI FATIMAH AZZAHRA PERMATASARI NUGROHO",
+              "got": "SITI FATIMAH AZZAHRA PERMATASARI NUGROHO",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 1: tanggal_lahir",
+              "expected": "13-08-1975",
+              "got": "13-08-1975",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 2: nik",
+              "expected": "321101******0031",
+              "got": "321101******0031",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 2: nama_lengkap",
+              "expected": "MUHAMMAD RIZKY SAPUTRA",
+              "got": "MUHAMMAD RIZKY SAPUTRA",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 2: tanggal_lahir",
+              "expected": "03-10-1977",
+              "got": "03-10-1977",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 3: nik",
+              "expected": "321101******0032",
+              "got": "321101******0032",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 3: nama_lengkap",
+              "expected": "MUHAMMAD RIZQI SAPUTRA",
+              "got": "MUHAMMAD RIZQI SAPUTRA",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 3: tanggal_lahir",
+              "expected": "05-11-2005",
+              "got": "05-11-2005",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 4: nik",
+              "expected": "321101******0033",
+              "got": "321101******0033",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 4: nama_lengkap",
+              "expected": "NURUL UTAMI",
+              "got": "No Nama Lengkap NIK Jenis Kelamin Tempat Lahir Tanggal Lahir",
+              "outcome": "tidak_terbaca"
+            },
+            {
+              "field": "baris 4: tanggal_lahir",
+              "expected": "17-03-2007",
+              "got": "17-03-2007",
+              "outcome": "terbaca"
+            }
+          ]
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.207,
+          "values": [
+            {
+              "field": "nik",
+              "expected": "167404******8801",
+              "got": "167404******8801",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "nama",
+              "expected": "YONO BAHUWARNA DONGORAN",
+              "got": "YONO BAHUWARNA DONGORAN",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "tanggal_lahir",
+              "expected": "12-02-2008",
+              "got": "12-02-2008",
+              "outcome": "terbaca"
+            }
+          ]
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.16,
+          "values": [
+            {
+              "field": "nik",
+              "expected": "110513******6794",
+              "got": "NIK L1051зе410575774",
+              "outcome": "tidak_terbaca"
+            },
+            {
+              "field": "nama",
+              "expected": "LIMAR HARJASA HIDAYAT",
+              "got": "LIMAR HARJASA HIDAYAT",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "tanggal_lahir",
+              "expected": "24-10-1967",
+              "got": "24-10-1967",
+              "outcome": "terbaca"
+            }
+          ]
+        },
+        {
+          "name": "Sertifikat coo_ska-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.297,
+          "values": [
+            {
+              "field": "nomor_sertifikat",
+              "expected": "E-2026/ID/004417",
+              "got": "E-2026/ID/004417",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "tanggal_terbit",
+              "expected": "14 Maret 2026",
+              "got": "14 Maret 2026",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "penerbit",
+              "expected": "Kementerian Perdagangan Republik Indonesia",
+              "got": "Kementerian Perdagangan Republik Indonesia",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "eksportir",
+              "expected": "PT Nusantara Kopi Ekspor",
+              "got": "PT Nusantara Kopi Ekspor",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "penerima_barang",
+              "expected": "Hamburg Coffee Trading GmbH",
+              "got": "Hamburg Coffee Trading GmbH",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "negara_asal",
+              "expected": "Indonesia",
+              "got": "Indonesia",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "negara_tujuan",
+              "expected": "Jerman",
+              "got": "Jerman",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "deskripsi_barang",
+              "expected": "Kopi arabika biji hijau 320 karung",
+              "got": "Kopi arabika biji hijau 320 karung",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "kode_hs",
+              "expected": "0901.11.10",
+              "got": "0901.11.10",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "nomor_invoice",
+              "expected": "INV/2026/0388",
+              "got": "INV/2026/0388",
+              "outcome": "terbaca"
+            }
+          ]
+        },
+        {
+          "name": "Sertifikat nib-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.258,
+          "values": [
+            {
+              "field": "nomor_sertifikat",
+              "expected": "812001***5678",
+              "got": "812001***5678",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "tanggal_terbit",
+              "expected": "February 19, 2024",
+              "got": "February 19, 2024",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "nama_pelaku_usaha",
+              "expected": "PT Bumi Rempah Lestari",
+              "got": "PT Bumi Rempah Lestari",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "kbli",
+              "expected": "10761",
+              "got": "10761",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "alamat_usaha",
+              "expected": "Jl. Raya Industri No. 12, Bekasi",
+              "got": "Business Address : JI. Raya Industri No. 12, Bekasi",
+              "outcome": "tidak_terbaca"
+            },
+            {
+              "field": "skala_usaha",
+              "expected": "Menengah",
+              "got": "Menengah",
+              "outcome": "terbaca"
+            }
+          ]
+        }
+      ],
+      "per_document": [
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.16,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 52
+          }
+        },
+        {
+          "name": "Sertifikat coo_ska-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.297,
+          "outcomes": {
+            "terbaca": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 51
+          }
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.137,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 51
+          }
+        },
+        {
+          "name": "KK 2 anggota",
+          "kind": "kk",
+          "seconds": 0.352,
+          "outcomes": {
+            "terbaca": 6
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 93
+          }
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.207,
+          "outcomes": {
+            "terbaca": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 56
+          }
+        },
+        {
+          "name": "Sertifikat coa-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.306,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 42
+          }
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.218,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 51
+          }
+        },
+        {
+          "name": "Sertifikat inspeksi-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.287,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 36
+          }
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.203,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 52
+          }
+        },
+        {
+          "name": "KK 3 anggota",
+          "kind": "kk",
+          "seconds": 0.406,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 120
+          }
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.142,
+          "outcomes": {
+            "tidak_terbaca": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 51
+          }
+        },
+        {
+          "name": "Sertifikat fitosanitari-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.29,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 38
+          }
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.136,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 51
+          }
+        },
+        {
+          "name": "Sertifikat fumigasi-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.376,
+          "outcomes": {
+            "terbaca": 8
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 35
+          }
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.163,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 54
+          }
+        },
+        {
+          "name": "KK 4 anggota",
+          "kind": "kk",
+          "seconds": 0.417,
+          "outcomes": {
+            "terbaca": 11,
+            "tidak_terbaca": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 138
+          }
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.203,
+          "outcomes": {
+            "terbaca": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 51
+          }
+        },
+        {
+          "name": "Sertifikat asuransi_kargo-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.287,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 40
+          }
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.209,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 52
+          }
+        },
+        {
+          "name": "Sertifikat nib-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.258,
+          "outcomes": {
+            "terbaca": 5,
+            "tidak_terbaca": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 25
+          }
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.185,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 56
+          }
+        },
+        {
+          "name": "KK 4 anggota",
+          "kind": "kk",
+          "seconds": 0.402,
+          "outcomes": {
+            "terbaca": 12
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 136
+          }
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.136,
+          "outcomes": {
+            "tidak_terbaca": 2,
+            "terbaca": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 54
+          }
+        },
+        {
+          "name": "Sertifikat halal-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.258,
+          "outcomes": {
+            "terbaca": 5
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 22
+          }
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.171,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 50
+          }
+        },
+        {
+          "name": "Sertifikat sni-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.269,
+          "outcomes": {
+            "terbaca": 7
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 40
+          }
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.134,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 55
+          }
+        },
+        {
+          "name": "KK 5 anggota",
+          "kind": "kk",
+          "seconds": 0.428,
+          "outcomes": {
+            "terbaca": 15
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 155
+          }
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.222,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 54
+          }
+        },
+        {
+          "name": "Sertifikat iso-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.279,
+          "outcomes": {
+            "terbaca": 6
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 37
+          }
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.208,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 53
+          }
+        },
+        {
+          "name": "Sertifikat svlk-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.275,
+          "outcomes": {
+            "terbaca": 6
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 30
+          }
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.207,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 51
+          }
+        },
+        {
+          "name": "KK 5 anggota",
+          "kind": "kk",
+          "seconds": 0.441,
+          "outcomes": {
+            "terbaca": 15
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 155
+          }
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.124,
+          "outcomes": {
+            "tidak_terbaca": 2,
+            "terbaca": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 51
+          }
+        },
+        {
+          "name": "Sertifikat rspo-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.278,
+          "outcomes": {
+            "terbaca": 6
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 34
+          }
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.139,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 52
+          }
+        },
+        {
+          "name": "Sertifikat shm_shgb-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.388,
+          "outcomes": {
+            "terbaca": 7
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 39
+          }
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.206,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 52
+          }
+        },
+        {
+          "name": "KK 6 anggota",
+          "kind": "kk",
+          "seconds": 0.691,
+          "outcomes": {
+            "terbaca": 18
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 177
+          }
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.272,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 50
+          }
+        },
+        {
+          "name": "Sertifikat polis_penjaminan-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.347,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 41
+          }
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.214,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 57
+          }
+        },
+        {
+          "name": "Sertifikat coo_ska-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.311,
+          "outcomes": {
+            "terbaca": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 44
+          }
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.259,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 57
+          }
+        },
+        {
+          "name": "KK 6 anggota",
+          "kind": "kk",
+          "seconds": 0.493,
+          "outcomes": {
+            "terbaca": 15,
+            "tidak_terbaca": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 172
+          }
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.124,
+          "outcomes": {
+            "tidak_terbaca": 2,
+            "terbaca": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 48
+          }
+        },
+        {
+          "name": "Sertifikat coa-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.311,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 8
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 40
+          }
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.15,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 47
+          }
+        },
+        {
+          "name": "Sertifikat inspeksi-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.272,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 40
+          }
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.186,
+          "outcomes": {
+            "terbaca": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 58
+          }
+        },
+        {
+          "name": "KK 7 anggota",
+          "kind": "kk",
+          "seconds": 0.507,
+          "outcomes": {
+            "terbaca": 20,
+            "tidak_terbaca": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 196
+          }
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.209,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 55
+          }
+        },
+        {
+          "name": "Sertifikat fitosanitari-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.289,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 40
+          }
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.2,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 52
+          }
+        },
+        {
+          "name": "Sertifikat fumigasi-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.271,
+          "outcomes": {
+            "terbaca": 8
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 32
+          }
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.193,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 55
+          }
+        },
+        {
+          "name": "KK 8 anggota",
+          "kind": "kk",
+          "seconds": 0.473,
+          "outcomes": {
+            "terbaca": 24
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 216
+          }
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.138,
+          "outcomes": {
+            "terbaca": 1,
+            "tidak_terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 57
+          }
+        },
+        {
+          "name": "Sertifikat asuransi_kargo-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.289,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 35
+          }
+        }
+      ]
+    },
+    {
+      "mode": "aplikasi",
+      "key": "ocria_nano",
+      "model": "OCRia-nano-1 + aturan pengambil nilai",
+      "device": "CPU",
+      "backend": "onnxruntime",
+      "warmup_seconds": 0.7,
+      "documents_ready": 30,
+      "documents_for_review": 30,
+      "documents_failed": 0,
+      "reads_moved_to_cpu": 0,
+      "documents_read": 60,
+      "by_sample_size": [
+        {
+          "documents": 3,
+          "kinds": {
+            "ktp": 2,
+            "sertifikat": 1
+          },
+          "seconds_total": 0.8,
+          "ms_per_document": 274,
+          "ms_median_per_document": 251,
+          "values": 17,
+          "tertahan": 2,
+          "benar_otomatis": 15,
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "nilai_terisi": 30,
+            "nilai_diterima_otomatis": 27,
+            "nilai_perlu_dicek": 3,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 2,
+            "nik_format_sah": 0
+          },
+          "ms_per_page": 274
+        },
+        {
+          "documents": 5,
+          "kinds": {
+            "ktp": 3,
+            "sertifikat": 1,
+            "kk": 1
+          },
+          "seconds_total": 1.6,
+          "ms_per_document": 313,
+          "ms_median_per_document": 264,
+          "values": 26,
+          "tertahan": 2,
+          "benar_otomatis": 22,
+          "benar_dicek": 2,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "nilai_terisi": 39,
+            "nilai_diterima_otomatis": 33,
+            "nilai_perlu_dicek": 6,
+            "baris_kk": 2,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 5,
+            "nik_format_sah": 3
+          },
+          "ms_per_page": 313
+        },
+        {
+          "documents": 7,
+          "kinds": {
+            "ktp": 4,
+            "sertifikat": 2,
+            "kk": 1
+          },
+          "seconds_total": 2.3,
+          "ms_per_document": 322,
+          "ms_median_per_document": 345,
+          "values": 39,
+          "tertahan": 3,
+          "benar_otomatis": 34,
+          "benar_dicek": 2,
+          "counts": {
+            "halaman": 7,
+            "halaman_dipindai": 7,
+            "nilai_terisi": 59,
+            "nilai_diterima_otomatis": 51,
+            "nilai_perlu_dicek": 8,
+            "baris_kk": 2,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 3
+          },
+          "ms_per_page": 322
+        },
+        {
+          "documents": 10,
+          "kinds": {
+            "ktp": 5,
+            "sertifikat": 3,
+            "kk": 2
+          },
+          "seconds_total": 3.5,
+          "ms_per_document": 346,
+          "ms_median_per_document": 346,
+          "values": 61,
+          "tertahan": 4,
+          "benar_otomatis": 54,
+          "benar_dicek": 2,
+          "salah_lolos": 1,
+          "counts": {
+            "halaman": 10,
+            "halaman_dipindai": 10,
+            "nilai_terisi": 79,
+            "nilai_diterima_otomatis": 70,
+            "nilai_perlu_dicek": 9,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 10,
+            "nik_format_sah": 6
+          },
+          "ms_per_page": 346
+        },
+        {
+          "documents": 15,
+          "kinds": {
+            "ktp": 8,
+            "sertifikat": 5,
+            "kk": 2
+          },
+          "seconds_total": 4.8,
+          "ms_per_document": 318,
+          "ms_median_per_document": 343,
+          "values": 89,
+          "tertahan": 9,
+          "benar_otomatis": 77,
+          "benar_dicek": 2,
+          "salah_lolos": 1,
+          "counts": {
+            "halaman": 15,
+            "halaman_dipindai": 15,
+            "nilai_terisi": 124,
+            "nilai_diterima_otomatis": 106,
+            "nilai_perlu_dicek": 18,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 13,
+            "nik_format_sah": 6
+          },
+          "ms_per_page": 318
+        },
+        {
+          "documents": 20,
+          "kinds": {
+            "ktp": 10,
+            "sertifikat": 7,
+            "kk": 3
+          },
+          "seconds_total": 6.6,
+          "ms_per_document": 330,
+          "ms_median_per_document": 344,
+          "values": 124,
+          "tertahan": 10,
+          "benar_otomatis": 110,
+          "benar_dicek": 2,
+          "salah_lolos": 2,
+          "counts": {
+            "halaman": 20,
+            "halaman_dipindai": 20,
+            "nilai_terisi": 161,
+            "nilai_diterima_otomatis": 142,
+            "nilai_perlu_dicek": 19,
+            "baris_kk": 9,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 19,
+            "nik_format_sah": 11
+          },
+          "ms_per_page": 330
+        },
+        {
+          "documents": 30,
+          "kinds": {
+            "ktp": 15,
+            "sertifikat": 10,
+            "kk": 5
+          },
+          "seconds_total": 9.8,
+          "ms_per_document": 326,
+          "ms_median_per_document": 328,
+          "values": 188,
+          "tertahan": 17,
+          "benar_otomatis": 167,
+          "benar_dicek": 2,
+          "salah_lolos": 2,
+          "counts": {
+            "halaman": 30,
+            "halaman_dipindai": 30,
+            "nilai_terisi": 229,
+            "nilai_diterima_otomatis": 196,
+            "nilai_perlu_dicek": 33,
+            "baris_kk": 18,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 33,
+            "nik_format_sah": 20
+          },
+          "ms_per_page": 326
+        },
+        {
+          "documents": 40,
+          "kinds": {
+            "ktp": 20,
+            "sertifikat": 13,
+            "kk": 7
+          },
+          "seconds_total": 13.8,
+          "ms_per_document": 345,
+          "ms_median_per_document": 340,
+          "values": 259,
+          "tertahan": 24,
+          "benar_otomatis": 229,
+          "benar_dicek": 2,
+          "salah_lolos": 4,
+          "counts": {
+            "halaman": 40,
+            "halaman_dipindai": 40,
+            "nilai_terisi": 297,
+            "nilai_diterima_otomatis": 253,
+            "nilai_perlu_dicek": 44,
+            "baris_kk": 29,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 49,
+            "nik_format_sah": 31
+          },
+          "ms_per_page": 345
+        },
+        {
+          "documents": 50,
+          "kinds": {
+            "ktp": 25,
+            "sertifikat": 17,
+            "kk": 8
+          },
+          "seconds_total": 17.5,
+          "ms_per_document": 350,
+          "ms_median_per_document": 344,
+          "values": 333,
+          "tertahan": 31,
+          "benar_otomatis": 291,
+          "benar_dicek": 4,
+          "salah_lolos": 7,
+          "counts": {
+            "halaman": 50,
+            "halaman_dipindai": 50,
+            "nilai_terisi": 386,
+            "nilai_diterima_otomatis": 324,
+            "nilai_perlu_dicek": 62,
+            "baris_kk": 35,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 60,
+            "nik_format_sah": 38
+          },
+          "ms_per_page": 350
+        },
+        {
+          "documents": 60,
+          "kinds": {
+            "ktp": 30,
+            "sertifikat": 20,
+            "kk": 10
+          },
+          "seconds_total": 21.5,
+          "ms_per_document": 359,
+          "ms_median_per_document": 346,
+          "values": 422,
+          "tertahan": 36,
+          "benar_otomatis": 372,
+          "benar_dicek": 5,
+          "salah_lolos": 9,
+          "counts": {
+            "halaman": 60,
+            "halaman_dipindai": 60,
+            "nilai_terisi": 460,
+            "nilai_diterima_otomatis": 388,
+            "nilai_perlu_dicek": 72,
+            "baris_kk": 50,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 80,
+            "nik_format_sah": 55
+          },
+          "ms_per_page": 359
+        }
+      ],
+      "by_kind": {
+        "kk": {
+          "documents": 10,
+          "ms_slowest": 735,
+          "ms_per_document": 593,
+          "ms_median_per_document": 582,
+          "values": 150,
+          "benar_otomatis": 142,
+          "salah_lolos": 8,
+          "counts": {
+            "halaman": 10,
+            "halaman_dipindai": 10,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 50,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 50,
+            "nik_format_sah": 50
+          },
+          "ms_per_page": 593
+        },
+        "ktp": {
+          "documents": 30,
+          "ms_slowest": 418,
+          "ms_per_document": 274,
+          "ms_median_per_document": 266,
+          "values": 90,
+          "tertahan": 35,
+          "benar_otomatis": 50,
+          "benar_dicek": 5,
+          "counts": {
+            "halaman": 30,
+            "halaman_dipindai": 30,
+            "nilai_terisi": 258,
+            "nilai_diterima_otomatis": 187,
+            "nilai_perlu_dicek": 71,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 30,
+            "nik_format_sah": 5
+          },
+          "ms_per_page": 274
+        },
+        "sertifikat": {
+          "documents": 20,
+          "ms_slowest": 466,
+          "ms_per_document": 368,
+          "ms_median_per_document": 360,
+          "values": 182,
+          "benar_otomatis": 180,
+          "salah_lolos": 1,
+          "tertahan": 1,
+          "counts": {
+            "halaman": 20,
+            "halaman_dipindai": 20,
+            "nilai_terisi": 202,
+            "nilai_diterima_otomatis": 201,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "ms_per_page": 368
+        }
+      },
+      "examples": [
+        {
+          "name": "KK 2 anggota",
+          "kind": "kk",
+          "seconds": 0.478,
+          "values": [
+            {
+              "field": "baris 1: nik",
+              "expected": "321101******0010",
+              "got": "321101******0010",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 1: nama_lengkap",
+              "expected": "AHMAD FAUZAN PRATAMA",
+              "got": "AHMAD FAUZAN PRATAMA",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 1: tanggal_lahir",
+              "expected": "1975-02-22",
+              "got": "1975-02-22",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 2: nik",
+              "expected": "321101******0011",
+              "got": "321101******0011",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 2: nama_lengkap",
+              "expected": "AHMAD FAUZI PRATAMA",
+              "got": "AHMAD FAUZI PRATAMA",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 2: tanggal_lahir",
+              "expected": "1977-04-23",
+              "got": "1977-04-23",
+              "outcome": "benar_otomatis"
+            }
+          ]
+        },
+        {
+          "name": "KK 3 anggota",
+          "kind": "kk",
+          "seconds": 0.53,
+          "values": [
+            {
+              "field": "baris 1: nik",
+              "expected": "321101******0020",
+              "got": "321101******0020",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 1: nama_lengkap",
+              "expected": "ANAK AGUNG GEDE SURYA PRATAMA KUSUMA",
+              "got": "ANAK AGUNG GEDE รบศYA ԲRATAMA KรບMA",
+              "outcome": "salah_lolos"
+            },
+            {
+              "field": "baris 1: tanggal_lahir",
+              "expected": "1975-10-04",
+              "got": "1975-10-04",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 2: nik",
+              "expected": "321101******0021",
+              "got": "321101******0021",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 2: nama_lengkap",
+              "expected": "SITI NURHALIZA PUTRI",
+              "got": "SITI NURHALIZA PUTRI",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 2: tanggal_lahir",
+              "expected": "1977-07-05",
+              "got": "1977-07-05",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 3: nik",
+              "expected": "321101******0022",
+              "got": "321101******0022",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 3: nama_lengkap",
+              "expected": "SITI NURHASANAH PUTRI",
+              "got": "SITI NURHASANAH PUTRI",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 3: tanggal_lahir",
+              "expected": "2005-08-25",
+              "got": "2005-08-25",
+              "outcome": "benar_otomatis"
+            }
+          ]
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.267,
+          "values": [
+            {
+              "field": "nik",
+              "expected": "941507******8564",
+              "got": "941507******8564",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "nama",
+              "expected": "IRMA AJENG HARYANTI",
+              "got": "IRMA AJENG HARYANTI",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "tanggal_lahir",
+              "expected": "1983-02-10",
+              "got": "1983-02-10",
+              "outcome": "benar_otomatis"
+            }
+          ]
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.205,
+          "values": [
+            {
+              "field": "nik",
+              "expected": "110513******6794",
+              "got": "L1051зе410575774",
+              "outcome": "tertahan"
+            },
+            {
+              "field": "nama",
+              "expected": "LIMAR HARJASA HIDAYAT",
+              "got": "LIMAR HARJASA HIDAYAT",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "tanggal_lahir",
+              "expected": "1967-10-24",
+              "got": "1967-10-24",
+              "outcome": "benar_otomatis"
+            }
+          ]
+        },
+        {
+          "name": "Sertifikat coo_ska-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.365,
+          "values": [
+            {
+              "field": "nomor_sertifikat",
+              "expected": "E-2026/ID/004417",
+              "got": "E-2026/ID/004417",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "tanggal_terbit",
+              "expected": "2026-03-14",
+              "got": "2026-03-14",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "penerbit",
+              "expected": "Kementerian Perdagangan Republik Indonesia",
+              "got": "Kementerian Perdagangan Republik Indonesia",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "eksportir",
+              "expected": "PT Nusantara Kopi Ekspor",
+              "got": "PT Nusantara Kopi Ekspor",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "penerima_barang",
+              "expected": "Hamburg Coffee Trading GmbH",
+              "got": "Hamburg Coffee Trading GmbH",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "negara_asal",
+              "expected": "Indonesia",
+              "got": "Indonesia",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "negara_tujuan",
+              "expected": "Jerman",
+              "got": "Jerman",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "deskripsi_barang",
+              "expected": "Kopi arabika biji hijau 320 karung",
+              "got": "Kopi arabika biji hijau 320 karung",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "kode_hs",
+              "expected": "0901.11.10",
+              "got": "0901.11.10",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "nomor_invoice",
+              "expected": "INV/2026/0388",
+              "got": "INV/2026/0388",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "tipe_sertifikat",
+              "expected": "coo_ska",
+              "got": "coo_ska",
+              "outcome": "benar_otomatis"
+            }
+          ]
+        },
+        {
+          "name": "Sertifikat svlk-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.369,
+          "values": [
+            {
+              "field": "nomor_sertifikat",
+              "expected": "SVLK-2025-KM-00231",
+              "got": "SVLK-2025-KM-00231",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "tanggal_terbit",
+              "expected": "2025-07-21",
+              "got": "2025-07-21",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "penerbit",
+              "expected": "PT Sucofindo Verifikasi Hutan",
+              "got": "PT Sucofindo Verifikasi Hutan",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "nama_pemegang",
+              "expected": "PT Kayu Lestari Mebel",
+              "got": "PT. Kayu Lestari Mebel",
+              "outcome": "salah_lolos"
+            },
+            {
+              "field": "produk",
+              "expected": "Teak wood furniture",
+              "got": "Teak wood furniture",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "berlaku_sampai",
+              "expected": "2028-07-20",
+              "got": "2028-07-20",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "tipe_sertifikat",
+              "expected": "svlk",
+              "got": "svlk",
+              "outcome": "benar_otomatis"
+            }
+          ]
+        }
+      ],
+      "per_document": [
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.205,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.127,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat coo_ska-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.365,
+          "outcomes": {
+            "benar_otomatis": 11
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 12,
+            "nilai_diterima_otomatis": 12,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.299,
+          "status": "ready"
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.251,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.155,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 2 anggota",
+          "kind": "kk",
+          "seconds": 0.478,
+          "outcomes": {
+            "benar_otomatis": 6
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 2,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 2,
+            "nik_format_sah": 2
+          },
+          "page_seconds": 0.372,
+          "status": "ready"
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.264,
+          "outcomes": {
+            "benar_dicek": 2,
+            "benar_otomatis": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 6,
+            "nilai_perlu_dicek": 3,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.189,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat coa-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.347,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.279,
+          "status": "ready"
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.345,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.186,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat inspeksi-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.35,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.292,
+          "status": "ready"
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.324,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.183,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 3 anggota",
+          "kind": "kk",
+          "seconds": 0.53,
+          "outcomes": {
+            "benar_otomatis": 8,
+            "salah_lolos": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 3,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 3,
+            "nik_format_sah": 3
+          },
+          "page_seconds": 0.423,
+          "status": "ready"
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.174,
+          "outcomes": {
+            "tertahan": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 6,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 6,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.125,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat fitosanitari-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.35,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.286,
+          "status": "ready"
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.212,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.141,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat fumigasi-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.343,
+          "outcomes": {
+            "benar_otomatis": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 10,
+            "nilai_diterima_otomatis": 10,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.283,
+          "status": "ready"
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.232,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.161,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 4 anggota",
+          "kind": "kk",
+          "seconds": 0.54,
+          "outcomes": {
+            "benar_otomatis": 11,
+            "salah_lolos": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 4,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 4,
+            "nik_format_sah": 4
+          },
+          "page_seconds": 0.428,
+          "status": "ready"
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.267,
+          "outcomes": {
+            "benar_otomatis": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 9,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.207,
+          "status": "ready"
+        },
+        {
+          "name": "Sertifikat asuransi_kargo-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.354,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.287,
+          "status": "ready"
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.345,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.214,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat nib-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.323,
+          "outcomes": {
+            "benar_otomatis": 7
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 8,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.274,
+          "status": "ready"
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.275,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.181,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 4 anggota",
+          "kind": "kk",
+          "seconds": 0.506,
+          "outcomes": {
+            "benar_otomatis": 12
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 4,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 4,
+            "nik_format_sah": 4
+          },
+          "page_seconds": 0.399,
+          "status": "ready"
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.145,
+          "outcomes": {
+            "tertahan": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 7,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 7,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.094,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat halal-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.309,
+          "outcomes": {
+            "benar_otomatis": 6
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 7,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.26,
+          "status": "ready"
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.242,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.157,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat sni-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.333,
+          "outcomes": {
+            "benar_otomatis": 8
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 9,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.28,
+          "status": "ready"
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.196,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 6,
+            "nilai_perlu_dicek": 3,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.124,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 5 anggota",
+          "kind": "kk",
+          "seconds": 0.521,
+          "outcomes": {
+            "benar_otomatis": 15
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 5,
+            "nik_format_sah": 5
+          },
+          "page_seconds": 0.408,
+          "status": "ready"
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.301,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.202,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat iso-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.358,
+          "outcomes": {
+            "benar_otomatis": 8
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 9,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.297,
+          "status": "ready"
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.332,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.218,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat svlk-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.369,
+          "outcomes": {
+            "benar_otomatis": 6,
+            "salah_lolos": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 8,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.313,
+          "status": "ready"
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.364,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.215,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 5 anggota",
+          "kind": "kk",
+          "seconds": 0.625,
+          "outcomes": {
+            "benar_otomatis": 15
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 5,
+            "nik_format_sah": 5
+          },
+          "page_seconds": 0.481,
+          "status": "ready"
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.185,
+          "outcomes": {
+            "tertahan": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 7,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 7,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.139,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat rspo-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.352,
+          "outcomes": {
+            "benar_otomatis": 7
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 8,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.289,
+          "status": "ready"
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.242,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.162,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat shm_shgb-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.466,
+          "outcomes": {
+            "benar_otomatis": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 10,
+            "nilai_diterima_otomatis": 10,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.402,
+          "status": "ready"
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.337,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 8,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.245,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 6 anggota",
+          "kind": "kk",
+          "seconds": 0.735,
+          "outcomes": {
+            "benar_otomatis": 17,
+            "salah_lolos": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 6,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "page_seconds": 0.592,
+          "status": "ready"
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.295,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 1,
+            "benar_dicek": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 4,
+            "nilai_perlu_dicek": 5,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.202,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat polis_penjaminan-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.393,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.324,
+          "status": "ready"
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.339,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.218,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat coo_ska-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.457,
+          "outcomes": {
+            "benar_otomatis": 11
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 12,
+            "nilai_diterima_otomatis": 12,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.369,
+          "status": "ready"
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.39,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.298,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 6 anggota",
+          "kind": "kk",
+          "seconds": 0.675,
+          "outcomes": {
+            "benar_otomatis": 15,
+            "salah_lolos": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 6,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "page_seconds": 0.55,
+          "status": "ready"
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.165,
+          "outcomes": {
+            "tertahan": 2,
+            "benar_dicek": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 8,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 8,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.105,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat coa-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.377,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 10,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.316,
+          "status": "needs_review"
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.233,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.137,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat inspeksi-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.368,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.303,
+          "status": "ready"
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.257,
+          "outcomes": {
+            "benar_otomatis": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.186,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 7 anggota",
+          "kind": "kk",
+          "seconds": 0.654,
+          "outcomes": {
+            "benar_otomatis": 19,
+            "salah_lolos": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 7,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 7,
+            "nik_format_sah": 7
+          },
+          "page_seconds": 0.516,
+          "status": "ready"
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.372,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.24,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat fitosanitari-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.417,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.325,
+          "status": "ready"
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.418,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.282,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat fumigasi-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.361,
+          "outcomes": {
+            "benar_otomatis": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 10,
+            "nilai_diterima_otomatis": 10,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.306,
+          "status": "ready"
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.32,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.218,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 8 anggota",
+          "kind": "kk",
+          "seconds": 0.662,
+          "outcomes": {
+            "benar_otomatis": 24
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 8,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 8,
+            "nik_format_sah": 8
+          },
+          "page_seconds": 0.529,
+          "status": "ready"
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.204,
+          "outcomes": {
+            "benar_dicek": 1,
+            "tertahan": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 6,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 6,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.127,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat asuransi_kargo-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.373,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.307,
+          "status": "ready"
+        }
+      ]
+    },
+    {
+      "mode": "teks",
+      "key": "ocria_nano@gpu",
+      "model": "OCRia-nano-1",
+      "device": "GPU",
+      "backend": "onnxruntime",
+      "warmup_seconds": 2.0,
+      "reads_moved_to_cpu": 0,
+      "documents_read": 60,
+      "by_sample_size": [
+        {
+          "documents": 3,
+          "kinds": {
+            "ktp": 2,
+            "sertifikat": 1
+          },
+          "seconds_total": 0.5,
+          "ms_per_document": 166,
+          "ms_median_per_document": 126,
+          "values": 16,
+          "tidak_terbaca": 2,
+          "terbaca": 14,
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "kata": 152
+          },
+          "ms_per_page": 166
+        },
+        {
+          "documents": 5,
+          "kinds": {
+            "ktp": 3,
+            "sertifikat": 1,
+            "kk": 1
+          },
+          "seconds_total": 1.0,
+          "ms_per_document": 196,
+          "ms_median_per_document": 177,
+          "values": 25,
+          "tidak_terbaca": 2,
+          "terbaca": 23,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "kata": 300
+          },
+          "ms_per_page": 196
+        },
+        {
+          "documents": 7,
+          "kinds": {
+            "ktp": 4,
+            "sertifikat": 2,
+            "kk": 1
+          },
+          "seconds_total": 1.4,
+          "ms_per_document": 196,
+          "ms_median_per_document": 177,
+          "values": 37,
+          "tidak_terbaca": 3,
+          "terbaca": 34,
+          "counts": {
+            "halaman": 7,
+            "halaman_dipindai": 7,
+            "kata": 392
+          },
+          "ms_per_page": 196
+        },
+        {
+          "documents": 10,
+          "kinds": {
+            "ktp": 5,
+            "sertifikat": 3,
+            "kk": 2
+          },
+          "seconds_total": 2.1,
+          "ms_per_document": 208,
+          "ms_median_per_document": 201,
+          "values": 58,
+          "tidak_terbaca": 4,
+          "terbaca": 54,
+          "counts": {
+            "halaman": 10,
+            "halaman_dipindai": 10,
+            "kata": 597
+          },
+          "ms_per_page": 208
+        },
+        {
+          "documents": 15,
+          "kinds": {
+            "ktp": 8,
+            "sertifikat": 5,
+            "kk": 2
+          },
+          "seconds_total": 2.9,
+          "ms_per_document": 195,
+          "ms_median_per_document": 177,
+          "values": 84,
+          "tidak_terbaca": 8,
+          "terbaca": 76,
+          "counts": {
+            "halaman": 15,
+            "halaman_dipindai": 15,
+            "kata": 823
+          },
+          "ms_per_page": 195
+        },
+        {
+          "documents": 20,
+          "kinds": {
+            "ktp": 10,
+            "sertifikat": 7,
+            "kk": 3
+          },
+          "seconds_total": 4.1,
+          "ms_per_document": 204,
+          "ms_median_per_document": 201,
+          "values": 117,
+          "tidak_terbaca": 13,
+          "terbaca": 104,
+          "counts": {
+            "halaman": 20,
+            "halaman_dipindai": 20,
+            "kata": 1125
+          },
+          "ms_per_page": 204
+        },
+        {
+          "documents": 30,
+          "kinds": {
+            "ktp": 15,
+            "sertifikat": 10,
+            "kk": 5
+          },
+          "seconds_total": 6.2,
+          "ms_per_document": 207,
+          "ms_median_per_document": 205,
+          "values": 177,
+          "tidak_terbaca": 16,
+          "terbaca": 161,
+          "counts": {
+            "halaman": 30,
+            "halaman_dipindai": 30,
+            "kata": 1776
+          },
+          "ms_per_page": 207
+        },
+        {
+          "documents": 40,
+          "kinds": {
+            "ktp": 20,
+            "sertifikat": 13,
+            "kk": 7
+          },
+          "seconds_total": 8.6,
+          "ms_per_document": 214,
+          "ms_median_per_document": 205,
+          "values": 244,
+          "tidak_terbaca": 22,
+          "terbaca": 222,
+          "counts": {
+            "halaman": 40,
+            "halaman_dipindai": 40,
+            "kata": 2459
+          },
+          "ms_per_page": 214
+        },
+        {
+          "documents": 50,
+          "kinds": {
+            "ktp": 25,
+            "sertifikat": 17,
+            "kk": 8
+          },
+          "seconds_total": 11.0,
+          "ms_per_document": 219,
+          "ms_median_per_document": 216,
+          "values": 314,
+          "tidak_terbaca": 31,
+          "terbaca": 283,
+          "counts": {
+            "halaman": 50,
+            "halaman_dipindai": 50,
+            "kata": 3055
+          },
+          "ms_per_page": 219
+        },
+        {
+          "documents": 60,
+          "kinds": {
+            "ktp": 30,
+            "sertifikat": 20,
+            "kk": 10
+          },
+          "seconds_total": 13.7,
+          "ms_per_document": 229,
+          "ms_median_per_document": 226,
+          "values": 400,
+          "tidak_terbaca": 35,
+          "terbaca": 365,
+          "counts": {
+            "halaman": 60,
+            "halaman_dipindai": 60,
+            "kata": 3837
+          },
+          "ms_per_page": 229
+        }
+      ],
+      "by_kind": {
+        "kk": {
+          "documents": 10,
+          "ms_slowest": 507,
+          "ms_per_document": 411,
+          "ms_median_per_document": 408,
+          "values": 150,
+          "terbaca": 145,
+          "tidak_terbaca": 5,
+          "counts": {
+            "halaman": 10,
+            "halaman_dipindai": 10,
+            "kata": 1560
+          },
+          "ms_per_page": 411
+        },
+        "ktp": {
+          "documents": 30,
+          "ms_slowest": 263,
+          "ms_per_document": 155,
+          "ms_median_per_document": 156,
+          "values": 90,
+          "tidak_terbaca": 28,
+          "terbaca": 62,
+          "counts": {
+            "halaman": 30,
+            "halaman_dipindai": 30,
+            "kata": 1536
+          },
+          "ms_per_page": 155
+        },
+        "sertifikat": {
+          "documents": 20,
+          "ms_slowest": 272,
+          "ms_per_document": 250,
+          "ms_median_per_document": 248,
+          "values": 160,
+          "terbaca": 158,
+          "tidak_terbaca": 2,
+          "counts": {
+            "halaman": 20,
+            "halaman_dipindai": 20,
+            "kata": 741
+          },
+          "ms_per_page": 250
+        }
+      },
+      "examples": [
+        {
+          "name": "KK 2 anggota",
+          "kind": "kk",
+          "seconds": 0.304,
+          "values": [
+            {
+              "field": "baris 1: nik",
+              "expected": "321101******0010",
+              "got": "321101******0010",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 1: nama_lengkap",
+              "expected": "AHMAD FAUZAN PRATAMA",
+              "got": "AHMAD FAUZAN PRATAMA",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 1: tanggal_lahir",
+              "expected": "22-02-1975",
+              "got": "22-02-1975",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 2: nik",
+              "expected": "321101******0011",
+              "got": "321101******0011",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 2: nama_lengkap",
+              "expected": "AHMAD FAUZI PRATAMA",
+              "got": "AHMAD FAUZI PRATAMA",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 2: tanggal_lahir",
+              "expected": "23-04-1977",
+              "got": "23-04-1977",
+              "outcome": "terbaca"
+            }
+          ]
+        },
+        {
+          "name": "KK 4 anggota",
+          "kind": "kk",
+          "seconds": 0.353,
+          "values": [
+            {
+              "field": "baris 1: nik",
+              "expected": "321101******0030",
+              "got": "321101******0030",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 1: nama_lengkap",
+              "expected": "SITI FATIMAH AZZAHRA PERMATASARI NUGROHO",
+              "got": "SITI FATIMAH AZZAHRA PERMATASARI NUGROHO",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 1: tanggal_lahir",
+              "expected": "13-08-1975",
+              "got": "13-08-1975",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 2: nik",
+              "expected": "321101******0031",
+              "got": "321101******0031",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 2: nama_lengkap",
+              "expected": "MUHAMMAD RIZKY SAPUTRA",
+              "got": "2 MUHAMMAD RZKY SAPUTRA 321101******0031 LAKI-LAKI ሀAKATA 03-10-1977 ISLAM DIPLO",
+              "outcome": "tidak_terbaca"
+            },
+            {
+              "field": "baris 2: tanggal_lahir",
+              "expected": "03-10-1977",
+              "got": "03-10-1977",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 3: nik",
+              "expected": "321101******0032",
+              "got": "321101******0032",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 3: nama_lengkap",
+              "expected": "MUHAMMAD RIZQI SAPUTRA",
+              "got": "MUHAMMAD RIZQI SAPUTRA",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 3: tanggal_lahir",
+              "expected": "05-11-2005",
+              "got": "05-11-2005",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 4: nik",
+              "expected": "321101******0033",
+              "got": "321101******0033",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "baris 4: nama_lengkap",
+              "expected": "NURUL UTAMI",
+              "got": "No Nama Lengkap NIK Jenis Kelamin Tempat Lahir Tanggal Lahir Agama Pendidikan Je",
+              "outcome": "tidak_terbaca"
+            },
+            {
+              "field": "baris 4: tanggal_lahir",
+              "expected": "17-03-2007",
+              "got": "17-03-2007",
+              "outcome": "terbaca"
+            }
+          ]
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.177,
+          "values": [
+            {
+              "field": "nik",
+              "expected": "167404******8801",
+              "got": "167404******8801",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "nama",
+              "expected": "YONO BAHUWARNA DONGORAN",
+              "got": "YONO BAHUWARNA DONGORAN",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "tanggal_lahir",
+              "expected": "12-02-2008",
+              "got": "12-02-2008",
+              "outcome": "terbaca"
+            }
+          ]
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.126,
+          "values": [
+            {
+              "field": "nik",
+              "expected": "110513******6794",
+              "got": "NIK 11051зе410575794",
+              "outcome": "tidak_terbaca"
+            },
+            {
+              "field": "nama",
+              "expected": "LIMAR HARJASA HIDAYAT",
+              "got": "LIMAR HARJASA HIDAYAT",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "tanggal_lahir",
+              "expected": "24-10-1967",
+              "got": "24-10-1967",
+              "outcome": "terbaca"
+            }
+          ]
+        },
+        {
+          "name": "Sertifikat coo_ska-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.257,
+          "values": [
+            {
+              "field": "nomor_sertifikat",
+              "expected": "E-2026/ID/004417",
+              "got": "E-2026/ID/004417",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "tanggal_terbit",
+              "expected": "14 Maret 2026",
+              "got": "14 Maret 2026",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "penerbit",
+              "expected": "Kementerian Perdagangan Republik Indonesia",
+              "got": "Kementerian Perdagangan Republik Indonesia",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "eksportir",
+              "expected": "PT Nusantara Kopi Ekspor",
+              "got": "PT Nusantara Kopi Ekspor",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "penerima_barang",
+              "expected": "Hamburg Coffee Trading GmbH",
+              "got": "Hamburg Coffee Trading GmbH",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "negara_asal",
+              "expected": "Indonesia",
+              "got": "Indonesia",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "negara_tujuan",
+              "expected": "Jerman",
+              "got": "Jerman",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "deskripsi_barang",
+              "expected": "Kopi arabika biji hijau 320 karung",
+              "got": "Kopi arabika biji hijau 320 karung",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "kode_hs",
+              "expected": "0901.11.10",
+              "got": "0901.11.10",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "nomor_invoice",
+              "expected": "INV/2026/0388",
+              "got": "INV/2026/0388",
+              "outcome": "terbaca"
+            }
+          ]
+        },
+        {
+          "name": "Sertifikat nib-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.234,
+          "values": [
+            {
+              "field": "nomor_sertifikat",
+              "expected": "812001***5678",
+              "got": "812001***5678",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "tanggal_terbit",
+              "expected": "February 19, 2024",
+              "got": "February 19, 2024",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "nama_pelaku_usaha",
+              "expected": "PT Bumi Rempah Lestari",
+              "got": "PT Bumi Rempah Lestari",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "kbli",
+              "expected": "10761",
+              "got": "10761",
+              "outcome": "terbaca"
+            },
+            {
+              "field": "alamat_usaha",
+              "expected": "Jl. Raya Industri No. 12, Bekasi",
+              "got": "Business Address : JI. Raya Industri No. 12, Bekasi",
+              "outcome": "tidak_terbaca"
+            },
+            {
+              "field": "skala_usaha",
+              "expected": "Menengah",
+              "got": "Menengah",
+              "outcome": "terbaca"
+            }
+          ]
+        }
+      ],
+      "per_document": [
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.126,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 53
+          }
+        },
+        {
+          "name": "Sertifikat coo_ska-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.257,
+          "outcomes": {
+            "terbaca": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 51
+          }
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.116,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 48
+          }
+        },
+        {
+          "name": "KK 2 anggota",
+          "kind": "kk",
+          "seconds": 0.304,
+          "outcomes": {
+            "terbaca": 6
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 93
+          }
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.177,
+          "outcomes": {
+            "terbaca": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 55
+          }
+        },
+        {
+          "name": "Sertifikat coa-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.233,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 42
+          }
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.156,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 50
+          }
+        },
+        {
+          "name": "Sertifikat inspeksi-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.225,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 36
+          }
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.157,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 49
+          }
+        },
+        {
+          "name": "KK 3 anggota",
+          "kind": "kk",
+          "seconds": 0.331,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 120
+          }
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.088,
+          "outcomes": {
+            "tidak_terbaca": 2,
+            "terbaca": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 47
+          }
+        },
+        {
+          "name": "Sertifikat fitosanitari-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.245,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 38
+          }
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.122,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 53
+          }
+        },
+        {
+          "name": "Sertifikat fumigasi-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.236,
+          "outcomes": {
+            "terbaca": 8
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 35
+          }
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.15,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 53
+          }
+        },
+        {
+          "name": "KK 4 anggota",
+          "kind": "kk",
+          "seconds": 0.353,
+          "outcomes": {
+            "terbaca": 10,
+            "tidak_terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 138
+          }
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.159,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 50
+          }
+        },
+        {
+          "name": "Sertifikat asuransi_kargo-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.245,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 40
+          }
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.158,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 49
+          }
+        },
+        {
+          "name": "Sertifikat nib-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.234,
+          "outcomes": {
+            "terbaca": 5,
+            "tidak_terbaca": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 25
+          }
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.157,
+          "outcomes": {
+            "terbaca": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 54
+          }
+        },
+        {
+          "name": "KK 4 anggota",
+          "kind": "kk",
+          "seconds": 0.351,
+          "outcomes": {
+            "terbaca": 12
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 136
+          }
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.096,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 50
+          }
+        },
+        {
+          "name": "Sertifikat halal-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.226,
+          "outcomes": {
+            "terbaca": 5
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 22
+          }
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.109,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 51
+          }
+        },
+        {
+          "name": "Sertifikat sni-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.233,
+          "outcomes": {
+            "terbaca": 7
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 40
+          }
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.143,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 55
+          }
+        },
+        {
+          "name": "KK 5 anggota",
+          "kind": "kk",
+          "seconds": 0.395,
+          "outcomes": {
+            "terbaca": 15
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 156
+          }
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.185,
+          "outcomes": {
+            "terbaca": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 50
+          }
+        },
+        {
+          "name": "Sertifikat iso-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.251,
+          "outcomes": {
+            "terbaca": 6
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 37
+          }
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.18,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 49
+          }
+        },
+        {
+          "name": "Sertifikat svlk-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.235,
+          "outcomes": {
+            "terbaca": 6
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 30
+          }
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.17,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 48
+          }
+        },
+        {
+          "name": "KK 5 anggota",
+          "kind": "kk",
+          "seconds": 0.42,
+          "outcomes": {
+            "terbaca": 15
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 155
+          }
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.11,
+          "outcomes": {
+            "tidak_terbaca": 2,
+            "terbaca": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 47
+          }
+        },
+        {
+          "name": "Sertifikat rspo-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.24,
+          "outcomes": {
+            "terbaca": 6
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 34
+          }
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.132,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 54
+          }
+        },
+        {
+          "name": "Sertifikat shm_shgb-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.257,
+          "outcomes": {
+            "terbaca": 7
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 39
+          }
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.141,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 50
+          }
+        },
+        {
+          "name": "KK 6 anggota",
+          "kind": "kk",
+          "seconds": 0.448,
+          "outcomes": {
+            "terbaca": 18
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 177
+          }
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.206,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 52
+          }
+        },
+        {
+          "name": "Sertifikat polis_penjaminan-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.269,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 41
+          }
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.195,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 52
+          }
+        },
+        {
+          "name": "Sertifikat coo_ska-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.272,
+          "outcomes": {
+            "terbaca": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 44
+          }
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.201,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 55
+          }
+        },
+        {
+          "name": "KK 6 anggota",
+          "kind": "kk",
+          "seconds": 0.507,
+          "outcomes": {
+            "terbaca": 16,
+            "tidak_terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 173
+          }
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.105,
+          "outcomes": {
+            "tidak_terbaca": 2,
+            "terbaca": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 49
+          }
+        },
+        {
+          "name": "Sertifikat coa-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.271,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 8
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 40
+          }
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.129,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 50
+          }
+        },
+        {
+          "name": "Sertifikat inspeksi-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.266,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 40
+          }
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.263,
+          "outcomes": {
+            "terbaca": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 58
+          }
+        },
+        {
+          "name": "KK 7 anggota",
+          "kind": "kk",
+          "seconds": 0.506,
+          "outcomes": {
+            "terbaca": 20,
+            "tidak_terbaca": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 196
+          }
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.201,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 51
+          }
+        },
+        {
+          "name": "Sertifikat fitosanitari-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.268,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 40
+          }
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.208,
+          "outcomes": {
+            "terbaca": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 49
+          }
+        },
+        {
+          "name": "Sertifikat fumigasi-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.272,
+          "outcomes": {
+            "terbaca": 8
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 32
+          }
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.192,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 53
+          }
+        },
+        {
+          "name": "KK 8 anggota",
+          "kind": "kk",
+          "seconds": 0.491,
+          "outcomes": {
+            "terbaca": 24
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 216
+          }
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.112,
+          "outcomes": {
+            "tidak_terbaca": 1,
+            "terbaca": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 52
+          }
+        },
+        {
+          "name": "Sertifikat asuransi_kargo-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.264,
+          "outcomes": {
+            "terbaca": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "kata": 35
+          }
+        }
+      ]
+    },
+    {
+      "mode": "aplikasi",
+      "key": "ocria_nano@gpu",
+      "model": "OCRia-nano-1 + aturan pengambil nilai",
+      "device": "GPU",
+      "backend": "onnxruntime",
+      "warmup_seconds": 1.4,
+      "documents_ready": 35,
+      "documents_for_review": 25,
+      "documents_failed": 0,
+      "reads_moved_to_cpu": 0,
+      "documents_read": 60,
+      "by_sample_size": [
+        {
+          "documents": 3,
+          "kinds": {
+            "ktp": 2,
+            "sertifikat": 1
+          },
+          "seconds_total": 0.7,
+          "ms_per_document": 242,
+          "ms_median_per_document": 204,
+          "values": 17,
+          "tertahan": 1,
+          "benar_otomatis": 16,
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "nilai_terisi": 30,
+            "nilai_diterima_otomatis": 29,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 2,
+            "nik_format_sah": 1
+          },
+          "ms_per_page": 242
+        },
+        {
+          "documents": 5,
+          "kinds": {
+            "ktp": 3,
+            "sertifikat": 1,
+            "kk": 1
+          },
+          "seconds_total": 1.4,
+          "ms_per_document": 272,
+          "ms_median_per_document": 242,
+          "values": 26,
+          "tertahan": 1,
+          "benar_otomatis": 25,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "nilai_terisi": 39,
+            "nilai_diterima_otomatis": 38,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 2,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 5,
+            "nik_format_sah": 4
+          },
+          "ms_per_page": 272
+        },
+        {
+          "documents": 7,
+          "kinds": {
+            "ktp": 4,
+            "sertifikat": 2,
+            "kk": 1
+          },
+          "seconds_total": 1.9,
+          "ms_per_document": 277,
+          "ms_median_per_document": 270,
+          "values": 39,
+          "tertahan": 2,
+          "benar_otomatis": 37,
+          "counts": {
+            "halaman": 7,
+            "halaman_dipindai": 7,
+            "nilai_terisi": 59,
+            "nilai_diterima_otomatis": 57,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 2,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 4
+          },
+          "ms_per_page": 277
+        },
+        {
+          "documents": 10,
+          "kinds": {
+            "ktp": 5,
+            "sertifikat": 3,
+            "kk": 2
+          },
+          "seconds_total": 2.8,
+          "ms_per_document": 280,
+          "ms_median_per_document": 268,
+          "values": 61,
+          "tertahan": 2,
+          "benar_otomatis": 58,
+          "salah_lolos": 1,
+          "counts": {
+            "halaman": 10,
+            "halaman_dipindai": 10,
+            "nilai_terisi": 79,
+            "nilai_diterima_otomatis": 77,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 10,
+            "nik_format_sah": 8
+          },
+          "ms_per_page": 280
+        },
+        {
+          "documents": 15,
+          "kinds": {
+            "ktp": 8,
+            "sertifikat": 5,
+            "kk": 2
+          },
+          "seconds_total": 3.9,
+          "ms_per_document": 262,
+          "ms_median_per_document": 267,
+          "values": 89,
+          "tertahan": 6,
+          "benar_otomatis": 81,
+          "salah_lolos": 1,
+          "benar_dicek": 1,
+          "counts": {
+            "halaman": 15,
+            "halaman_dipindai": 15,
+            "nilai_terisi": 127,
+            "nilai_diterima_otomatis": 114,
+            "nilai_perlu_dicek": 13,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 13,
+            "nik_format_sah": 8
+          },
+          "ms_per_page": 262
+        },
+        {
+          "documents": 20,
+          "kinds": {
+            "ktp": 10,
+            "sertifikat": 7,
+            "kk": 3
+          },
+          "seconds_total": 5.6,
+          "ms_per_document": 279,
+          "ms_median_per_document": 280,
+          "values": 124,
+          "tertahan": 7,
+          "benar_otomatis": 112,
+          "salah_lolos": 4,
+          "benar_dicek": 1,
+          "counts": {
+            "halaman": 20,
+            "halaman_dipindai": 20,
+            "nilai_terisi": 164,
+            "nilai_diterima_otomatis": 150,
+            "nilai_perlu_dicek": 14,
+            "baris_kk": 9,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 19,
+            "nik_format_sah": 13
+          },
+          "ms_per_page": 279
+        },
+        {
+          "documents": 30,
+          "kinds": {
+            "ktp": 15,
+            "sertifikat": 10,
+            "kk": 5
+          },
+          "seconds_total": 8.6,
+          "ms_per_document": 287,
+          "ms_median_per_document": 273,
+          "values": 188,
+          "tertahan": 11,
+          "benar_otomatis": 167,
+          "salah_lolos": 7,
+          "benar_dicek": 3,
+          "counts": {
+            "halaman": 30,
+            "halaman_dipindai": 30,
+            "nilai_terisi": 234,
+            "nilai_diterima_otomatis": 208,
+            "nilai_perlu_dicek": 26,
+            "baris_kk": 18,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 33,
+            "nik_format_sah": 25
+          },
+          "ms_per_page": 287
+        },
+        {
+          "documents": 40,
+          "kinds": {
+            "ktp": 20,
+            "sertifikat": 13,
+            "kk": 7
+          },
+          "seconds_total": 11.9,
+          "ms_per_document": 298,
+          "ms_median_per_document": 281,
+          "values": 259,
+          "tertahan": 16,
+          "benar_otomatis": 230,
+          "salah_lolos": 8,
+          "benar_dicek": 5,
+          "counts": {
+            "halaman": 40,
+            "halaman_dipindai": 40,
+            "nilai_terisi": 305,
+            "nilai_diterima_otomatis": 266,
+            "nilai_perlu_dicek": 39,
+            "baris_kk": 29,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 49,
+            "nik_format_sah": 37
+          },
+          "ms_per_page": 298
+        },
+        {
+          "documents": 50,
+          "kinds": {
+            "ktp": 25,
+            "sertifikat": 17,
+            "kk": 8
+          },
+          "seconds_total": 15.1,
+          "ms_per_document": 302,
+          "ms_median_per_document": 284,
+          "values": 333,
+          "tertahan": 23,
+          "benar_otomatis": 294,
+          "salah_lolos": 10,
+          "benar_dicek": 6,
+          "counts": {
+            "halaman": 50,
+            "halaman_dipindai": 50,
+            "nilai_terisi": 395,
+            "nilai_diterima_otomatis": 341,
+            "nilai_perlu_dicek": 54,
+            "baris_kk": 35,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 60,
+            "nik_format_sah": 44
+          },
+          "ms_per_page": 302
+        },
+        {
+          "documents": 60,
+          "kinds": {
+            "ktp": 30,
+            "sertifikat": 20,
+            "kk": 10
+          },
+          "seconds_total": 18.7,
+          "ms_per_document": 312,
+          "ms_median_per_document": 292,
+          "values": 422,
+          "tertahan": 26,
+          "benar_otomatis": 374,
+          "salah_lolos": 12,
+          "benar_dicek": 10,
+          "counts": {
+            "halaman": 60,
+            "halaman_dipindai": 60,
+            "nilai_terisi": 471,
+            "nilai_diterima_otomatis": 404,
+            "nilai_perlu_dicek": 67,
+            "baris_kk": 50,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 80,
+            "nik_format_sah": 61
+          },
+          "ms_per_page": 312
+        }
+      ],
+      "by_kind": {
+        "kk": {
+          "documents": 10,
+          "ms_slowest": 670,
+          "ms_per_document": 538,
+          "ms_median_per_document": 545,
+          "values": 150,
+          "benar_otomatis": 142,
+          "salah_lolos": 8,
+          "counts": {
+            "halaman": 10,
+            "halaman_dipindai": 10,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 50,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 50,
+            "nik_format_sah": 50
+          },
+          "ms_per_page": 538
+        },
+        "ktp": {
+          "documents": 30,
+          "ms_slowest": 305,
+          "ms_per_document": 234,
+          "ms_median_per_document": 232,
+          "values": 90,
+          "tertahan": 25,
+          "benar_otomatis": 51,
+          "salah_lolos": 4,
+          "benar_dicek": 10,
+          "counts": {
+            "halaman": 30,
+            "halaman_dipindai": 30,
+            "nilai_terisi": 269,
+            "nilai_diterima_otomatis": 203,
+            "nilai_perlu_dicek": 66,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 30,
+            "nik_format_sah": 11
+          },
+          "ms_per_page": 234
+        },
+        "sertifikat": {
+          "documents": 20,
+          "ms_slowest": 359,
+          "ms_per_document": 316,
+          "ms_median_per_document": 319,
+          "values": 182,
+          "benar_otomatis": 181,
+          "tertahan": 1,
+          "counts": {
+            "halaman": 20,
+            "halaman_dipindai": 20,
+            "nilai_terisi": 202,
+            "nilai_diterima_otomatis": 201,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "ms_per_page": 316
+        }
+      },
+      "examples": [
+        {
+          "name": "KK 2 anggota",
+          "kind": "kk",
+          "seconds": 0.391,
+          "values": [
+            {
+              "field": "baris 1: nik",
+              "expected": "321101******0010",
+              "got": "321101******0010",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 1: nama_lengkap",
+              "expected": "AHMAD FAUZAN PRATAMA",
+              "got": "AHMAD FAUZAN PRATAMA",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 1: tanggal_lahir",
+              "expected": "1975-02-22",
+              "got": "1975-02-22",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 2: nik",
+              "expected": "321101******0011",
+              "got": "321101******0011",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 2: nama_lengkap",
+              "expected": "AHMAD FAUZI PRATAMA",
+              "got": "AHMAD FAUZI PRATAMA",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 2: tanggal_lahir",
+              "expected": "1977-04-23",
+              "got": "1977-04-23",
+              "outcome": "benar_otomatis"
+            }
+          ]
+        },
+        {
+          "name": "KK 4 anggota",
+          "kind": "kk",
+          "seconds": 0.48,
+          "values": [
+            {
+              "field": "baris 1: nik",
+              "expected": "321101******0030",
+              "got": "321101******0030",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 1: nama_lengkap",
+              "expected": "SITI FATIMAH AZZAHRA PERMATASARI NUGROHO",
+              "got": "SITI FATIMAH AZZAHRA PERMATASARI NUGROHO",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 1: tanggal_lahir",
+              "expected": "1975-08-13",
+              "got": "1975-08-13",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 2: nik",
+              "expected": "321101******0031",
+              "got": "321101******0031",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 2: nama_lengkap",
+              "expected": "MUHAMMAD RIZKY SAPUTRA",
+              "got": "MUHAMMAD RZKY SAPUTRA",
+              "outcome": "salah_lolos"
+            },
+            {
+              "field": "baris 2: tanggal_lahir",
+              "expected": "1977-10-03",
+              "got": "1977-10-03",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 3: nik",
+              "expected": "321101******0032",
+              "got": "321101******0032",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 3: nama_lengkap",
+              "expected": "MUHAMMAD RIZQI SAPUTRA",
+              "got": "MUHAMMAD RIZQI SAPUTRA",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 3: tanggal_lahir",
+              "expected": "2005-11-05",
+              "got": "2005-11-05",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 4: nik",
+              "expected": "321101******0033",
+              "got": "321101******0033",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "baris 4: nama_lengkap",
+              "expected": "NURUL UTAMI",
+              "got": "Nบทบเ ບTAM।",
+              "outcome": "salah_lolos"
+            },
+            {
+              "field": "baris 4: tanggal_lahir",
+              "expected": "2007-03-17",
+              "got": "2007-03-17",
+              "outcome": "benar_otomatis"
+            }
+          ]
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.204,
+          "values": [
+            {
+              "field": "nik",
+              "expected": "320811******7480",
+              "got": "320811******7480",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "nama",
+              "expected": "HARDI WIBOWO",
+              "got": "HARDI WIBOWo",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "tanggal_lahir",
+              "expected": "1968-03-13",
+              "got": "1968-03-13",
+              "outcome": "benar_otomatis"
+            }
+          ]
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.199,
+          "values": [
+            {
+              "field": "nik",
+              "expected": "110513******6794",
+              "got": "11051зе410575794",
+              "outcome": "tertahan"
+            },
+            {
+              "field": "nama",
+              "expected": "LIMAR HARJASA HIDAYAT",
+              "got": "LIMAR HARJASA HIDAYAT",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "tanggal_lahir",
+              "expected": "1967-10-24",
+              "got": "1967-10-24",
+              "outcome": "benar_otomatis"
+            }
+          ]
+        },
+        {
+          "name": "Sertifikat coo_ska-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.323,
+          "values": [
+            {
+              "field": "nomor_sertifikat",
+              "expected": "E-2026/ID/004417",
+              "got": "E-2026/ID/004417",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "tanggal_terbit",
+              "expected": "2026-03-14",
+              "got": "2026-03-14",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "penerbit",
+              "expected": "Kementerian Perdagangan Republik Indonesia",
+              "got": "Kementerian Perdagangan Republik Indonesia",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "eksportir",
+              "expected": "PT Nusantara Kopi Ekspor",
+              "got": "PT Nusantara Kopi Ekspor",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "penerima_barang",
+              "expected": "Hamburg Coffee Trading GmbH",
+              "got": "Hamburg Coffee Trading GmbH",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "negara_asal",
+              "expected": "Indonesia",
+              "got": "Indonesia",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "negara_tujuan",
+              "expected": "Jerman",
+              "got": "Jerman",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "deskripsi_barang",
+              "expected": "Kopi arabika biji hijau 320 karung",
+              "got": "Kopi arabika biji hijau 320 karung",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "kode_hs",
+              "expected": "0901.11.10",
+              "got": "0901.11.10",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "nomor_invoice",
+              "expected": "INV/2026/0388",
+              "got": "INV/2026/0388",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "tipe_sertifikat",
+              "expected": "coo_ska",
+              "got": "coo_ska",
+              "outcome": "benar_otomatis"
+            }
+          ]
+        },
+        {
+          "name": "Sertifikat coa-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.359,
+          "values": [
+            {
+              "field": "nomor_sertifikat",
+              "expected": "LHU/2026/00921",
+              "got": "LหU/2026/0092१",
+              "outcome": "tertahan"
+            },
+            {
+              "field": "tanggal_terbit",
+              "expected": "2026-04-20",
+              "got": "2026-04-20",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "penerbit",
+              "expected": "Laboratorium Uji Mutu Pangan Surabaya",
+              "got": "Laboratorium Uji Mutu Pangan Surabaya",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "produk",
+              "expected": "Fermented cocoa beans",
+              "got": "Fermented cocoa beans",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "nomor_batch",
+              "expected": "KKO-2026-118",
+              "got": "KKO-2026-118",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "pelanggan",
+              "expected": "PT Cakrawala Kakao",
+              "got": "PT Cakrawala Kakao",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "tanggal_sampel",
+              "expected": "2026-04-10",
+              "got": "2026-04-10",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "tanggal_analisis",
+              "expected": "2026-04-12",
+              "got": "2026-04-12",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "kesimpulan",
+              "expected": "Meets the quality requirements",
+              "got": "Meets the quality requirements",
+              "outcome": "benar_otomatis"
+            },
+            {
+              "field": "tipe_sertifikat",
+              "expected": "coa",
+              "got": "coa",
+              "outcome": "benar_otomatis"
+            }
+          ]
+        }
+      ],
+      "per_document": [
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.199,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.108,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat coo_ska-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.323,
+          "outcomes": {
+            "benar_otomatis": 11
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 12,
+            "nilai_diterima_otomatis": 12,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.246,
+          "status": "ready"
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.204,
+          "outcomes": {
+            "benar_otomatis": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 9,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.116,
+          "status": "ready"
+        },
+        {
+          "name": "KK 2 anggota",
+          "kind": "kk",
+          "seconds": 0.391,
+          "outcomes": {
+            "benar_otomatis": 6
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 2,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 2,
+            "nik_format_sah": 2
+          },
+          "page_seconds": 0.281,
+          "status": "ready"
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.242,
+          "outcomes": {
+            "benar_otomatis": 3
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 9,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.175,
+          "status": "ready"
+        },
+        {
+          "name": "Sertifikat coa-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.308,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.208,
+          "status": "ready"
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.27,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.164,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat inspeksi-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.267,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.201,
+          "status": "ready"
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.2,
+          "outcomes": {
+            "salah_lolos": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 9,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.138,
+          "status": "ready"
+        },
+        {
+          "name": "KK 3 anggota",
+          "kind": "kk",
+          "seconds": 0.398,
+          "outcomes": {
+            "benar_otomatis": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 3,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 3,
+            "nik_format_sah": 3
+          },
+          "page_seconds": 0.302,
+          "status": "ready"
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.13,
+          "outcomes": {
+            "tertahan": 2,
+            "benar_dicek": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 9,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.079,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat fitosanitari-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.296,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.228,
+          "status": "ready"
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.195,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.105,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat fumigasi-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.291,
+          "outcomes": {
+            "benar_otomatis": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 10,
+            "nilai_diterima_otomatis": 10,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.209,
+          "status": "ready"
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.217,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.138,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 4 anggota",
+          "kind": "kk",
+          "seconds": 0.48,
+          "outcomes": {
+            "benar_otomatis": 10,
+            "salah_lolos": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 4,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 4,
+            "nik_format_sah": 4
+          },
+          "page_seconds": 0.378,
+          "status": "ready"
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.259,
+          "outcomes": {
+            "salah_lolos": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 9,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.175,
+          "status": "ready"
+        },
+        {
+          "name": "Sertifikat asuransi_kargo-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.333,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.242,
+          "status": "ready"
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.292,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.171,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat nib-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.293,
+          "outcomes": {
+            "benar_otomatis": 7
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 8,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.229,
+          "status": "ready"
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.248,
+          "outcomes": {
+            "salah_lolos": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 9,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.156,
+          "status": "ready"
+        },
+        {
+          "name": "KK 4 anggota",
+          "kind": "kk",
+          "seconds": 0.47,
+          "outcomes": {
+            "benar_otomatis": 11,
+            "salah_lolos": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 4,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 4,
+            "nik_format_sah": 4
+          },
+          "page_seconds": 0.364,
+          "status": "ready"
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.156,
+          "outcomes": {
+            "tertahan": 2,
+            "benar_dicek": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 9,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.09,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat halal-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.276,
+          "outcomes": {
+            "benar_otomatis": 6
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 7,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.218,
+          "status": "ready"
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.2,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.116,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat sni-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.311,
+          "outcomes": {
+            "benar_otomatis": 8
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 9,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.24,
+          "status": "ready"
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.22,
+          "outcomes": {
+            "salah_lolos": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 9,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.135,
+          "status": "ready"
+        },
+        {
+          "name": "KK 5 anggota",
+          "kind": "kk",
+          "seconds": 0.556,
+          "outcomes": {
+            "benar_otomatis": 15
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 5,
+            "nik_format_sah": 5
+          },
+          "page_seconds": 0.438,
+          "status": "ready"
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.26,
+          "outcomes": {
+            "benar_dicek": 1,
+            "tertahan": 1,
+            "benar_otomatis": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.182,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat iso-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.323,
+          "outcomes": {
+            "benar_otomatis": 8
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 9,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.258,
+          "status": "ready"
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.286,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.188,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat svlk-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.31,
+          "outcomes": {
+            "benar_otomatis": 7
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 8,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.245,
+          "status": "ready"
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.265,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.166,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 5 anggota",
+          "kind": "kk",
+          "seconds": 0.534,
+          "outcomes": {
+            "benar_otomatis": 15
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 5,
+            "nik_format_sah": 5
+          },
+          "page_seconds": 0.421,
+          "status": "ready"
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.19,
+          "outcomes": {
+            "tertahan": 2,
+            "benar_dicek": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 9,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.112,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat rspo-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.326,
+          "outcomes": {
+            "benar_otomatis": 7
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 8,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.261,
+          "status": "ready"
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.207,
+          "outcomes": {
+            "benar_dicek": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.14,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat shm_shgb-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.333,
+          "outcomes": {
+            "benar_otomatis": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 10,
+            "nilai_diterima_otomatis": 10,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.264,
+          "status": "ready"
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.223,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.144,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 6 anggota",
+          "kind": "kk",
+          "seconds": 0.634,
+          "outcomes": {
+            "benar_otomatis": 17,
+            "salah_lolos": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 6,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "page_seconds": 0.512,
+          "status": "ready"
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.278,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.183,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat polis_penjaminan-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.352,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.266,
+          "status": "ready"
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.281,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.187,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat coo_ska-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.321,
+          "outcomes": {
+            "benar_otomatis": 11
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 12,
+            "nilai_diterima_otomatis": 12,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.249,
+          "status": "ready"
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.267,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.172,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 6 anggota",
+          "kind": "kk",
+          "seconds": 0.603,
+          "outcomes": {
+            "benar_otomatis": 16,
+            "salah_lolos": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 6,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "page_seconds": 0.486,
+          "status": "ready"
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.203,
+          "outcomes": {
+            "tertahan": 2,
+            "benar_dicek": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 9,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.115,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat coa-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.359,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 10,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.291,
+          "status": "needs_review"
+        },
+        {
+          "name": "KTP foto perspektif",
+          "kind": "ktp",
+          "seconds": 0.199,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.128,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat inspeksi-id-colon",
+          "kind": "sertifikat",
+          "seconds": 0.334,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.256,
+          "status": "ready"
+        },
+        {
+          "name": "KTP miring",
+          "kind": "ktp",
+          "seconds": 0.305,
+          "outcomes": {
+            "benar_dicek": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.232,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 7 anggota",
+          "kind": "kk",
+          "seconds": 0.67,
+          "outcomes": {
+            "benar_otomatis": 20,
+            "salah_lolos": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 7,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 7,
+            "nik_format_sah": 7
+          },
+          "page_seconds": 0.548,
+          "status": "ready"
+        },
+        {
+          "name": "KTP buram",
+          "kind": "ktp",
+          "seconds": 0.3,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.192,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat fitosanitari-id-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.317,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.25,
+          "status": "ready"
+        },
+        {
+          "name": "KTP silau",
+          "kind": "ktp",
+          "seconds": 0.252,
+          "outcomes": {
+            "benar_dicek": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 1
+          },
+          "page_seconds": 0.169,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat fumigasi-en-colon",
+          "kind": "sertifikat",
+          "seconds": 0.297,
+          "outcomes": {
+            "benar_otomatis": 9
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 10,
+            "nilai_diterima_otomatis": 10,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.237,
+          "status": "ready"
+        },
+        {
+          "name": "KTP terpotong",
+          "kind": "ktp",
+          "seconds": 0.289,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_otomatis": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.191,
+          "status": "needs_review"
+        },
+        {
+          "name": "KK 8 anggota",
+          "kind": "kk",
+          "seconds": 0.646,
+          "outcomes": {
+            "benar_otomatis": 23,
+            "salah_lolos": 1
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 8,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 8,
+            "nik_format_sah": 8
+          },
+          "page_seconds": 0.519,
+          "status": "ready"
+        },
+        {
+          "name": "KTP resolusi rendah",
+          "kind": "ktp",
+          "seconds": 0.189,
+          "outcomes": {
+            "tertahan": 1,
+            "benar_dicek": 2
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 8,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 8,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 1,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.106,
+          "status": "needs_review"
+        },
+        {
+          "name": "Sertifikat asuransi_kargo-en-stacked",
+          "kind": "sertifikat",
+          "seconds": 0.342,
+          "outcomes": {
+            "benar_otomatis": 10
+          },
+          "counts": {
+            "halaman": 1,
+            "halaman_dipindai": 1,
+            "nilai_terisi": 11,
+            "nilai_diterima_otomatis": 11,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 0,
+            "baris_kk_perlu_dicek": 0,
+            "nik_ditemukan": 0,
+            "nik_format_sah": 0
+          },
+          "page_seconds": 0.26,
+          "status": "ready"
         }
       ]
     }

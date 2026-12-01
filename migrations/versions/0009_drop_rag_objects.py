@@ -1,8 +1,8 @@
 """Remove what only served question answering: search chunks, answer feedback, evaluation runs, pgvector.
 
 The project is document processing only (docs/architecture-decisions/0001-ruang-lingkup-idp.md).
-Migration 0001 still creates the `vector` extension and `document_chunks` on a fresh database, so a
-database server with pgvector is needed to replay history; this migration then removes both.
+Databases created before this change have the `vector` extension and `document_chunks`; both go here.
+A fresh database never gets the extension, so a plain PostgreSQL 16 server is enough.
 
 Revision ID: 0009_drop_rag_objects
 Revises: 0008_field_regions

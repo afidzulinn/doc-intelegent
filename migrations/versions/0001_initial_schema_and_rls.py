@@ -1,4 +1,4 @@
-"""Initial schema, pgvector extension, non-owner NOBYPASSRLS role, and Row-Level Security policies.
+"""Initial schema, non-owner NOBYPASSRLS role, and Row-Level Security policies.
 
 Revision ID: 0001_initial_schema_and_rls
 Revises: None
@@ -16,8 +16,6 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute("CREATE EXTENSION IF NOT EXISTS vector")
-
     # Non-owner application role without BYPASSRLS
     op.execute(
         """
@@ -195,7 +193,7 @@ def upgrade() -> None:
     )
     op.execute("CREATE INDEX IF NOT EXISTS ix_kk_members_active ON kk_members (tenant_id, is_active, document_id)")
 
-    # Exact vector search baseline (no HNSW index created until measurement justifies it)
+    # Text pieces of the first version of this project; migration 0009 drops this table
     op.execute(
         """
         CREATE TABLE IF NOT EXISTS document_chunks (
@@ -210,7 +208,6 @@ def upgrade() -> None:
             content TEXT NOT NULL,
             bbox_json JSONB,
             content_tsv TSVECTOR,
-            embedding vector(384),
             created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
             UNIQUE (version_id, page_num, chunk_index)
         )

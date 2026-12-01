@@ -5,7 +5,7 @@ export interface UserProfile {
   role: string;
   permissions: string[];
   view_mode: "client" | "evaluator";
-  allowed_pages: Array<"dokumen" | "chat" | "alur" | "evaluasi" | "sizing">;
+  allowed_pages: Array<"dokumen" | "alur">;
 }
 
 export interface DocumentSummary {
@@ -53,17 +53,43 @@ export interface KKMemberItem {
   page_num: number;
 }
 
+export interface DetectedTableItem {
+  table_id: string;
+  page_num: number;
+  n_rows: number;
+  n_cols: number;
+  headers: string[];
+  rows: string[][];
+}
+
+export interface GenericPairItem {
+  label: string;
+  value: string;
+  page_num: number;
+}
+
+export interface DocumentPageItem {
+  page_num: number;
+  extraction_method: string | null;
+  page_doc_type: string | null;
+  status: string;
+  attempts: number;
+  processing_ms: number | null;
+  word_count?: number;
+  text?: string | null;
+  redacted?: boolean;
+}
+
 export interface DocumentDetail extends DocumentSummary {
   active_version_id: string | null;
   error_message: string | null;
-  pages: Array<{
-    page_num: number;
-    extraction_method: string | null;
-    page_doc_type: string | null;
-    status: string;
-    attempts: number;
-    processing_ms: number | null;
-  }>;
+  processing_ms?: number;
+  word_count?: number;
+  ocr_engine?: string;
+  ocr_device?: string;
+  pages: DocumentPageItem[];
+  detected_tables?: DetectedTableItem[];
+  generic_pairs?: GenericPairItem[];
   fields: ExtractedFieldItem[];
   kk_members: KKMemberItem[];
 }

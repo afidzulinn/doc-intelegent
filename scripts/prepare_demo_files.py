@@ -55,7 +55,7 @@ def build(out_dir: Path) -> list[tuple[str, str]]:
         "Rapat dihadiri enam orang dan dipimpin oleh Ibu Larasati.",
         "Pengiriman kontainer ke Rotterdam berangkat 14 Maret 2027 dengan kapal MV Nusantara Jaya.",
         "Biaya angkut disepakati USD 2.350 per kontainer dan dibayar 30 hari setelah kapal tiba.",
-    ]), "Dokumen bebas yang tidak cocok dengan jenis mana pun. Tetap bisa ditanya, akses rahasia.")
+    ]), "Dokumen bebas yang tidak cocok dengan jenis mana pun. Teksnya tetap dibaca dan disimpan sebagai dokumen umum, akses rahasia.")
     # Two policies of the same kind carrying a line no schema knows. Point at it once on the first
     # file ("Tandai di gambar"), then upload the second: the value is read from the taught place.
     for name, port in (("08-polis-pelabuhan-a.pdf", "Tanjung Priok"), ("09-polis-pelabuhan-b.pdf", "Belawan")):

@@ -56,8 +56,7 @@ def appendix_glossary() -> str:
         ("Diterima otomatis", "Nilai yang dianggap cukup yakin sehingga tidak dikirim ke review."),
         ("Salah yang lolos", "Nilai keliru yang diterima otomatis. Ini yang paling perlu ditekan."),
         ("Kunci jawaban", "Nilai yang benar, dipakai untuk menghitung ketepatan."),
-        ("Token", "Potongan kata. Satu kata biasanya satu sampai tiga token."),
-        ("VRAM", "Memori kartu grafis. Model bahasa harus muat di sini."),
+        ("VRAM", "Memori kartu grafis. Model pembaca yang berjalan di kartu grafis harus muat di sini."),
         ("19 dari 20", "Cara menyatakan waktu tunggu yang hampir selalu dipenuhi; satu dari dua puluh permintaan boleh lebih lambat. Istilah teknisnya p95."),
         ("Tingkat akses", "Umum, rahasia, atau data pribadi. Menentukan akun mana yang boleh melihat dokumen."),
     ]
@@ -86,8 +85,7 @@ python -m scripts.prepare_messy_package         membuat paket uji 2
 python -m scripts.evaluate_messy_package        menilai paket uji 2
 python -m scripts.evaluate_certificate_schemas  sertifikat 14 jenis
 python -m scripts.evaluate_real_scans           pindaian nyata
-python -m scripts.benchmark scale --counts 10,25,50 --scan-ratio 0.25
-python -m scripts.benchmark gpu                 dua model bahasa
+python -m scripts.benchmark_reading             baca per n dokumen
 python -m pytest                                uji otomatis
 python -m scripts.generate_exim_report          membuat laporan ini
 \\end{verbatim}

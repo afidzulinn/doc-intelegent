@@ -13,6 +13,9 @@ from sqlalchemy import text
 
 from app import api_reference
 from app.config import settings
+from app.document_reading import load_pages_reading_content
+from app.ocr import loaded_ocr_device
+from app.ocr_engines import active_engine
 from app.routes.auth import CurrentPrincipal, require_perm
 from app.routes.dependencies import Database, FileStore, Ingest
 from app.security import ValidationError, mask_nik, mask_sensitive_field
@@ -172,6 +175,7 @@ def list_documents(principal: CurrentPrincipal, db_mgr: Database) -> dict[str, A
 @router.get("/{document_id}", **api_reference.DETAIL_DOCUMENT)
 def get_document_detail(
     db_mgr: Database,
+    file_store: FileStore,
     document_id: str,
     principal: CurrentPrincipal,
 ) -> dict[str, Any]:
@@ -217,7 +221,7 @@ def get_document_detail(
         pages = s.execute(
             text(
                 """
-                SELECT page_num, extraction_method, page_doc_type, status, attempts, processing_ms
+                SELECT page_num, extraction_method, page_doc_type, status, attempts, processing_ms, encrypted_ocr_key
                 FROM document_pages
                 WHERE version_id = COALESCE(:vid, (SELECT id FROM document_versions WHERE document_id = :did ORDER BY version_num DESC LIMIT 1))
                 ORDER BY page_num ASC
@@ -236,6 +240,16 @@ def get_document_detail(
     page_count = max(len(pages), 1)
     ocr_pages_count = sum(1 for p in pages if p.extraction_method == "paddleocr_ppocrv5")
     processed_pages_count = sum(1 for p in pages if p.status in ("completed", "done"))
+    total_processing_ms = round(sum(float(p.processing_ms or 0.0) for p in pages), 2)
+    is_pii_doc = doc.sensitivity == "sensitive_pii" or doc.doc_type in {"ktp", "kk"}
+    allow_raw_text = (not is_pii_doc) or principal.allow_unmasked_nik
+
+    enriched_pages, detected_tables, generic_pairs, total_words = load_pages_reading_content(
+        pages, file_store, allow_raw_text=allow_raw_text
+    )
+    field_engine = next((f.ocr_engine for f in fields if f.ocr_engine), None)
+    engine_label = field_engine or (active_engine().key if ocr_pages_count > 0 else "pdf_text_layer")
+    device_label = (loaded_ocr_device() or settings.ocr_device) if ocr_pages_count > 0 else "digital"
 
     return {
         "document_id": doc.id,
@@ -250,19 +264,15 @@ def get_document_detail(
         "page_count": page_count,
         "ocr_pages_count": ocr_pages_count,
         "processed_pages_count": processed_pages_count,
+        "processing_ms": total_processing_ms,
+        "word_count": total_words,
+        "ocr_engine": engine_label,
+        "ocr_device": device_label,
         "current_stage": _describe_stage(doc.status, processed_pages_count, page_count, doc.error_message),
         "error_message": doc.error_message,
-        "pages": [
-            {
-                "page_num": p.page_num,
-                "extraction_method": p.extraction_method,
-                "page_doc_type": p.page_doc_type,
-                "status": p.status,
-                "attempts": p.attempts,
-                "processing_ms": p.processing_ms,
-            }
-            for p in pages
-        ],
+        "pages": enriched_pages,
+        "detected_tables": detected_tables,
+        "generic_pairs": generic_pairs,
         "fields": [
             {
                 "id": f.id,

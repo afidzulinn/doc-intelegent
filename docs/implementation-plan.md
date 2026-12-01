@@ -16,14 +16,16 @@ Acuan: prompt induk IDP dan [analisis kesenjangan](architecture-gap-analysis.md)
 - [x] Halaman yang kehabisan memori kartu grafis dibaca ulang di CPU, tidak gagal - 27 Nov 2026
 - [x] `AGENTS.md`, `CLAUDE.md`, README, arsitektur, keamanan, panduan Swagger, DESIGN diperbarui - 27 Nov 2026
 - [x] Tes: 132 tes, 131 lulus. Satu gagal karena folder `swagger_portal` terhapus dari luar sesi ini (aset halaman Swagger); belum dipulihkan menunggu konfirmasi - 27 Nov 2026
-- [ ] Sisa dokumen yang masih menyebut tanya jawab: `hasil-pengukuran.md` (bagian lama), `panduan-demo-eximbank.md`, `audit-arsitektur-dan-peta-jalan-produksi.md`, `desain-skala-dinamis-dan-pii.md`, dua skrip diagram, laporan LaTeX
+- [x] Sisa tanya jawab dibersihkan: setelan model penjawab, pencarian, dan Langfuse di `app/config.py` dan `.env.example`; tes chat lama; log latih E5 (`checkpoints/`); hasil ukur RAG; dokumen dan diagram arsitektur chat; bagian chat di `hasil-pengukuran.md`, panduan demo, dan laporan LaTeX; basis data baru tidak lagi butuh pgvector (`0001` tidak membuat ekstensi `vector`, Docker memakai `postgres:16`) - 1 Des 2026
 - [ ] Hapus berkas model yang tidak dipakai lagi dari disk (`models/multilingual-e5-small`, `models/llm/*.gguf`) setelah dikonfirmasi pemilik
 
 ## Fase 2: Irisan vertikal ujung ke ujung
 
-- [ ] Representasi kanonik `canon-1` (Pydantic) dan penyimpanannya per versi dokumen
+- [x] Representasi kanonik `canon-1` (Pydantic) dan builder (`app/canonical/`) - 1 Des 2026
+- [ ] Penyimpanan representasi kanonik `canon-1` per versi dokumen di PostgreSQL
 - [ ] Ekstraksi generik untuk dokumen tak dikenal: pasangan label-nilai, identitas (NIK, NPWP, nomor), tanggal, jumlah uang (Decimal), dengan bukti
-- [ ] Tabel dari pindaian: deteksi struktur baris/kolom dari kotak OCR; tabel `extracted_tables`
+- [x] Tabel dari pindaian: deteksi struktur baris/kolom kombinatorial dari kotak OCR (`app/canonical/tables.py`) - 1 Des 2026
+- [ ] Tabel database `extracted_tables` dan penulisan otomatis saat ingest
 - [ ] Ekspor JSON, CSV, XLSX per dokumen dan per kumpulan (`POST /documents/{id}/export`, unduh dari web)
 - [ ] `GET /documents/{id}/extraction`, `/classification`, `/validation`, `/pages`
 
@@ -31,17 +33,19 @@ Acuan: prompt induk IDP dan [analisis kesenjangan](architecture-gap-analysis.md)
 
 - [x] PP-OCRv5 dan PP-OCRv6 small/medium, ONNX Runtime CPU - 26 Nov 2026
 - [x] OCR di GPU lewat ONNX Runtime CUDA (`OCR_DEVICE=gpu`) - 27 Nov 2026
-- [ ] Adaptor PaddleOCR-VL (1.5, lalu 1.6) lewat `llama-server`, termasuk mode `Table Recognition:`
+- [x] Adaptor pembanding `OCRia-nano-1` (LlamaIndex 8,1M param, ONNX Runtime native di `app/ocria_nano.py`) + benchmark 60 dokumen dan `raw_data_sample_1` - 1 Des 2026
+- [x] Adaptor PaddleOCR-VL (1.5 dan 1.6 GGUF) lewat `llama-server` di `app/vlm_adapter.py`, termasuk mode `OCR:`, `Table Recognition:` (parser OTSL/HTML/Markdown ke `canon-1`), dan deteksi pengulangan - 1 Des 2026
 - [ ] Adaptor Docling untuk PDF digital dan Office
-- [ ] Registri model di kode dengan checksum berkas, lisensi, perangkat, presisi: [model-registry.md](model-registry.md)
+- [x] Registri model di kode (`app/model_registry.py`) dengan checksum SHA-256, lisensi, perangkat, presisi: [model-registry.md](model-registry.md) - 1 Des 2026
 
 ## Fase 4: Pra-proses adaptif dan rute halaman
 
-- [ ] Metrik kualitas per halaman disimpan (`page_quality_metrics`)
-- [ ] Pra-proses hanya bila metrik memintanya; transformasi dan matriks koordinat disimpan
+- [x] Metrik kualitas per halaman (`app/page_quality.py`, tercatat pada `PageInspectionResult`) - 1 Des 2026
+- [ ] Penyimpanan persisten `page_quality_metrics` ke PostgreSQL
+- [x] Pra-proses adaptif hanya bila metrik memintanya; validasi homografi well-posed, deskew Huber IRLS, dan matriks koordinat 3x3 disimpan di `PreprocessResult` - 1 Des 2026
 - [ ] PP-LCNet doc_ori untuk halaman terbalik 180 derajat; UVDoc hanya untuk halaman melengkung
 - [ ] Mesin rute per halaman dengan alasan tercatat dan batas percobaan ulang
-- [ ] Profil perangkat keras dari deteksi
+- [x] Profil perangkat keras dari deteksi (`app.model_registry.detect_hardware_profile`) - 1 Des 2026
 
 ## Fase 5: Klasifikasi, pemisahan, dokumen tak dikenal
 

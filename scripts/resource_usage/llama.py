@@ -28,8 +28,8 @@ class RunningModel:
     gpu_baseline_mb: float | None
     vram_mb_after_load: float | None
 
-    def chat(self, content: Any, *, system: str | None = None, max_tokens: int = 256, extra: dict[str, Any] | None = None) -> dict[str, Any]:
-        """One non-streamed completion. Returns llama.cpp's own timings plus the reply text."""
+    def read(self, content: Any, *, system: str | None = None, max_tokens: int = 256, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Send one page image and instruction to the vision reader (one non-streamed request). Returns llama.cpp's own timings plus the reply text."""
         messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": content}]
         body = {"messages": messages, "temperature": 0, "max_tokens": max_tokens, **(extra or {})}
         request = urllib.request.Request(f"{self.url}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})

@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { DragEvent, FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DocumentDetail,
   DocumentSummary,
@@ -16,6 +16,14 @@ import {
 import { EvidenceModal, EvidenceTarget } from "../components/EvidenceModal";
 import { FieldsTable } from "../components/FieldsTable";
 import { LessonsPanel } from "../components/LessonsPanel";
+import {
+  DetectedTablesSection,
+  ExtractedTextViewer,
+  GenericPairsSection,
+  SpeedSummaryBar,
+  StructuredJsonPanel,
+  formatDurationParts,
+} from "../components/ReadingResultPanels";
 import { TeachRegionModal, TeachTarget } from "../components/TeachRegionModal";
 import { statusBadgeClass, statusLabel } from "../labels";
 import { QualityPanel } from "../components/QualityPanel";
@@ -58,14 +66,17 @@ export function DocumentsPage({ token, user }: Props) {
 
   const [statusFilter, setStatusFilter] = useState<"all" | "review" | "ready">("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [resultTab, setResultTab] = useState<"extracted" | "text" | "json">("extracted");
   const [showQuality, setShowQuality] = useState(false);
   const [showVersionForm, setShowVersionForm] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
 
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [markAsDemo, setMarkAsDemo] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadItemProgress[]>([]);
   const [autoPollEnabled, setAutoPollEnabled] = useState(true);
+  const [liveElapsedMs, setLiveElapsedMs] = useState<number | null>(null);
+  const processingStartRef = useRef<number | null>(null);
 
   const [versionFile, setVersionFile] = useState<File | null>(null);
   const [versionBusy, setVersionBusy] = useState(false);
@@ -153,6 +164,24 @@ export function DocumentsPage({ token, user }: Props) {
   }, [selectedDocId, loadDetail]);
 
   const hasActiveJobs = documents.some((d) => d.status === "queued" || d.status === "processing");
+  const selectedIsBusy = detail?.status === "queued" || detail?.status === "processing";
+
+  useEffect(() => {
+    if (!selectedIsBusy) {
+      processingStartRef.current = null;
+      setLiveElapsedMs(null);
+      return;
+    }
+    if (processingStartRef.current === null) {
+      processingStartRef.current = performance.now();
+    }
+    const tick = window.setInterval(() => {
+      if (processingStartRef.current !== null) {
+        setLiveElapsedMs(Math.round(performance.now() - processingStartRef.current));
+      }
+    }, 100);
+    return () => window.clearInterval(tick);
+  }, [selectedIsBusy, selectedDocId]);
 
   useEffect(() => {
     if (!hasActiveJobs || !autoPollEnabled) return;
@@ -161,7 +190,7 @@ export function DocumentsPage({ token, user }: Props) {
       if (selectedDocId) {
         void loadDetail(selectedDocId, true);
       }
-    }, 2500);
+    }, 600);
     return () => window.clearInterval(timer);
   }, [hasActiveJobs, autoPollEnabled, selectedDocId, loadList, loadDetail]);
 
@@ -180,13 +209,22 @@ export function DocumentsPage({ token, user }: Props) {
     [documents]
   );
 
-  async function handleBatchUpload(e: FormEvent) {
-    e.preventDefault();
-    if (selectedFiles.length === 0) return;
+  const avgProcessingMs = useMemo(() => {
+    const timed = documents.filter((d) => typeof d.processing_ms === "number" && d.processing_ms > 0);
+    if (timed.length === 0) return null;
+    const sum = timed.reduce((acc, d) => acc + (d.processing_ms ?? 0), 0);
+    return sum / timed.length;
+  }, [documents]);
+
+  async function processUploadedFiles(files: File[]) {
+    if (files.length === 0 || uploading) return;
 
     setUploading(true);
+    setResultTab("extracted");
+    processingStartRef.current = performance.now();
+    setLiveElapsedMs(0);
     setUploadProgress(
-      selectedFiles.map((f) => ({
+      files.map((f) => ({
         name: f.name,
         sizeKb: Math.max(1, Math.round(f.size / 1024)),
         state: "waiting",
@@ -195,10 +233,10 @@ export function DocumentsPage({ token, user }: Props) {
     );
 
     let lastCreatedId: string | null = null;
-    for (let i = 0; i < selectedFiles.length; i += 1) {
-      const file = selectedFiles[i];
+    for (let i = 0; i < files.length; i += 1) {
+      const file = files[i];
       setUploadProgress((prev) =>
-        prev.map((item, idx) => (idx === i ? { ...item, state: "uploading", detail: "Mengunggah..." } : item))
+        prev.map((item, idx) => (idx === i ? { ...item, state: "uploading", detail: "Mengunggah & memproses..." } : item))
       );
       try {
         const res = await uploadDocumentFile(token, file, markAsDemo);
@@ -223,12 +261,22 @@ export function DocumentsPage({ token, user }: Props) {
     }
 
     setUploading(false);
-    setSelectedFiles([]);
     const fileInput = document.getElementById("batch-upload-files") as HTMLInputElement | null;
     if (fileInput) fileInput.value = "";
     await loadList(false);
     if (lastCreatedId) {
       setSelectedDocId(lastCreatedId);
+      void loadDetail(lastCreatedId, false);
+    }
+  }
+
+  function handleDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setDragActive(false);
+    if (!canUpload) return;
+    const dropped = Array.from(e.dataTransfer.files || []);
+    if (dropped.length > 0) {
+      void processUploadedFiles(dropped);
     }
   }
 
@@ -281,16 +329,20 @@ export function DocumentsPage({ token, user }: Props) {
   const fieldsNeedingReview: ExtractedFieldItem[] = (detail?.fields || []).filter((f) => f.status === "perlu_verifikasi");
   const kkNeedingReview: KKMemberItem[] = (detail?.kk_members || []).filter((m) => m.status === "perlu_verifikasi" || !m.row_valid);
   const activeSchemaVersion = detail?.fields.find((f) => f.schema_version)?.schema_version ?? null;
+  const avgSpeed = formatDurationParts(avgProcessingMs);
+  const readyDocsCount = documents.filter((d) => d.status === "ready").length;
 
   return (
     <div>
-      {/* Compact Workbench Action Bar */}
+      {/* Compact Dashboard Header */}
       <div className="workbench-bar">
         <div className="workbench-heading-group">
-          <h1 className="page-title">Dokumen</h1>
+          <h1 className="page-title">Dashboard Ekstraksi Dokumen</h1>
           <span className="workbench-count mono-num">
             {documents.length} berkas
+            {readyDocsCount > 0 ? ` · ${readyDocsCount} siap` : ""}
             {reviewDocsCount > 0 ? ` · ${reviewDocsCount} perlu dicek` : ""}
+            {avgProcessingMs !== null ? ` · rata-rata ${avgSpeed.seconds} (${avgSpeed.msText})` : ""}
           </span>
         </div>
 
@@ -328,111 +380,65 @@ export function DocumentsPage({ token, user }: Props) {
                 accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,application/pdf,image/png,image/jpeg"
                 className="visually-hidden-input"
                 onChange={(e) => {
-                  setUploadProgress([]);
-                  setSelectedFiles(Array.from(e.target.files || []));
+                  const picked = Array.from(e.target.files || []);
+                  if (picked.length > 0) {
+                    void processUploadedFiles(picked);
+                  }
                 }}
               />
               <label htmlFor="batch-upload-files" className="btn btn-primary file-trigger-label">
-                + Unggah Berkas
+                {uploading ? "Memproses..." : "+ Unggah Dokumen"}
               </label>
             </>
           )}
         </div>
       </div>
 
-      {/* Upload Staging Tray (Only visible when files are picked or recently uploaded) */}
-      {canUpload && (selectedFiles.length > 0 || uploadProgress.length > 0) && (
-        <section className="upload-tray" aria-label="Antrean unggah berkas">
-          {selectedFiles.length > 0 && (
-            <form
-              onSubmit={(e) => void handleBatchUpload(e)}
-              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}
-            >
-              <div style={{ fontSize: "0.86rem" }}>
-                <strong>{selectedFiles.length} berkas dipilih:</strong>{" "}
-                <span style={{ color: "var(--text-secondary)" }}>
-                  {selectedFiles.map((f) => f.name).join(", ")}
-                </span>
-              </div>
-
-              <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-                <label
-                  htmlFor="mark-demo-checkbox"
-                  style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "0.82rem", fontWeight: 600 }}
-                >
-                  <input
-                    id="mark-demo-checkbox"
-                    type="checkbox"
-                    checked={markAsDemo}
-                    onChange={(e) => setMarkAsDemo(e.target.checked)}
-                    style={{ width: "16px", height: "16px" }}
-                  />
-                  Tandai DATA DEMO
-                </label>
-
-                <button type="submit" className="btn btn-primary btn-sm" disabled={uploading}>
-                  {uploading ? "Mengunggah..." : "Mulai Unggah"}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  disabled={uploading}
-                  onClick={() => {
-                    setSelectedFiles([]);
-                    const fileInput = document.getElementById("batch-upload-files") as HTMLInputElement | null;
-                    if (fileInput) fileInput.value = "";
-                  }}
-                >
-                  Batal
-                </button>
-              </div>
-            </form>
-          )}
-
-          {uploadProgress.length > 0 && (
-            <div className="table-scroll" aria-live="polite">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Berkas</th>
-                    <th className="num-right">Ukuran</th>
-                    <th>Status</th>
-                    <th>Keterangan</th>
-                    <th />
+      {/* Recent Upload Progress Tray */}
+      {canUpload && uploadProgress.length > 0 && (
+        <section className="upload-tray" aria-label="Status unggah berkas">
+          <div className="table-scroll" aria-live="polite">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Berkas</th>
+                  <th className="num-right">Ukuran</th>
+                  <th>Status</th>
+                  <th>Keterangan</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {uploadProgress.map((item, idx) => (
+                  <tr key={`${item.name}-${idx}`}>
+                    <td>{item.name}</td>
+                    <td className="num-right">{item.sizeKb} KB</td>
+                    <td>
+                      <span
+                        className={
+                          item.state === "queued"
+                            ? "badge badge-ready"
+                            : item.state === "error"
+                              ? "badge badge-danger"
+                              : "badge badge-review"
+                        }
+                      >
+                        {item.state === "queued" ? "Terkirim" : item.state === "error" ? "Gagal" : "Mengunggah"}
+                      </span>
+                    </td>
+                    <td>{item.detail}</td>
+                    <td className="num-right">
+                      {idx === 0 && !uploading && (
+                        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setUploadProgress([])}>
+                          Tutup
+                        </button>
+                      )}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {uploadProgress.map((item, idx) => (
-                    <tr key={`${item.name}-${idx}`}>
-                      <td>{item.name}</td>
-                      <td className="num-right">{item.sizeKb} KB</td>
-                      <td>
-                        <span
-                          className={
-                            item.state === "queued"
-                              ? "badge badge-ready"
-                              : item.state === "error"
-                                ? "badge badge-danger"
-                                : "badge badge-review"
-                          }
-                        >
-                          {item.state === "queued" ? "Terkirim" : item.state === "error" ? "Gagal" : "Mengunggah"}
-                        </span>
-                      </td>
-                      <td>{item.detail}</td>
-                      <td className="num-right">
-                        {idx === 0 && !uploading && (
-                          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setUploadProgress([])}>
-                            Tutup
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
 
@@ -446,10 +452,40 @@ export function DocumentsPage({ token, user }: Props) {
 
       <LessonsPanel token={token} canForget={canReview} refreshKey={lessonsVersion + reviewCount} certificateTypes={fieldLabels?.certificateTypes ?? {}} />
 
-      {/* Two-Pane Master-Detail Workbench */}
+      {/* Two-Pane Split Dashboard: Upload & File List (Left) | Live Extracted Output & Speed (Right) */}
       <div className="split-documents">
-        {/* Left Rail: Clean Document Ledger */}
-        <section className="panel-flush" aria-label="Daftar berkas">
+        {/* Left Rail: Instant Dropzone + Document Ledger */}
+        <section className="panel-flush" aria-label="Unggah dan daftar berkas">
+          {canUpload && (
+            <div
+              className={dragActive ? "upload-dropzone upload-dropzone-active" : "upload-dropzone"}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragActive(true);
+              }}
+              onDragLeave={() => setDragActive(false)}
+              onDrop={handleDrop}
+            >
+              <div className="upload-dropzone-copy">
+                <strong>Unggah dokumen untuk langsung dibaca</strong>
+                <span>KTP, KK, sertifikat, faktur, surat, atau berkas bebas (PDF, PNG, JPG, DOCX, XLSX).</span>
+              </div>
+              <div className="upload-dropzone-actions">
+                <label htmlFor="batch-upload-files" className="btn btn-primary btn-sm file-trigger-label">
+                  {uploading ? "Mengunggah..." : "Pilih Berkas"}
+                </label>
+                <label htmlFor="mark-demo-checkbox" className="upload-demo-check">
+                  <input
+                    id="mark-demo-checkbox"
+                    type="checkbox"
+                    checked={markAsDemo}
+                    onChange={(e) => setMarkAsDemo(e.target.checked)}
+                  />
+                  Tandai data demo
+                </label>
+              </div>
+            </div>
+          )}
           <div className="doc-list-toolbar">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
               <div className="segmented-group" role="group" aria-label="Filter status dokumen">
@@ -539,10 +575,12 @@ export function DocumentsPage({ token, user }: Props) {
                       <span>{DOC_TYPE_HUMAN[doc.doc_type] ?? doc.doc_type}</span>
                       <span>·</span>
                       <span className="mono-num">{doc.page_count} hal</span>
-                      {doc.ocr_pages_count > 0 && (
+                      {typeof doc.processing_ms === "number" && doc.processing_ms > 0 && (
                         <>
                           <span>·</span>
-                          <span>dari gambar</span>
+                          <span className="mono-num doc-row-speed">
+                            {formatDurationParts(doc.processing_ms).short} ({Math.round(doc.processing_ms)} ms)
+                          </span>
                         </>
                       )}
                       {doc.is_demo_data && <span className="badge badge-demo">DEMO</span>}
@@ -614,6 +652,9 @@ export function DocumentsPage({ token, user }: Props) {
                   </div>
                 </div>
 
+                {/* Speed & OCR Engine Banner */}
+                <SpeedSummaryBar detail={detail} liveElapsedMs={liveElapsedMs} />
+
                 {/* Clean 4-item Metadata Strip */}
                 <div className="meta-strip">
                   <div className="meta-item">
@@ -635,6 +676,40 @@ export function DocumentsPage({ token, user }: Props) {
                     <span className="meta-label">Status</span>
                     <span className="meta-value">{detail.current_stage}</span>
                   </div>
+                </div>
+
+                {/* Result View Switcher */}
+                <div className="segmented-group" role="tablist" aria-label="Tampilan hasil baca">
+                  <button
+                    type="button"
+                    role="tab"
+                    className="segmented-btn"
+                    aria-selected={resultTab === "extracted"}
+                    aria-pressed={resultTab === "extracted"}
+                    onClick={() => setResultTab("extracted")}
+                  >
+                    Hasil Ekstraksi
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    className="segmented-btn"
+                    aria-selected={resultTab === "text"}
+                    aria-pressed={resultTab === "text"}
+                    onClick={() => setResultTab("text")}
+                  >
+                    Teks Hasil Baca ({detail.pages.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    className="segmented-btn"
+                    aria-selected={resultTab === "json"}
+                    aria-pressed={resultTab === "json"}
+                    onClick={() => setResultTab("json")}
+                  >
+                    JSON & Teknis
+                  </button>
                 </div>
 
                 {detail.error_message && (
@@ -749,78 +824,174 @@ export function DocumentsPage({ token, user }: Props) {
                 </form>
               )}
 
-              {/* Structured Fields Table */}
-              <div>
-                <div className="section-header-inline">
-                  <h3 className="panel-title" style={{ margin: 0 }}>
-                    Nilai yang terbaca ({detail.fields.length})
-                  </h3>
-                  {activeSchemaVersion && <span className="section-caption mono-num">Skema {activeSchemaVersion}</span>}
-                  {canReview && (
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      onClick={() => setTeachTarget({ documentId: detail.document_id, filename: detail.filename, pageCount: detail.page_count, pageNum: 1 })}
-                    >
-                      Tambah data dari gambar
-                    </button>
+              {resultTab === "extracted" && (
+                <>
+                  {/* Structured Fields Table */}
+                  {(detail.fields.length > 0 || (detail.kk_members.length === 0 && (detail.generic_pairs?.length ?? 0) === 0)) && (
+                    <div>
+                      <div className="section-header-inline">
+                        <h3 className="panel-title" style={{ margin: 0 }}>
+                          Nilai terstruktur ({detail.fields.length})
+                        </h3>
+                        {activeSchemaVersion && <span className="section-caption mono-num">Skema {activeSchemaVersion}</span>}
+                        {canReview && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => setTeachTarget({ documentId: detail.document_id, filename: detail.filename, pageCount: detail.page_count, pageNum: 1 })}
+                          >
+                            Tambah data dari gambar
+                          </button>
+                        )}
+                      </div>
+
+                      <FieldsTable
+                        fields={detail.fields}
+                        labels={fieldLabels}
+                        canReview={canReview}
+                        onEvidence={(f) =>
+                          setEvidenceTarget({ documentId: detail.document_id, filename: detail.filename, pageNum: f.page_num, evidenceId: f.id, version: detail.version })
+                        }
+                        onEdit={(f, label) => setEditingTarget({ targetType: "field", targetId: f.id, label, value: f.field_value || "" })}
+                        onTeach={(f, label) =>
+                          setTeachTarget({
+                            documentId: detail.document_id,
+                            filename: detail.filename,
+                            pageCount: detail.page_count,
+                            pageNum: f.page_num,
+                            field: { id: f.id, name: f.field_name, label },
+                          })
+                        }
+                      />
+                    </div>
                   )}
-                </div>
 
-                <FieldsTable
-                  fields={detail.fields}
-                  labels={fieldLabels}
-                  canReview={canReview}
-                  onEvidence={(f) =>
-                    setEvidenceTarget({ documentId: detail.document_id, filename: detail.filename, pageNum: f.page_num, evidenceId: f.id, version: detail.version })
-                  }
-                  onEdit={(f, label) => setEditingTarget({ targetType: "field", targetId: f.id, label, value: f.field_value || "" })}
-                  onTeach={(f, label) =>
-                    setTeachTarget({
-                      documentId: detail.document_id,
-                      filename: detail.filename,
-                      pageCount: detail.page_count,
-                      pageNum: f.page_num,
-                      field: { id: f.id, name: f.field_name, label },
-                    })
-                  }
-                />
-              </div>
+                  {/* KK Members Table */}
+                  {detail.kk_members.length > 0 && (
+                    <div>
+                      <div className="section-header-inline">
+                        <h3 className="panel-title" style={{ margin: 0 }}>
+                          Anggota Kartu Keluarga ({detail.kk_members.length} baris)
+                        </h3>
+                      </div>
+                      <div className="table-scroll">
+                        <table className="data-table">
+                          <thead>
+                            <tr>
+                              <th>#</th>
+                              <th>Nama Lengkap</th>
+                              <th>NIK</th>
+                              <th>Kelahiran</th>
+                              <th>Status</th>
+                              <th className="num-right">Aksi</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {detail.kk_members.map((m) => (
+                              <tr key={m.id}>
+                                <td className="mono-num">{m.row_index}</td>
+                                <td style={{ fontWeight: 600 }}>{m.nama_lengkap || "-"}</td>
+                                <td className="mono-num">{m.nik || "-"}</td>
+                                <td>
+                                  {m.tempat_lahir || "-"}, {m.tanggal_lahir || "-"}
+                                </td>
+                                <td>
+                                  <span className={statusBadgeClass(m.status)}>{statusLabel(m.status)}</span>
+                                </td>
+                                <td className="num-right">
+                                  <div className="table-actions" style={{ justifyContent: "flex-end" }}>
+                                    <button
+                                      type="button"
+                                      className="btn btn-sm"
+                                      onClick={() =>
+                                        setEvidenceTarget({
+                                          documentId: detail.document_id,
+                                          filename: detail.filename,
+                                          pageNum: m.page_num,
+                                          evidenceId: m.id,
+                                          version: detail.version,
+                                        })
+                                      }
+                                    >
+                                      Bukti
+                                    </button>
+                                    {canReview && (
+                                      <button
+                                        type="button"
+                                        className="btn btn-sm"
+                                        onClick={() =>
+                                          setEditingTarget({
+                                            targetType: "kk_member",
+                                            targetId: m.id,
+                                            label: `Baris KK #${m.row_index}`,
+                                            value: m.nik || "",
+                                          })
+                                        }
+                                      >
+                                        Koreksi NIK
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
 
-              {/* KK Members Table */}
-              {detail.kk_members.length > 0 && (
-                <div>
-                  <div className="section-header-inline">
-                    <h3 className="panel-title" style={{ margin: 0 }}>
-                      Anggota Kartu Keluarga ({detail.kk_members.length} baris)
-                    </h3>
-                  </div>
-                  <div className="table-scroll">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>#</th>
-                          <th>Nama Lengkap</th>
-                          <th>NIK</th>
-                          <th>Kelahiran</th>
-                          <th>Status</th>
-                          <th className="num-right">Aksi</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {detail.kk_members.map((m) => (
-                          <tr key={m.id}>
-                            <td className="mono-num">{m.row_index}</td>
-                            <td style={{ fontWeight: 600 }}>{m.nama_lengkap || "-"}</td>
-                            <td className="mono-num">{m.nik || "-"}</td>
-                            <td>
-                              {m.tempat_lahir || "-"}, {m.tanggal_lahir || "-"}
-                            </td>
-                            <td>
-                              <span className={statusBadgeClass(m.status)}>{statusLabel(m.status)}</span>
-                            </td>
-                            <td className="num-right">
-                              <div className="table-actions" style={{ justifyContent: "flex-end" }}>
+                  {/* Auto-detected generic key-value pairs for unstructured documents */}
+                  {detail.fields.length === 0 && (detail.generic_pairs?.length ?? 0) > 0 && (
+                    <GenericPairsSection pairs={detail.generic_pairs ?? []} />
+                  )}
+
+                  {/* Auto-detected tables from OCR word layout */}
+                  {(detail.detected_tables?.length ?? 0) > 0 && (
+                    <DetectedTablesSection tables={detail.detected_tables ?? []} />
+                  )}
+
+                  {/* For general/unstructured documents, show read text directly in the main view */}
+                  {detail.fields.length === 0 && detail.kk_members.length === 0 && (
+                    <ExtractedTextViewer pages={detail.pages} compact />
+                  )}
+                </>
+              )}
+
+              {resultTab === "text" && <ExtractedTextViewer pages={detail.pages} />}
+
+              {resultTab === "json" && (
+                <>
+                  <StructuredJsonPanel detail={detail} />
+
+                  {detail.pages.length > 0 && (
+                    <div className="table-scroll">
+                      <table className="data-table">
+                        <thead>
+                          <tr>
+                            <th>Hal.</th>
+                            <th>Metode Baca</th>
+                            <th>Segmen Halaman</th>
+                            <th>Status</th>
+                            <th className="num-right">Kata</th>
+                            <th className="num-right">Durasi</th>
+                            <th className="num-right">Pratinjau</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {detail.pages.map((p) => (
+                            <tr key={p.page_num}>
+                              <td className="mono-num">{p.page_num}</td>
+                              <td className="mono-num">{p.extraction_method || "menunggu"}</td>
+                              <td>{DOC_TYPE_HUMAN[p.page_doc_type ?? ""] ?? p.page_doc_type ?? "-"}</td>
+                              <td>{statusLabel(p.status)}</td>
+                              <td className="num-right mono-num">{p.word_count ?? "-"}</td>
+                              <td className="num-right mono-num">
+                                {p.processing_ms !== null
+                                  ? `${formatDurationParts(p.processing_ms).seconds} (${Math.round(p.processing_ms)} ms)`
+                                  : "-"}
+                              </td>
+                              <td className="num-right">
                                 <button
                                   type="button"
                                   className="btn btn-sm"
@@ -828,86 +999,21 @@ export function DocumentsPage({ token, user }: Props) {
                                     setEvidenceTarget({
                                       documentId: detail.document_id,
                                       filename: detail.filename,
-                                      pageNum: m.page_num,
-                                      evidenceId: m.id,
+                                      pageNum: p.page_num,
                                       version: detail.version,
                                     })
                                   }
                                 >
-                                  Bukti
+                                  Halaman {p.page_num}
                                 </button>
-                                {canReview && (
-                                  <button
-                                    type="button"
-                                    className="btn btn-sm"
-                                    onClick={() =>
-                                      setEditingTarget({
-                                        targetType: "kk_member",
-                                        targetId: m.id,
-                                        label: `Baris KK #${m.row_index}`,
-                                        value: m.nik || "",
-                                      })
-                                    }
-                                  >
-                                    Koreksi NIK
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              {/* Quiet Collapsible Per-Page Telemetry */}
-              {detail.pages.length > 0 && (
-                <details className="subtle-details">
-                  <summary>Rincian teknis per halaman ({detail.pages.length})</summary>
-                  <div className="table-scroll">
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th>Hal.</th>
-                          <th>Metode Baca</th>
-                          <th>Segmen Halaman</th>
-                          <th>Status</th>
-                          <th className="num-right">Durasi</th>
-                          <th className="num-right">Pratinjau</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {detail.pages.map((p) => (
-                          <tr key={p.page_num}>
-                            <td className="mono-num">{p.page_num}</td>
-                            <td className="mono-num">{p.extraction_method || "menunggu"}</td>
-                            <td>{DOC_TYPE_HUMAN[p.page_doc_type ?? ""] ?? p.page_doc_type ?? "-"}</td>
-                            <td>{statusLabel(p.status)}</td>
-                            <td className="num-right">{p.processing_ms !== null ? `${p.processing_ms} ms` : "-"}</td>
-                            <td className="num-right">
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                onClick={() =>
-                                  setEvidenceTarget({
-                                    documentId: detail.document_id,
-                                    filename: detail.filename,
-                                    pageNum: p.page_num,
-                                    version: detail.version,
-                                  })
-                                }
-                              >
-                                Halaman {p.page_num}
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </details>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}

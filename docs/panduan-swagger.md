@@ -17,7 +17,7 @@ if (-not (Test-Path -LiteralPath .env)) {
 }
 ```
 
-Gunakan PostgreSQL 16. Server perlu memiliki ekstensi pgvector hanya karena migrasi lama `0001` masih membuatnya pada basis data baru; migrasi `0009` menghapusnya lagi. Pilih salah satu cara berikut.
+Gunakan PostgreSQL 16 biasa; tidak perlu ekstensi tambahan. Pilih salah satu cara berikut.
 
 **Docker Compose** menjalankan layanan PostgreSQL dari berkas proyek.
 

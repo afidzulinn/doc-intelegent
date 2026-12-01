@@ -37,9 +37,10 @@ BROWSERS = (
 
 # Benchmark key -> what the model is, for the "models tested" table. Order is the order of columns.
 MODELS: dict[str, dict[str, str]] = {
-    "ppocrv5_mobile": {"name": "PP-OCRv5 mobile", "role": "OCR (deteksi + pengenalan baris)", "size": "3 model kecil", "license": "Apache-2.0", "runtime": "ONNX Runtime"},
-    "ppocrv6_small": {"name": "PP-OCRv6 small", "role": "OCR generasi baru, ringan", "size": "7,7 juta parameter", "license": "Apache-2.0", "runtime": "ONNX Runtime"},
-    "ppocrv6_medium": {"name": "PP-OCRv6 medium", "role": "OCR generasi baru, teliti", "size": "34,5 juta parameter", "license": "Apache-2.0", "runtime": "ONNX Runtime"},
+    "ppocrv5_mobile": {"name": "PP-OCRv5 mobile", "role": "OCR (deteksi + pengenalan baris)", "size": "3 model kecil (18,7 MB ONNX)", "license": "Apache-2.0", "runtime": "ONNX Runtime"},
+    "ppocrv6_small": {"name": "PP-OCRv6 small", "role": "OCR generasi baru, ringan", "size": "7,7 juta parameter (29,6 MB)", "license": "Apache-2.0", "runtime": "ONNX Runtime"},
+    "ppocrv6_medium": {"name": "PP-OCRv6 medium", "role": "OCR generasi baru, teliti", "size": "34,5 juta parameter (132,2 MB)", "license": "Apache-2.0", "runtime": "ONNX Runtime"},
+    "ocria_nano": {"name": "OCRia-nano-1", "role": "OCR + router skrip ringan (LlamaIndex)", "size": "8,1 juta param (1,4 MB Latin)", "license": "Open RAIL-M (komersial > USD 2 jt berbayar)", "runtime": "ONNX Runtime"},
     "paddleocr_vl": {"name": "PaddleOCR-VL-1.5", "role": "Model penglihatan, baca halaman penuh", "size": "0,9 miliar parameter", "license": "Apache-2.0", "runtime": "llama.cpp"},
     "paddleocr_vl_1_6": {"name": "PaddleOCR-VL-1.6", "role": "Model penglihatan, baca halaman penuh", "size": "0,9 miliar parameter", "license": "Apache-2.0", "runtime": "llama.cpp"},
     "paddleocr_vl_1_6+layout": {"name": "PaddleOCR-VL-1.6 + PP-DocLayoutV3", "role": "Halaman bertabel dipotong per blok dulu", "size": "0,9 miliar + model tata letak 133 MB", "license": "Apache-2.0", "runtime": "llama.cpp + Paddle"},
@@ -213,7 +214,11 @@ def section_folder(reports: list[dict[str, Any]]) -> str:
         run = text_runs[key]
         last = run["by_sample_size"][-1]
         counts = last.get("counts", {})
-        agree = f"{counts['kata_sama_dengan_acuan']} dari {counts['kata_acuan']} ({num(100 * counts['kata_sama_dengan_acuan'] / counts['kata_acuan'], 0)}%)" if counts.get("kata_acuan") else "acuan"
+        agree = (
+            f"{counts['kata_sama_dengan_acuan']} dari {counts['kata_acuan']} ({num(100 * counts['kata_sama_dengan_acuan'] / counts['kata_acuan'], 0)}%)"
+            if counts.get("kata_acuan")
+            else ("acuan" if key == "ppocrv5_mobile" else MISSING)
+        )
         trouble = ", ".join(f"{counts[name]} {label}" for name, label in (("halaman_berulang", "halaman berulang"), ("halaman_terpotong", "halaman terpotong")) if counts.get(name))
         if run.get("reads_moved_to_cpu"):
             trouble = (trouble + ", " if trouble else "") + f"{run['reads_moved_to_cpu']} pembacaan pindah ke CPU"
