@@ -1,0 +1,792 @@
+% Dibuat otomatis oleh scripts/generate_benchmark_book.py dari benchmarks/results/reading-*.json. Jangan disunting tangan.
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx,booktabs,longtable,array,float,xcolor,fancyhdr,caption,tikz,multicol}
+\usepackage[colorlinks=true,linkcolor=brand,urlcolor=brand,bookmarksopen=true,bookmarksnumbered=true,pdftitle={Benchmark Baca Dokumen},pdfsubject={Waktu dan ketepatan membaca n sampel dokumen}]{hyperref}
+\definecolor{brand}{HTML}{0B4A8B}\definecolor{okc}{HTML}{0A7A1C}\definecolor{badc}{HTML}{B3261E}\definecolor{heldc}{HTML}{8A5A00}
+\definecolor{notebg}{HTML}{EAF1FB}\definecolor{noteline}{HTML}{9DB8DE}
+\definecolor{warnbg}{HTML}{FFF3C4}\definecolor{warnline}{HTML}{D9A441}
+\renewcommand{\contentsname}{Daftar Isi}\renewcommand{\listfigurename}{Daftar Gambar}\renewcommand{\listtablename}{Daftar Tabel}
+\renewcommand{\chaptername}{BAB}\renewcommand{\figurename}{Gambar}\renewcommand{\tablename}{Tabel}
+\captionsetup{font=small,labelfont={bf,sf}}
+\makeatletter
+\renewcommand{\@makechapterhead}[1]{\vspace*{10pt}{\sffamily\bfseries\color{brand}\small BAB \thechapter\par\vspace{6pt}\Huge #1\par}\vspace{24pt}}
+\renewcommand{\@makeschapterhead}[1]{\vspace*{10pt}{\sffamily\bfseries\color{brand}\Huge #1\par}\vspace{24pt}}
+\renewcommand{\section}{\@startsection{section}{1}{0pt}{3ex plus 1ex}{1.5ex}{\sffamily\bfseries\Large\color{brand}}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{0pt}{2.5ex plus 1ex}{1ex}{\sffamily\bfseries\large}}
+\makeatother
+\pagestyle{fancy}\fancyhf{}\lhead{\sffamily\small Benchmark Baca Dokumen}\rhead{\sffamily\small\nouppercase{\leftmark}}\cfoot{\thepage}\rfoot{\sffamily\footnotesize\hyperlink{daftar-isi}{Kembali ke Daftar Isi}}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\newcommand{\note}[1]{\par\medskip\noindent\fcolorbox{noteline}{notebg}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small #1}}\par\medskip}
+\newcommand{\warn}[1]{\par\medskip\noindent\fcolorbox{warnline}{warnbg}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small #1}}\par\medskip}
+\newcommand{\shot}[2]{\begin{figure}[H]\centering\fbox{\includegraphics[width=0.97\linewidth,height=0.78\textheight,keepaspectratio]{#1}}\caption{#2}\end{figure}}
+\newcommand{\chart}[2]{\begin{figure}[H]\centering #1\caption{#2}\end{figure}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\begin{document}
+\begin{titlepage}\sffamily\vspace*{5cm}{\color{brand}\rule{\linewidth}{1pt}\par\vspace{14pt}
+{\fontsize{30}{34}\selectfont\bfseries Benchmark Baca Dokumen}\par\vspace{8pt}}
+{\LARGE DocIntel Lokal | Intelligent Document Processing}\par\vspace{6pt}
+{\large Waktu dan ketepatan membaca n sampel dokumen hasil pindai, per model}\par\vspace{14pt}{\color{brand}\rule{\linewidth}{1pt}}
+\vspace{2.2cm}
+\begin{tabular}{@{}p{3.2cm}l@{}}
+Untuk & PM, pemilik sistem, dan tim teknis \\
+Tanggal ukur & 2026-11-27 \\
+Mesin uji & Laptop Intel Core i5-12500H (16 thread), RAM 15,7 GB, \\ & kartu grafis NVIDIA RTX 3050 4 GB, tanpa internet \\
+Bahasa & Indonesia \\
+\end{tabular}
+\vfill{\small Semua angka, tabel, dan gambar di buku ini dibangun otomatis dari berkas hasil pengukuran; tidak ada yang diketik tangan. Bila sebuah pengujian belum dijalankan, selnya bertuliskan ``belum diukur''.}
+\end{titlepage}
+\hypertarget{daftar-isi}{}\tableofcontents\listoffigures\listoftables
+\chapter{Ringkasan}\label{bab:ringkasan}
+Angka di halaman ini diambil langsung dari berkas hasil; klik nomor bab untuk melihat rinciannya.
+\begin{itemize}
+\item \textbf{Lewat aplikasi dengan PP-OCRv5 di kartu grafis}, 60 dokumen selesai dalam 30,3 detik. Dari 422 nilai: 404 benar dan diterima otomatis, 18 ditahan untuk dicek orang, 0 salah yang lolos. Rincian: Bab~\ref{bab:aplikasi}.
+\item \textbf{Kartu grafis dibanding prosesor}: 0,51 detik per dokumen dibanding 2,49 detik, dengan hasil yang sama. Rincian: Bab~\ref{bab:waktu}.
+\item \textbf{Nilai terbaca dari 400}: PP-OCRv6 medium, CPU 399; PP-OCRv6 small, CPU 397; PaddleOCR-VL-1.6 + PP-DocLayoutV3 392; PP-OCRv5 mobile, CPU 390; PaddleOCR-VL-1.6 378; PaddleOCR-VL-1.5 339. Rincian: Bab~\ref{bab:ketepatan}.
+\item \textbf{PaddleOCR-VL-1.6 dengan pemotong tata letak}: dokumen yang keluarannya berulang-ulang turun dari 9 menjadi 0, dan nilai terbaca naik dari 378 menjadi 392, tetapi waktu per dokumen naik dari 4,2 menjadi 9,3 detik.
+\end{itemize}
+\note{Isi tiap $n$ sampel (jenis dokumen dan jumlah halaman) ada di Bab~\ref{bab:sampel}. Gambar dokumen asli berdampingan dengan hasil bacanya ada di Bab~\ref{bab:contoh}.}
+\chapter{Tentang Pengujian Ini}
+\section{Pertanyaan yang dijawab}
+Kalau ada $n$ dokumen hasil pindai, berapa lama sistem membacanya, dengan model apa, dan seberapa tepat hasilnya? Buku ini menjawabnya untuk $n$ = 3, 5, 7, 10, 15, 20, 30, 40, 50, dan 60 dokumen, lalu untuk satu folder pindaian asli.
+
+\section{Cara mengukur}
+\begin{itemize}
+\item Dokumen dibaca \textbf{berurutan, satu per satu}. Waktu untuk $n$ adalah waktu sampai $n$ dokumen pertama selesai. Waktu memuat model (sekali saat mulai) tidak dihitung.
+\item Dua ukuran ketepatan dipakai. \textbf{Terbaca}: huruf dan angka sebuah nilai muncul di teks yang dihasilkan model (spasi dan tanda baca diabaikan); ukuran ini berlaku untuk semua model. \textbf{Lewat aplikasi}: nilai masuk ke kolom yang benar, lalu dibagi empat: benar dan diterima otomatis, benar tetapi tetap dicek, salah atau kosong tetapi ditahan untuk dicek, dan salah tetapi lolos.
+\item Setiap model dijalankan dalam proses sendiri, tanpa koneksi internet.
+\end{itemize}
+\warn{\textbf{Yang tidak diukur di sini.} Buku ini tidak menyatakan ketepatan pada dokumen nasabah yang sebenarnya. Dokumen berkunci jawaban adalah data buatan, dan pindaian asli tidak punya kunci jawaban. Angka di sini membandingkan model pada bahan yang sama.}
+\note{\textbf{Tentang gambar.} Grafik digambar langsung dari angka hasil ukur. Tangkapan layar berasal dari laporan HTML (\texttt{docs/report/benchmark-baca.html}) yang dibangun dari berkas hasil yang sama. Gambar dokumen di Bab~\ref{bab:contoh} adalah berkas sampel buatan, bukan dokumen orang sungguhan.}
+\chapter{Sampel Uji: Isi $n$ Sampel dan Jumlah Halamannya}\label{bab:sampel}
+\section{Tiga jenis dokumen}
+Sampel uji berkunci jawaban berjumlah 60 dokumen, 60 halaman, 400 nilai tercetak. Setiap dokumen satu berkas gambar berisi satu halaman.
+{\small\begin{longtable}{@{}p{2.6cm}rrrp{7.2cm}@{}}\caption{Jenis dokumen dalam sampel uji berkunci jawaban}\\\toprule \textbf{Jenis} & \textbf{Dokumen} & \textbf{Halaman} & \textbf{Nilai} & \textbf{Isinya} \\\midrule\endfirsthead\toprule \textbf{Jenis} & \textbf{Dokumen} & \textbf{Halaman} & \textbf{Nilai} & \textbf{Isinya} \\\midrule\endhead\bottomrule\endfoot
+KTP yang dirusak & 30 & 30 & 90 & Foto KTP dummy (data fiktif) yang sengaja dirusak: perspektif, miring, buram, silau, terpotong, resolusi rendah \\
+Sertifikat & 20 & 20 & 160 & Sertifikat buatan (14 jenis, Indonesia dan Inggris) dicetak lalu dibuat seperti fotokopi: miring, buram, berbintik, JPEG \\
+Kartu Keluarga & 10 & 10 & 150 & Pindaian Kartu Keluarga formulir F-1.09 berisi keluarga fiktif, 2 sampai 8 anggota \\
+\end{longtable}}
+
+Nilai yang dicek: pada KTP adalah NIK, nama, dan tanggal lahir; pada Kartu Keluarga adalah NIK, nama, dan tanggal lahir tiap anggota; pada sertifikat adalah nomor, tanggal, penerbit, dan field khusus jenisnya (7 sampai 9 nilai per sertifikat).
+
+\section{Isi tiap $n$ sampel}
+Urutan dokumen tetap dan sengaja dicampur dengan pola berulang KTP, sertifikat, KTP, KK, KTP, sertifikat. Dengan begitu $n$ dokumen pertama selalu berisi ketiga jenis.
+{\small\begin{longtable}{@{}lrrrrrr@{}}\caption{Isi tiap n sampel: jumlah dokumen per jenis, halaman, dan nilai yang dicek}\\\toprule \textbf{$n$ sampel} & \textbf{KTP} & \textbf{KK} & \textbf{Sertifikat} & \textbf{Halaman} & \textbf{Nilai tercetak} & \textbf{Nilai lewat aplikasi} \\\midrule\endfirsthead\toprule \textbf{$n$ sampel} & \textbf{KTP} & \textbf{KK} & \textbf{Sertifikat} & \textbf{Halaman} & \textbf{Nilai tercetak} & \textbf{Nilai lewat aplikasi} \\\midrule\endhead\bottomrule\endfoot
+\textbf{3} & 2 & 0 & 1 & 3 & 16 & 17 \\
+\textbf{5} & 3 & 1 & 1 & 5 & 25 & 26 \\
+\textbf{7} & 4 & 1 & 2 & 7 & 37 & 39 \\
+\textbf{10} & 5 & 2 & 3 & 10 & 58 & 61 \\
+\textbf{15} & 8 & 2 & 5 & 15 & 84 & 89 \\
+\textbf{20} & 10 & 3 & 7 & 20 & 117 & 124 \\
+\textbf{30} & 15 & 5 & 10 & 30 & 177 & 188 \\
+\textbf{40} & 20 & 7 & 13 & 40 & 244 & 259 \\
+\textbf{50} & 25 & 8 & 17 & 50 & 314 & 333 \\
+\textbf{60} & 30 & 10 & 20 & 60 & 400 & 422 \\
+\end{longtable}}
+
+\note{``Nilai lewat aplikasi'' sedikit lebih banyak daripada ``nilai tercetak'' karena aplikasi juga harus mengenali jenis sertifikat, yang tidak tercetak sebagai satu kata di halaman.}
+
+\section{Daftar seluruh sampel, sesuai urutan baca}
+Sampel ke-1 sampai ke-$n$ pada tabel ini adalah isi dari ``$n$ sampel''. Nama sertifikat memuat jenis, bahasa (id atau en), dan tata letak (colon: label dan nilai sebaris; stacked: nilai di bawah label).
+{\small\begin{longtable}{@{}rllrr@{}}\caption{Seluruh sampel berkunci jawaban sesuai urutan baca}\\\toprule \textbf{No} & \textbf{Jenis} & \textbf{Sampel} & \textbf{Halaman} & \textbf{Nilai} \\\midrule\endfirsthead\toprule \textbf{No} & \textbf{Jenis} & \textbf{Sampel} & \textbf{Halaman} & \textbf{Nilai} \\\midrule\endhead\bottomrule\endfoot
+1 & KTP yang dirusak & KTP foto perspektif & 1 & 3 \\
+2 & Sertifikat & Sertifikat coo\_ska-id-colon & 1 & 10 \\
+3 & KTP yang dirusak & KTP miring & 1 & 3 \\
+4 & Kartu Keluarga & KK 2 anggota & 1 & 6 \\
+5 & KTP yang dirusak & KTP buram & 1 & 3 \\
+6 & Sertifikat & Sertifikat coa-id-stacked & 1 & 9 \\
+7 & KTP yang dirusak & KTP silau & 1 & 3 \\
+8 & Sertifikat & Sertifikat inspeksi-en-colon & 1 & 9 \\
+9 & KTP yang dirusak & KTP terpotong & 1 & 3 \\
+10 & Kartu Keluarga & KK 3 anggota & 1 & 9 \\
+11 & KTP yang dirusak & KTP resolusi rendah & 1 & 3 \\
+12 & Sertifikat & Sertifikat fitosanitari-en-stacked & 1 & 9 \\
+13 & KTP yang dirusak & KTP foto perspektif & 1 & 3 \\
+14 & Sertifikat & Sertifikat fumigasi-id-colon & 1 & 8 \\
+15 & KTP yang dirusak & KTP miring & 1 & 3 \\
+16 & Kartu Keluarga & KK 4 anggota & 1 & 12 \\
+17 & KTP yang dirusak & KTP buram & 1 & 3 \\
+18 & Sertifikat & Sertifikat asuransi\_kargo-id-stacked & 1 & 9 \\
+19 & KTP yang dirusak & KTP silau & 1 & 3 \\
+20 & Sertifikat & Sertifikat nib-en-colon & 1 & 6 \\
+21 & KTP yang dirusak & KTP terpotong & 1 & 3 \\
+22 & Kartu Keluarga & KK 4 anggota & 1 & 12 \\
+23 & KTP yang dirusak & KTP resolusi rendah & 1 & 3 \\
+24 & Sertifikat & Sertifikat halal-en-stacked & 1 & 5 \\
+25 & KTP yang dirusak & KTP foto perspektif & 1 & 3 \\
+26 & Sertifikat & Sertifikat sni-id-colon & 1 & 7 \\
+27 & KTP yang dirusak & KTP miring & 1 & 3 \\
+28 & Kartu Keluarga & KK 5 anggota & 1 & 15 \\
+29 & KTP yang dirusak & KTP buram & 1 & 3 \\
+30 & Sertifikat & Sertifikat iso-id-stacked & 1 & 6 \\
+31 & KTP yang dirusak & KTP silau & 1 & 3 \\
+32 & Sertifikat & Sertifikat svlk-en-colon & 1 & 6 \\
+33 & KTP yang dirusak & KTP terpotong & 1 & 3 \\
+34 & Kartu Keluarga & KK 5 anggota & 1 & 15 \\
+35 & KTP yang dirusak & KTP resolusi rendah & 1 & 3 \\
+36 & Sertifikat & Sertifikat rspo-en-stacked & 1 & 6 \\
+37 & KTP yang dirusak & KTP foto perspektif & 1 & 3 \\
+38 & Sertifikat & Sertifikat shm\_shgb-id-colon & 1 & 7 \\
+39 & KTP yang dirusak & KTP miring & 1 & 3 \\
+40 & Kartu Keluarga & KK 6 anggota & 1 & 18 \\
+41 & KTP yang dirusak & KTP buram & 1 & 3 \\
+42 & Sertifikat & Sertifikat polis\_penjaminan-id-stacked & 1 & 9 \\
+43 & KTP yang dirusak & KTP silau & 1 & 3 \\
+44 & Sertifikat & Sertifikat coo\_ska-en-colon & 1 & 10 \\
+45 & KTP yang dirusak & KTP terpotong & 1 & 3 \\
+46 & Kartu Keluarga & KK 6 anggota & 1 & 18 \\
+47 & KTP yang dirusak & KTP resolusi rendah & 1 & 3 \\
+48 & Sertifikat & Sertifikat coa-en-stacked & 1 & 9 \\
+49 & KTP yang dirusak & KTP foto perspektif & 1 & 3 \\
+50 & Sertifikat & Sertifikat inspeksi-id-colon & 1 & 9 \\
+51 & KTP yang dirusak & KTP miring & 1 & 3 \\
+52 & Kartu Keluarga & KK 7 anggota & 1 & 21 \\
+53 & KTP yang dirusak & KTP buram & 1 & 3 \\
+54 & Sertifikat & Sertifikat fitosanitari-id-stacked & 1 & 9 \\
+55 & KTP yang dirusak & KTP silau & 1 & 3 \\
+56 & Sertifikat & Sertifikat fumigasi-en-colon & 1 & 8 \\
+57 & KTP yang dirusak & KTP terpotong & 1 & 3 \\
+58 & Kartu Keluarga & KK 8 anggota & 1 & 24 \\
+59 & KTP yang dirusak & KTP resolusi rendah & 1 & 3 \\
+60 & Sertifikat & Sertifikat asuransi\_kargo-en-stacked & 1 & 9 \\
+\end{longtable}}
+
+\section{Pindaian asli: folder \texttt{raw\_data\_sample\_1}}
+5 berkas, 15 halaman. Berkas ini diperlakukan sebagai data pribadi: isi, nama berkas, dan gambarnya tidak ditampilkan dan tidak disimpan di berkas hasil. Yang dicatat hanya hitungan dan waktu. Tidak ada kunci jawaban.
+{\small\begin{longtable}{@{}rlrr@{}}\caption{Isi folder pindaian asli; n berkas berarti berkas ke-1 sampai ke-n}\\\toprule \textbf{Berkas ke-} & \textbf{Jenis berkas} & \textbf{Halaman} & \textbf{Halaman hasil pindai} \\\midrule\endfirsthead\toprule \textbf{Berkas ke-} & \textbf{Jenis berkas} & \textbf{Halaman} & \textbf{Halaman hasil pindai} \\\midrule\endhead\bottomrule\endfoot
+1 & PDF & 3 & 3 \\
+2 & PDF & 2 & 2 \\
+3 & PDF & 2 & 2 \\
+4 & PDF & 7 & 6 \\
+5 & Gambar & 1 & 1 \\
+\end{longtable}}
+
+\chapter{Model yang Diuji}\label{bab:model}
+{\small\begin{longtable}{@{}p{3.1cm}p{3.6cm}p{2.6cm}p{2cm}p{1.3cm}p{1.6cm}@{}}\caption{Model yang diuji}\\\toprule \textbf{Model} & \textbf{Peran} & \textbf{Ukuran} & \textbf{Dijalankan dengan} & \textbf{Diuji di} & \textbf{Lisensi} \\\midrule\endfirsthead\toprule \textbf{Model} & \textbf{Peran} & \textbf{Ukuran} & \textbf{Dijalankan dengan} & \textbf{Diuji di} & \textbf{Lisensi} \\\midrule\endhead\bottomrule\endfoot
+\textbf{PP-OCRv5 mobile} & OCR (deteksi + pengenalan baris) & 3 model kecil & ONNX Runtime & CPU, GPU & Apache-2.0 \\
+\textbf{PP-OCRv6 small} & OCR generasi baru, ringan & 7,7 juta parameter & ONNX Runtime & CPU, GPU & Apache-2.0 \\
+\textbf{PP-OCRv6 medium} & OCR generasi baru, teliti & 34,5 juta parameter & ONNX Runtime & GPU, CPU & Apache-2.0 \\
+\textbf{PaddleOCR-VL-1.5} & Model penglihatan, baca halaman penuh & 0,9 miliar parameter & llama.cpp & GPU & Apache-2.0 \\
+\textbf{PaddleOCR-VL-1.6} & Model penglihatan, baca halaman penuh & 0,9 miliar parameter & llama.cpp & GPU & Apache-2.0 \\
+\textbf{PaddleOCR-VL-1.6 + PP-DocLayoutV3} & Halaman bertabel dipotong per blok dulu & 0,9 miliar + model tata letak 133 MB & llama.cpp + Paddle & GPU & Apache-2.0 \\
+\end{longtable}}
+
+\note{Model penjawab pertanyaan dan model pencarian tidak diuji karena proyek ini hanya mengambil data dari dokumen; tidak ada chatbot.}
+\shot{benchmark-baca-01-model.png}{Daftar model yang diuji, seperti tampil di laporan HTML.}
+\chapter{Waktu Membaca $n$ Dokumen}\label{bab:waktu}
+Angka adalah detik sampai $n$ dokumen pertama selesai dibaca.
+\chart{\begin{tikzpicture}[font=\sffamily\footnotesize]
+\draw[draw={rgb,255:red,231;green,231;blue,231}] (0,0.000) -- (9.40,0.000); \node[left] at (0,0.000) {0};
+\draw[draw={rgb,255:red,231;green,231;blue,231}] (0,1.550) -- (9.40,1.550); \node[left] at (0,1.550) {150};
+\draw[draw={rgb,255:red,231;green,231;blue,231}] (0,3.100) -- (9.40,3.100); \node[left] at (0,3.100) {300};
+\draw[draw={rgb,255:red,231;green,231;blue,231}] (0,4.650) -- (9.40,4.650); \node[left] at (0,4.650) {450};
+\draw[draw={rgb,255:red,231;green,231;blue,231}] (0,6.200) -- (9.40,6.200); \node[left] at (0,6.200) {600};
+\draw[draw=gray] (0.470,0) -- (0.470,-0.08); \node[below] at (0.470,-0.08) {3};
+\draw[draw=gray] (0.783,0) -- (0.783,-0.08); \node[below] at (0.783,-0.08) {5};
+\draw[draw=gray] (1.097,0) -- (1.097,-0.08); \node[below] at (1.097,-0.08) {7};
+\draw[draw=gray] (1.567,0) -- (1.567,-0.08); \node[below] at (1.567,-0.08) {10};
+\draw[draw=gray] (2.350,0) -- (2.350,-0.08); \node[below] at (2.350,-0.08) {15};
+\draw[draw=gray] (3.133,0) -- (3.133,-0.08); \node[below] at (3.133,-0.08) {20};
+\draw[draw=gray] (4.700,0) -- (4.700,-0.08); \node[below] at (4.700,-0.08) {30};
+\draw[draw=gray] (6.267,0) -- (6.267,-0.08); \node[below] at (6.267,-0.08) {40};
+\draw[draw=gray] (7.833,0) -- (7.833,-0.08); \node[below] at (7.833,-0.08) {50};
+\draw[draw=gray] (9.400,0) -- (9.400,-0.08); \node[below] at (9.400,-0.08) {60};
+\draw[draw=gray] (0,0) -- (9.40,0);
+\definecolor{s0}{HTML}{257DE0}\draw[s0, line width=1.1pt] (0.470,0.108) -- (0.783,0.216) -- (1.097,0.304) -- (1.567,0.399) -- (2.350,0.455) -- (3.133,0.529) -- (4.700,0.662) -- (6.267,0.797) -- (7.833,0.925) -- (9.400,1.211);
+\fill[s0] (0.470,0.108) circle (1.3pt);
+\fill[s0] (0.783,0.216) circle (1.3pt);
+\fill[s0] (1.097,0.304) circle (1.3pt);
+\fill[s0] (1.567,0.399) circle (1.3pt);
+\fill[s0] (2.350,0.455) circle (1.3pt);
+\fill[s0] (3.133,0.529) circle (1.3pt);
+\fill[s0] (4.700,0.662) circle (1.3pt);
+\fill[s0] (6.267,0.797) circle (1.3pt);
+\fill[s0] (7.833,0.925) circle (1.3pt);
+\fill[s0] (9.400,1.211) circle (1.3pt);
+\definecolor{s1}{HTML}{F47230}\draw[s1, line width=1.1pt] (0.470,0.009) -- (0.783,0.023) -- (1.097,0.030) -- (1.567,0.045) -- (2.350,0.062) -- (3.133,0.085) -- (4.700,0.129) -- (6.267,0.176) -- (7.833,0.218) -- (9.400,0.270);
+\fill[s1] (0.470,0.009) circle (1.3pt);
+\fill[s1] (0.783,0.023) circle (1.3pt);
+\fill[s1] (1.097,0.030) circle (1.3pt);
+\fill[s1] (1.567,0.045) circle (1.3pt);
+\fill[s1] (2.350,0.062) circle (1.3pt);
+\fill[s1] (3.133,0.085) circle (1.3pt);
+\fill[s1] (4.700,0.129) circle (1.3pt);
+\fill[s1] (6.267,0.176) circle (1.3pt);
+\fill[s1] (7.833,0.218) circle (1.3pt);
+\fill[s1] (9.400,0.270) circle (1.3pt);
+\definecolor{s2}{HTML}{00B894}\draw[s2, line width=1.1pt] (0.470,0.012) -- (0.783,0.025) -- (1.097,0.045) -- (1.567,0.062) -- (2.350,0.080) -- (3.133,0.104) -- (4.700,0.150) -- (6.267,0.210) -- (7.833,0.253) -- (9.400,0.317);
+\fill[s2] (0.470,0.012) circle (1.3pt);
+\fill[s2] (0.783,0.025) circle (1.3pt);
+\fill[s2] (1.097,0.045) circle (1.3pt);
+\fill[s2] (1.567,0.062) circle (1.3pt);
+\fill[s2] (2.350,0.080) circle (1.3pt);
+\fill[s2] (3.133,0.104) circle (1.3pt);
+\fill[s2] (4.700,0.150) circle (1.3pt);
+\fill[s2] (6.267,0.210) circle (1.3pt);
+\fill[s2] (7.833,0.253) circle (1.3pt);
+\fill[s2] (9.400,0.317) circle (1.3pt);
+\definecolor{s3}{HTML}{F2A600}\draw[s3, line width=1.1pt] (0.470,0.021) -- (0.783,0.044) -- (1.097,0.070) -- (1.567,0.101) -- (2.350,0.147) -- (3.133,0.191) -- (4.700,0.275) -- (6.267,0.362) -- (7.833,0.442) -- (9.400,0.538);
+\fill[s3] (0.470,0.021) circle (1.3pt);
+\fill[s3] (0.783,0.044) circle (1.3pt);
+\fill[s3] (1.097,0.070) circle (1.3pt);
+\fill[s3] (1.567,0.101) circle (1.3pt);
+\fill[s3] (2.350,0.147) circle (1.3pt);
+\fill[s3] (3.133,0.191) circle (1.3pt);
+\fill[s3] (4.700,0.275) circle (1.3pt);
+\fill[s3] (6.267,0.362) circle (1.3pt);
+\fill[s3] (7.833,0.442) circle (1.3pt);
+\fill[s3] (9.400,0.538) circle (1.3pt);
+\definecolor{s4}{HTML}{EE7FAC}\draw[s4, line width=1.1pt] (0.470,0.068) -- (0.783,0.142) -- (1.097,0.184) -- (1.567,0.274) -- (2.350,0.370) -- (3.133,0.652) -- (4.700,1.073) -- (6.267,1.638) -- (7.833,2.020) -- (9.400,2.601);
+\fill[s4] (0.470,0.068) circle (1.3pt);
+\fill[s4] (0.783,0.142) circle (1.3pt);
+\fill[s4] (1.097,0.184) circle (1.3pt);
+\fill[s4] (1.567,0.274) circle (1.3pt);
+\fill[s4] (2.350,0.370) circle (1.3pt);
+\fill[s4] (3.133,0.652) circle (1.3pt);
+\fill[s4] (4.700,1.073) circle (1.3pt);
+\fill[s4] (6.267,1.638) circle (1.3pt);
+\fill[s4] (7.833,2.020) circle (1.3pt);
+\fill[s4] (9.400,2.601) circle (1.3pt);
+\definecolor{s5}{HTML}{008A17}\draw[s5, line width=1.1pt] (0.470,0.196) -- (0.783,0.355) -- (1.097,0.482) -- (1.567,0.694) -- (2.350,0.994) -- (3.133,1.375) -- (4.700,2.489) -- (6.267,3.526) -- (7.833,4.598) -- (9.400,5.764);
+\fill[s5] (0.470,0.196) circle (1.3pt);
+\fill[s5] (0.783,0.355) circle (1.3pt);
+\fill[s5] (1.097,0.482) circle (1.3pt);
+\fill[s5] (1.567,0.694) circle (1.3pt);
+\fill[s5] (2.350,0.994) circle (1.3pt);
+\fill[s5] (3.133,1.375) circle (1.3pt);
+\fill[s5] (4.700,2.489) circle (1.3pt);
+\fill[s5] (6.267,3.526) circle (1.3pt);
+\fill[s5] (7.833,4.598) circle (1.3pt);
+\fill[s5] (9.400,5.764) circle (1.3pt);
+\draw[s1, line width=0.4pt] (9.40,0.270) -- (9.65,0.270); \node[right, text=black] at (9.65,0.270) {\textcolor{s1}{\rule{6pt}{6pt}} PP-OCRv5 mobile, GPU};
+\draw[s2, line width=0.4pt] (9.40,0.317) -- (9.65,0.630); \node[right, text=black] at (9.65,0.630) {\textcolor{s2}{\rule{6pt}{6pt}} PP-OCRv6 small, GPU};
+\draw[s3, line width=0.4pt] (9.40,0.538) -- (9.65,0.990); \node[right, text=black] at (9.65,0.990) {\textcolor{s3}{\rule{6pt}{6pt}} PP-OCRv6 medium, GPU};
+\draw[s0, line width=0.4pt] (9.40,1.211) -- (9.65,1.350); \node[right, text=black] at (9.65,1.350) {\textcolor{s0}{\rule{6pt}{6pt}} PP-OCRv5 mobile, CPU};
+\draw[s4, line width=0.4pt] (9.40,2.601) -- (9.65,2.601); \node[right, text=black] at (9.65,2.601) {\textcolor{s4}{\rule{6pt}{6pt}} PaddleOCR-VL-1.6};
+\draw[s5, line width=0.4pt] (9.40,5.764) -- (9.65,5.764); \node[right, text=black] at (9.65,5.764) {\textcolor{s5}{\rule{6pt}{6pt}} PaddleOCR-VL-1.6 + PP-DocLayoutV3};
+\node[below] at (4.70,-0.55) {Jumlah dokumen (n)}; \node[rotate=90] at (-1.15,3.10) {Detik};
+\end{tikzpicture}}{Waktu membaca n dokumen. Garis lurus berarti waktu per dokumen tetap; makin landai makin cepat.}
+\chart{\begin{tikzpicture}[font=\sffamily\footnotesize]
+\definecolor{bar}{HTML}{257DE0}
+\node[left] at (0,0.00) {PP-OCRv5 mobile, GPU}; \fill[bar, rounded corners=1.5pt] (0,-0.19) rectangle (0.206,0.19); \node[right] at (0.206,0.00) {0,43 detik};
+\node[left] at (0,-0.62) {PP-OCRv6 small, GPU}; \fill[bar, rounded corners=1.5pt] (0,-0.81) rectangle (0.243,-0.43); \node[right] at (0.243,-0.62) {0,51 detik};
+\node[left] at (0,-1.24) {PP-OCRv6 medium, GPU}; \fill[bar, rounded corners=1.5pt] (0,-1.43) rectangle (0.412,-1.05); \node[right] at (0.412,-1.24) {0,87 detik};
+\node[left] at (0,-1.86) {PP-OCRv6 small, CPU}; \fill[bar, rounded corners=1.5pt] (0,-2.05) rectangle (0.689,-1.67); \node[right] at (0.689,-1.86) {1,45 detik};
+\node[left] at (0,-2.48) {PP-OCRv5 mobile, CPU}; \fill[bar, rounded corners=1.5pt] (0,-2.67) rectangle (0.928,-2.29); \node[right] at (0.928,-2.48) {1,95 detik};
+\node[left] at (0,-3.10) {PaddleOCR-VL-1.6}; \fill[bar, rounded corners=1.5pt] (0,-3.29) rectangle (1.993,-2.91); \node[right] at (1.993,-3.10) {4,20 detik};
+\node[left] at (0,-3.72) {PaddleOCR-VL-1.5}; \fill[bar, rounded corners=1.5pt] (0,-3.91) rectangle (2.098,-3.53); \node[right] at (2.098,-3.72) {4,42 detik};
+\node[left] at (0,-4.34) {PaddleOCR-VL-1.6 + PP-DocLayoutV3}; \fill[bar, rounded corners=1.5pt] (0,-4.53) rectangle (4.416,-4.15); \node[right] at (4.416,-4.34) {9,30 detik};
+\node[left] at (0,-4.96) {PP-OCRv6 medium, CPU}; \fill[bar, rounded corners=1.5pt] (0,-5.15) rectangle (7.191,-4.77); \node[right] at (7.191,-4.96) {15,14 detik};
+\draw[draw=gray] (0,0.4) -- (0,-5.36);
+\end{tikzpicture}}{Rata-rata waktu per dokumen, dari yang tercepat.}
+{\small\begin{longtable}{@{}l>{\raggedleft\arraybackslash}p{2.45cm}>{\raggedleft\arraybackslash}p{2.45cm}>{\raggedleft\arraybackslash}p{2.45cm}>{\raggedleft\arraybackslash}p{2.45cm}>{\raggedleft\arraybackslash}p{2.45cm}@{}}\caption{Detik untuk membaca n dokumen}\\\toprule \textbf{$n$} & \textbf{PP-OCRv5 mobile, CPU} & \textbf{PP-OCRv5 mobile, GPU} & \textbf{PP-OCRv6 small, CPU} & \textbf{PP-OCRv6 small, GPU} & \textbf{PP-OCRv6 medium, CPU} \\\midrule\endfirsthead\toprule \textbf{$n$} & \textbf{PP-OCRv5 mobile, CPU} & \textbf{PP-OCRv5 mobile, GPU} & \textbf{PP-OCRv6 small, CPU} & \textbf{PP-OCRv6 small, GPU} & \textbf{PP-OCRv6 medium, CPU} \\\midrule\endhead\bottomrule\endfoot
+\textbf{3} & 10,5 & 0,9 & 3,2 & 1,2 & 10,7 \\
+\textbf{5} & 20,9 & 2,2 & 6,0 & 2,4 & 61,4 \\
+\textbf{7} & 29,4 & 2,9 & 8,0 & 4,4 & 106,5 \\
+\textbf{10} & 38,6 & 4,4 & 12,1 & 6,0 & 130,5 \\
+\textbf{15} & 44,0 & 6,0 & 17,1 & 7,7 & 224,5 \\
+\textbf{20} & 51,2 & 8,2 & 23,9 & 10,1 & 315,0 \\
+\textbf{30} & 64,1 & 12,5 & 37,3 & 14,5 & 444,8 \\
+\textbf{40} & 77,1 & 17,0 & 58,1 & 20,3 & 635,1 \\
+\textbf{50} & 89,5 & 21,1 & 71,2 & 24,5 & 766,8 \\
+\textbf{60} & 117,2 & 26,1 & 87,0 & 30,7 & 908,4 \\
+\textbf{ms per dokumen} & 1.953 & 434 & 1.451 & 512 & 15.139 \\
+\end{longtable}}
+{\small\begin{longtable}{@{}l>{\raggedleft\arraybackslash}p{2.45cm}>{\raggedleft\arraybackslash}p{2.45cm}>{\raggedleft\arraybackslash}p{2.45cm}>{\raggedleft\arraybackslash}p{2.45cm}@{}}\caption{Detik untuk membaca n dokumen (lanjutan model)}\\\toprule \textbf{$n$} & \textbf{PP-OCRv6 medium, GPU} & \textbf{PaddleOCR-VL-1.5} & \textbf{PaddleOCR-VL-1.6} & \textbf{PaddleOCR-VL-1.6 + PP-DocLayoutV3} \\\midrule\endfirsthead\toprule \textbf{$n$} & \textbf{PP-OCRv6 medium, GPU} & \textbf{PaddleOCR-VL-1.5} & \textbf{PaddleOCR-VL-1.6} & \textbf{PaddleOCR-VL-1.6 + PP-DocLayoutV3} \\\midrule\endhead\bottomrule\endfoot
+\textbf{3} & 2,0 & 5,6 & 6,6 & 19,0 \\
+\textbf{5} & 4,3 & 11,1 & 13,7 & 34,4 \\
+\textbf{7} & 6,8 & 14,7 & 17,8 & 46,6 \\
+\textbf{10} & 9,8 & 22,6 & 26,5 & 67,2 \\
+\textbf{15} & 14,2 & 31,2 & 35,8 & 96,2 \\
+\textbf{20} & 18,5 & 58,9 & 63,1 & 133,1 \\
+\textbf{30} & 26,6 & 114,7 & 103,8 & 240,9 \\
+\textbf{40} & 35,0 & 170,7 & 158,5 & 341,2 \\
+\textbf{50} & 42,8 & 208,4 & 195,5 & 445,0 \\
+\textbf{60} & 52,1 & 265,0 & 251,7 & 557,8 \\
+\textbf{ms per dokumen} & 868 & 4.417 & 4.196 & 9.297 \\
+\end{longtable}}
+\note{Di kartu grafis waktu naik lurus dengan jumlah dokumen. Di prosesor waktunya bisa berubah dua sampai tiga kali lipat antar-percobaan, bergantung beban dan suhu laptop.}
+\shot{benchmark-baca-02-waktu.png}{Waktu membaca n dokumen untuk tiap model, dan rata-rata per dokumen.}
+\chapter{Ketepatan Membaca}\label{bab:ketepatan}
+Di 60 dokumen uji tercetak 400 data yang jawabannya sudah diketahui: 90 di KTP (NIK, nama, tanggal lahir), 150 di Kartu Keluarga (NIK, nama, tanggal lahir tiap anggota), dan 160 di sertifikat (nomor, tanggal, penerbit, dan seterusnya). Tiap model membaca 60 dokumen itu, lalu dihitung berapa dari 400 data tersebut yang muncul dengan huruf dan angka yang benar di hasil bacanya.
+
+\note{\textbf{Cara membaca ``399 dari 400''.} Dari 400 data yang tercetak, 399 terbaca benar dan 1 salah baca atau tidak terbaca. Makin dekat ke 400 makin baik. Spasi dan tanda baca tidak dihitung, jadi ``BUDI SANTOSO'' yang terbaca ``BUDISANTOSO'' tetap dihitung terbaca di bab ini; kesalahan spasi seperti itu baru terlihat di Bab~\ref{bab:aplikasi}.}
+
+Hasil di prosesor dan di kartu grafis sama untuk tiap model. Pada tabel, ``VL'' berarti PaddleOCR-VL, dan kolom ``Data'' adalah jumlah data tercetak pada dokumen sebanyak itu.
+\chart{\begin{tikzpicture}[font=\sffamily\footnotesize]
+\definecolor{bar}{HTML}{257DE0}
+\node[left] at (0,0.00) {PP-OCRv6 medium}; \fill[bar, rounded corners=1.5pt] (0,-0.19) rectangle (7.481,0.19); \node[right] at (7.481,0.00) {399 dari 400 benar, 1 tidak};
+\node[left] at (0,-0.62) {PP-OCRv6 small}; \fill[bar, rounded corners=1.5pt] (0,-0.81) rectangle (7.444,-0.43); \node[right] at (7.444,-0.62) {397 dari 400 benar, 3 tidak};
+\node[left] at (0,-1.24) {PaddleOCR-VL-1.6 + PP-DocLayoutV3}; \fill[bar, rounded corners=1.5pt] (0,-1.43) rectangle (7.350,-1.05); \node[right] at (7.350,-1.24) {392 dari 400 benar, 8 tidak};
+\node[left] at (0,-1.86) {PP-OCRv5 mobile}; \fill[bar, rounded corners=1.5pt] (0,-2.05) rectangle (7.312,-1.67); \node[right] at (7.312,-1.86) {390 dari 400 benar, 10 tidak};
+\node[left] at (0,-2.48) {PaddleOCR-VL-1.6}; \fill[bar, rounded corners=1.5pt] (0,-2.67) rectangle (7.087,-2.29); \node[right] at (7.087,-2.48) {378 dari 400 benar, 22 tidak};
+\node[left] at (0,-3.10) {PaddleOCR-VL-1.5}; \fill[bar, rounded corners=1.5pt] (0,-3.29) rectangle (6.356,-2.91); \node[right] at (6.356,-3.10) {339 dari 400 benar, 61 tidak};
+\draw[draw=gray] (0,0.4) -- (0,-3.50);
+\end{tikzpicture}}{Dari 400 data yang tercetak di 60 dokumen, berapa yang terbaca benar oleh tiap model. Panjang batang adalah persentasenya, mulai dari nol.}
+{\small\begin{longtable}{@{}lr>{\raggedleft\arraybackslash}p{1.75cm}>{\raggedleft\arraybackslash}p{1.75cm}>{\raggedleft\arraybackslash}p{1.75cm}>{\raggedleft\arraybackslash}p{1.75cm}>{\raggedleft\arraybackslash}p{1.75cm}>{\raggedleft\arraybackslash}p{1.75cm}@{}}\caption{Data yang terbaca benar pada n dokumen pertama}\\\toprule \textbf{Jumlah dokumen} & \textbf{Data} & \textbf{PP-OCRv5 mobile} & \textbf{PP-OCRv6 small} & \textbf{PP-OCRv6 medium} & \textbf{VL-1.5} & \textbf{VL-1.6} & \textbf{VL-1.6 + tata letak} \\\midrule\endfirsthead\toprule \textbf{Jumlah dokumen} & \textbf{Data} & \textbf{PP-OCRv5 mobile} & \textbf{PP-OCRv6 small} & \textbf{PP-OCRv6 medium} & \textbf{VL-1.5} & \textbf{VL-1.6} & \textbf{VL-1.6 + tata letak} \\\midrule\endhead\bottomrule\endfoot
+\textbf{3} & 16 & 16 & 16 & 16 & 16 & 16 & 16 \\
+\textbf{5} & 25 & 25 & 25 & 25 & 25 & 24 & 25 \\
+\textbf{7} & 37 & 37 & 37 & 37 & 37 & 36 & 37 \\
+\textbf{10} & 58 & 58 & 58 & 58 & 56 & 56 & 58 \\
+\textbf{15} & 84 & 81 & 83 & 84 & 82 & 81 & 83 \\
+\textbf{20} & 117 & 113 & 115 & 116 & 111 & 110 & 116 \\
+\textbf{30} & 177 & 171 & 175 & 176 & 161 & 168 & 174 \\
+\textbf{40} & 244 & 237 & 241 & 243 & 205 & 225 & 239 \\
+\textbf{50} & 314 & 306 & 311 & 313 & 269 & 294 & 308 \\
+\textbf{60} & 400 & 390 & 397 & 399 & 339 & 378 & 392 \\
+\end{longtable}}
+
+{\small\begin{longtable}{@{}lr>{\raggedleft\arraybackslash}p{1.75cm}>{\raggedleft\arraybackslash}p{1.75cm}>{\raggedleft\arraybackslash}p{1.75cm}>{\raggedleft\arraybackslash}p{1.75cm}>{\raggedleft\arraybackslash}p{1.75cm}>{\raggedleft\arraybackslash}p{1.75cm}@{}}\caption{Data yang terbaca benar per jenis dokumen}\\\toprule \textbf{Jenis} & \textbf{Data} & \textbf{PP-OCRv5 mobile} & \textbf{PP-OCRv6 small} & \textbf{PP-OCRv6 medium} & \textbf{VL-1.5} & \textbf{VL-1.6} & \textbf{VL-1.6 + tata letak} \\\midrule\endfirsthead\toprule \textbf{Jenis} & \textbf{Data} & \textbf{PP-OCRv5 mobile} & \textbf{PP-OCRv6 small} & \textbf{PP-OCRv6 medium} & \textbf{VL-1.5} & \textbf{VL-1.6} & \textbf{VL-1.6 + tata letak} \\\midrule\endhead\bottomrule\endfoot
+Kartu Keluarga & 150 & 150 & 150 & 150 & 93 & 135 & 149 \\
+KTP yang dirusak & 90 & 81 & 88 & 90 & 86 & 83 & 83 \\
+Sertifikat & 160 & 159 & 159 & 159 & 160 & 160 & 160 \\
+\end{longtable}}
+
+\warn{\textbf{Keluaran berulang-ulang.} Model penglihatan yang diberi halaman padat bisa terjebak mengulang baris yang sama sampai batas panjang. Jumlah dokumen yang mengalaminya: PaddleOCR-VL-1.5: 9 dokumen; PaddleOCR-VL-1.6: 9 dokumen; PaddleOCR-VL-1.6 + PP-DocLayoutV3: 0 dokumen. Memotong halaman bertabel menjadi blok dengan PP-DocLayoutV3 sebelum dibaca menghilangkan pengulangan itu, dengan harga waktu baca yang lebih lama karena model tata letak berjalan di prosesor.}
+\shot{benchmark-baca-03-ketepatan.png}{Nilai yang terbaca per jumlah sampel, keseluruhan, dan per jenis dokumen.}
+\chapter{Hasil Lewat Aplikasi Utuh}\label{bab:aplikasi}
+Tiap dokumen diunggah ke aplikasi. Aplikasi membaca halamannya, mengenali jenis dokumennya, lalu mengambil datanya (NIK, nama, tanggal lahir, nomor sertifikat, dan seterusnya). Setiap data itu dibandingkan dengan kunci jawaban.
+
+\section{Cara membaca tabel di bab ini}
+{\small\begin{longtable}{@{}p{4.4cm}p{10.8cm}@{}}\toprule \textbf{Kolom} & \textbf{Artinya} \\\midrule\endhead\bottomrule\endfoot
+Jumlah dokumen & Berapa dokumen yang sudah diproses sampai baris itu. Baris ``20'' berarti 20 dokumen pertama. \\
+Lama (detik) & Waktu untuk memproses dokumen sebanyak itu, dari unggah sampai datanya tersimpan. \\
+Data yang dicek & Jumlah data yang dibandingkan dengan kunci jawaban. Satu KTP menyumbang 3 data: NIK, nama, tanggal lahir. \\
+Benar, langsung dipakai & Data terbaca benar dan aplikasi yakin, jadi tidak perlu dilihat orang. Makin banyak makin baik. \\
+Benar, tapi diminta dicek & Data sebenarnya benar, tetapi aplikasi ragu dan meminta orang melihatnya. Tidak berbahaya, hanya menambah kerja. \\
+Salah/kosong, diminta dicek & Data terbaca salah atau tidak terbaca, dan aplikasi meminta orang melihatnya. Kesalahan tertangkap. \\
+Salah tapi langsung dipakai & Data terbaca salah, tetapi aplikasi mengira benar dan tidak meminta dicek. Ini yang berbahaya; angka ini harus nol. \\
+\end{longtable}}
+Contoh membaca satu baris: pada 60 dokumen ada 422 data. Bila 404 benar dan langsung dipakai, 7 benar tapi diminta dicek, 11 salah atau kosong dan diminta dicek, dan 0 salah tapi langsung dipakai, artinya orang cukup melihat 18 data dari 422, dan tidak ada data salah yang masuk tanpa diketahui.
+\section{PP-OCRv5 mobile, CPU}
+50 dokumen langsung siap, 10 menunggu dicek petugas.
+{\small\begin{longtable}{@{}l>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}@{}}\caption{Hasil lewat aplikasi, PP-OCRv5 mobile, CPU}\\\toprule \textbf{Jumlah dokumen} & \textbf{Lama (detik)} & \textbf{Data yang dicek} & \textbf{Benar, langsung dipakai} & \textbf{Benar, tapi diminta dicek} & \textbf{Salah / kosong, diminta dicek} & \textbf{Salah tapi langsung dipakai} \\\midrule\endfirsthead\toprule \textbf{Jumlah dokumen} & \textbf{Lama (detik)} & \textbf{Data yang dicek} & \textbf{Benar, langsung dipakai} & \textbf{Benar, tapi diminta dicek} & \textbf{Salah / kosong, diminta dicek} & \textbf{Salah tapi langsung dipakai} \\\midrule\endhead\bottomrule\endfoot
+\textbf{3} & 10,1 & 17 & 17 & 0 & 0 & 0 \\
+\textbf{5} & 21,4 & 26 & 26 & 0 & 0 & 0 \\
+\textbf{7} & 29,9 & 39 & 39 & 0 & 0 & 0 \\
+\textbf{10} & 44,2 & 61 & 61 & 0 & 0 & 0 \\
+\textbf{15} & 62,0 & 89 & 84 & 1 & 4 & 0 \\
+\textbf{20} & 86,8 & 124 & 119 & 1 & 4 & 0 \\
+\textbf{30} & 106,9 & 188 & 180 & 2 & 6 & 0 \\
+\textbf{40} & 121,6 & 259 & 248 & 4 & 7 & 0 \\
+\textbf{50} & 134,4 & 333 & 319 & 6 & 8 & 0 \\
+\textbf{60} & 149,6 & 422 & 404 & 7 & 11 & 0 \\
+\end{longtable}}
+\chart{\begin{tikzpicture}[font=\sffamily\footnotesize]
+\definecolor{obenarotomatis}{HTML}{0AAC23}
+\definecolor{obenardicek}{HTML}{84B9F3}
+\definecolor{otertahan}{HTML}{FBB315}
+\definecolor{osalahlolos}{HTML}{DC3C3D}
+\node[left] at (0,0.00) {n = 3};
+\fill[obenarotomatis] (0.020,-0.19) rectangle (10.480,0.19);
+\node[text=white] at (5.250,0.00) {17};
+\node[left] at (0,-0.60) {n = 5};
+\fill[obenarotomatis] (0.020,-0.79) rectangle (10.480,-0.41);
+\node[text=white] at (5.250,-0.60) {26};
+\node[left] at (0,-1.20) {n = 7};
+\fill[obenarotomatis] (0.020,-1.39) rectangle (10.480,-1.01);
+\node[text=white] at (5.250,-1.20) {39};
+\node[left] at (0,-1.80) {n = 10};
+\fill[obenarotomatis] (0.020,-1.99) rectangle (10.480,-1.61);
+\node[text=white] at (5.250,-1.80) {61};
+\node[left] at (0,-2.40) {n = 15};
+\fill[obenarotomatis] (0.020,-2.59) rectangle (9.890,-2.21);
+\node[text=white] at (4.955,-2.40) {84};
+\fill[obenardicek] (9.930,-2.59) rectangle (10.008,-2.21);
+\fill[otertahan] (10.048,-2.59) rectangle (10.480,-2.21);
+\node[left] at (0,-3.00) {n = 20};
+\fill[obenarotomatis] (0.020,-3.19) rectangle (10.057,-2.81);
+\node[text=white] at (5.038,-3.00) {119};
+\fill[obenardicek] (10.097,-3.19) rectangle (10.141,-2.81);
+\fill[otertahan] (10.181,-3.19) rectangle (10.480,-2.81);
+\node[left] at (0,-3.60) {n = 30};
+\fill[obenarotomatis] (0.020,-3.79) rectangle (10.033,-3.41);
+\node[text=white] at (5.027,-3.60) {180};
+\fill[obenardicek] (10.073,-3.79) rectangle (10.145,-3.41);
+\fill[otertahan] (10.185,-3.79) rectangle (10.480,-3.41);
+\node[left] at (0,-4.20) {n = 40};
+\fill[obenarotomatis] (0.020,-4.39) rectangle (10.034,-4.01);
+\node[text=white] at (5.027,-4.20) {248};
+\fill[obenardicek] (10.074,-4.39) rectangle (10.196,-4.01);
+\fill[otertahan] (10.236,-4.39) rectangle (10.480,-4.01);
+\node[left] at (0,-4.80) {n = 50};
+\fill[obenarotomatis] (0.020,-4.99) rectangle (10.039,-4.61);
+\node[text=white] at (5.029,-4.80) {319};
+\fill[obenardicek] (10.079,-4.99) rectangle (10.228,-4.61);
+\fill[otertahan] (10.268,-4.99) rectangle (10.480,-4.61);
+\node[left] at (0,-5.40) {n = 60};
+\fill[obenarotomatis] (0.020,-5.59) rectangle (10.032,-5.21);
+\node[text=white] at (5.026,-5.40) {404};
+\fill[obenardicek] (10.072,-5.59) rectangle (10.206,-5.21);
+\fill[otertahan] (10.246,-5.59) rectangle (10.480,-5.21);
+\fill[obenarotomatis] (0.00,-6.25) rectangle (0.22,-6.03); \node[right] at (0.24,-6.15) {Benar, langsung dipakai};
+\fill[obenardicek] (4.66,-6.25) rectangle (4.88,-6.03); \node[right] at (4.90,-6.15) {Benar, diminta dicek};
+\fill[otertahan] (8.81,-6.25) rectangle (9.03,-6.03); \node[right] at (9.05,-6.15) {Salah/kosong, diminta dicek};
+\fill[osalahlolos] (14.15,-6.25) rectangle (14.37,-6.03); \node[right] at (14.39,-6.15) {Salah, langsung dipakai};
+\end{tikzpicture}}{Sebaran hasil per jumlah sampel, PP-OCRv5 mobile, CPU. Angka di dalam batang adalah jumlah nilai.}
+\section{PP-OCRv5 mobile, GPU}
+50 dokumen langsung siap, 10 menunggu dicek petugas.
+{\small\begin{longtable}{@{}l>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}@{}}\caption{Hasil lewat aplikasi, PP-OCRv5 mobile, GPU}\\\toprule \textbf{Jumlah dokumen} & \textbf{Lama (detik)} & \textbf{Data yang dicek} & \textbf{Benar, langsung dipakai} & \textbf{Benar, tapi diminta dicek} & \textbf{Salah / kosong, diminta dicek} & \textbf{Salah tapi langsung dipakai} \\\midrule\endfirsthead\toprule \textbf{Jumlah dokumen} & \textbf{Lama (detik)} & \textbf{Data yang dicek} & \textbf{Benar, langsung dipakai} & \textbf{Benar, tapi diminta dicek} & \textbf{Salah / kosong, diminta dicek} & \textbf{Salah tapi langsung dipakai} \\\midrule\endhead\bottomrule\endfoot
+\textbf{3} & 1,2 & 17 & 17 & 0 & 0 & 0 \\
+\textbf{5} & 2,6 & 26 & 26 & 0 & 0 & 0 \\
+\textbf{7} & 3,5 & 39 & 39 & 0 & 0 & 0 \\
+\textbf{10} & 5,2 & 61 & 61 & 0 & 0 & 0 \\
+\textbf{15} & 7,1 & 89 & 84 & 1 & 4 & 0 \\
+\textbf{20} & 9,7 & 124 & 119 & 1 & 4 & 0 \\
+\textbf{30} & 14,7 & 188 & 180 & 2 & 6 & 0 \\
+\textbf{40} & 19,9 & 259 & 248 & 4 & 7 & 0 \\
+\textbf{50} & 24,7 & 333 & 319 & 6 & 8 & 0 \\
+\textbf{60} & 30,3 & 422 & 404 & 7 & 11 & 0 \\
+\end{longtable}}
+\chart{\begin{tikzpicture}[font=\sffamily\footnotesize]
+\definecolor{obenarotomatis}{HTML}{0AAC23}
+\definecolor{obenardicek}{HTML}{84B9F3}
+\definecolor{otertahan}{HTML}{FBB315}
+\definecolor{osalahlolos}{HTML}{DC3C3D}
+\node[left] at (0,0.00) {n = 3};
+\fill[obenarotomatis] (0.020,-0.19) rectangle (10.480,0.19);
+\node[text=white] at (5.250,0.00) {17};
+\node[left] at (0,-0.60) {n = 5};
+\fill[obenarotomatis] (0.020,-0.79) rectangle (10.480,-0.41);
+\node[text=white] at (5.250,-0.60) {26};
+\node[left] at (0,-1.20) {n = 7};
+\fill[obenarotomatis] (0.020,-1.39) rectangle (10.480,-1.01);
+\node[text=white] at (5.250,-1.20) {39};
+\node[left] at (0,-1.80) {n = 10};
+\fill[obenarotomatis] (0.020,-1.99) rectangle (10.480,-1.61);
+\node[text=white] at (5.250,-1.80) {61};
+\node[left] at (0,-2.40) {n = 15};
+\fill[obenarotomatis] (0.020,-2.59) rectangle (9.890,-2.21);
+\node[text=white] at (4.955,-2.40) {84};
+\fill[obenardicek] (9.930,-2.59) rectangle (10.008,-2.21);
+\fill[otertahan] (10.048,-2.59) rectangle (10.480,-2.21);
+\node[left] at (0,-3.00) {n = 20};
+\fill[obenarotomatis] (0.020,-3.19) rectangle (10.057,-2.81);
+\node[text=white] at (5.038,-3.00) {119};
+\fill[obenardicek] (10.097,-3.19) rectangle (10.141,-2.81);
+\fill[otertahan] (10.181,-3.19) rectangle (10.480,-2.81);
+\node[left] at (0,-3.60) {n = 30};
+\fill[obenarotomatis] (0.020,-3.79) rectangle (10.033,-3.41);
+\node[text=white] at (5.027,-3.60) {180};
+\fill[obenardicek] (10.073,-3.79) rectangle (10.145,-3.41);
+\fill[otertahan] (10.185,-3.79) rectangle (10.480,-3.41);
+\node[left] at (0,-4.20) {n = 40};
+\fill[obenarotomatis] (0.020,-4.39) rectangle (10.034,-4.01);
+\node[text=white] at (5.027,-4.20) {248};
+\fill[obenardicek] (10.074,-4.39) rectangle (10.196,-4.01);
+\fill[otertahan] (10.236,-4.39) rectangle (10.480,-4.01);
+\node[left] at (0,-4.80) {n = 50};
+\fill[obenarotomatis] (0.020,-4.99) rectangle (10.039,-4.61);
+\node[text=white] at (5.029,-4.80) {319};
+\fill[obenardicek] (10.079,-4.99) rectangle (10.228,-4.61);
+\fill[otertahan] (10.268,-4.99) rectangle (10.480,-4.61);
+\node[left] at (0,-5.40) {n = 60};
+\fill[obenarotomatis] (0.020,-5.59) rectangle (10.032,-5.21);
+\node[text=white] at (5.026,-5.40) {404};
+\fill[obenardicek] (10.072,-5.59) rectangle (10.206,-5.21);
+\fill[otertahan] (10.246,-5.59) rectangle (10.480,-5.21);
+\fill[obenarotomatis] (0.00,-6.25) rectangle (0.22,-6.03); \node[right] at (0.24,-6.15) {Benar, langsung dipakai};
+\fill[obenardicek] (4.66,-6.25) rectangle (4.88,-6.03); \node[right] at (4.90,-6.15) {Benar, diminta dicek};
+\fill[otertahan] (8.81,-6.25) rectangle (9.03,-6.03); \node[right] at (9.05,-6.15) {Salah/kosong, diminta dicek};
+\fill[osalahlolos] (14.15,-6.25) rectangle (14.37,-6.03); \node[right] at (14.39,-6.15) {Salah, langsung dipakai};
+\end{tikzpicture}}{Sebaran hasil per jumlah sampel, PP-OCRv5 mobile, GPU. Angka di dalam batang adalah jumlah nilai.}
+\section{PP-OCRv6 small, CPU}
+47 dokumen langsung siap, 13 menunggu dicek petugas.
+{\small\begin{longtable}{@{}l>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}@{}}\caption{Hasil lewat aplikasi, PP-OCRv6 small, CPU}\\\toprule \textbf{Jumlah dokumen} & \textbf{Lama (detik)} & \textbf{Data yang dicek} & \textbf{Benar, langsung dipakai} & \textbf{Benar, tapi diminta dicek} & \textbf{Salah / kosong, diminta dicek} & \textbf{Salah tapi langsung dipakai} \\\midrule\endfirsthead\toprule \textbf{Jumlah dokumen} & \textbf{Lama (detik)} & \textbf{Data yang dicek} & \textbf{Benar, langsung dipakai} & \textbf{Benar, tapi diminta dicek} & \textbf{Salah / kosong, diminta dicek} & \textbf{Salah tapi langsung dipakai} \\\midrule\endhead\bottomrule\endfoot
+\textbf{3} & 3,1 & 17 & 16 & 0 & 1 & 0 \\
+\textbf{5} & 5,9 & 26 & 24 & 0 & 2 & 0 \\
+\textbf{7} & 8,1 & 39 & 36 & 0 & 2 & 1 \\
+\textbf{10} & 12,4 & 61 & 58 & 0 & 2 & 1 \\
+\textbf{15} & 17,5 & 89 & 81 & 2 & 4 & 2 \\
+\textbf{20} & 24,6 & 124 & 115 & 2 & 5 & 2 \\
+\textbf{30} & 38,3 & 188 & 176 & 5 & 5 & 2 \\
+\textbf{40} & 52,4 & 259 & 241 & 8 & 8 & 2 \\
+\textbf{50} & 81,2 & 333 & 311 & 10 & 10 & 2 \\
+\textbf{60} & 125,4 & 422 & 394 & 13 & 12 & 3 \\
+\end{longtable}}
+\chart{\begin{tikzpicture}[font=\sffamily\footnotesize]
+\definecolor{obenarotomatis}{HTML}{0AAC23}
+\definecolor{obenardicek}{HTML}{84B9F3}
+\definecolor{otertahan}{HTML}{FBB315}
+\definecolor{osalahlolos}{HTML}{DC3C3D}
+\node[left] at (0,0.00) {n = 3};
+\fill[obenarotomatis] (0.020,-0.19) rectangle (9.862,0.19);
+\node[text=white] at (4.941,0.00) {16};
+\fill[otertahan] (9.902,-0.19) rectangle (10.480,0.19);
+\node[text=black] at (10.191,0.00) {1};
+\node[left] at (0,-0.60) {n = 5};
+\fill[obenarotomatis] (0.020,-0.79) rectangle (9.672,-0.41);
+\node[text=white] at (4.846,-0.60) {24};
+\fill[otertahan] (9.712,-0.79) rectangle (10.480,-0.41);
+\node[text=black] at (10.096,-0.60) {2};
+\node[left] at (0,-1.20) {n = 7};
+\fill[obenarotomatis] (0.020,-1.39) rectangle (9.672,-1.01);
+\node[text=white] at (4.846,-1.20) {36};
+\fill[otertahan] (9.712,-1.39) rectangle (10.211,-1.01);
+\fill[osalahlolos] (10.251,-1.39) rectangle (10.480,-1.01);
+\node[left] at (0,-1.80) {n = 10};
+\fill[obenarotomatis] (0.020,-1.99) rectangle (9.964,-1.61);
+\node[text=white] at (4.992,-1.80) {58};
+\fill[otertahan] (10.004,-1.99) rectangle (10.308,-1.61);
+\fill[osalahlolos] (10.348,-1.99) rectangle (10.480,-1.61);
+\node[left] at (0,-2.40) {n = 15};
+\fill[obenarotomatis] (0.020,-2.59) rectangle (9.536,-2.21);
+\node[text=white] at (4.778,-2.40) {81};
+\fill[obenardicek] (9.576,-2.59) rectangle (9.772,-2.21);
+\fill[otertahan] (9.812,-2.59) rectangle (10.244,-2.21);
+\fill[osalahlolos] (10.284,-2.59) rectangle (10.480,-2.21);
+\node[left] at (0,-3.00) {n = 20};
+\fill[obenarotomatis] (0.020,-3.19) rectangle (9.718,-2.81);
+\node[text=white] at (4.869,-3.00) {115};
+\fill[obenardicek] (9.758,-3.19) rectangle (9.887,-2.81);
+\fill[otertahan] (9.927,-3.19) rectangle (10.311,-2.81);
+\fill[osalahlolos] (10.351,-3.19) rectangle (10.480,-2.81);
+\node[left] at (0,-3.60) {n = 30};
+\fill[obenarotomatis] (0.020,-3.79) rectangle (9.810,-3.41);
+\node[text=white] at (4.915,-3.60) {176};
+\fill[obenardicek] (9.850,-3.79) rectangle (10.089,-3.41);
+\fill[otertahan] (10.129,-3.79) rectangle (10.368,-3.41);
+\fill[osalahlolos] (10.408,-3.79) rectangle (10.480,-3.41);
+\node[left] at (0,-4.20) {n = 40};
+\fill[obenarotomatis] (0.020,-4.39) rectangle (9.750,-4.01);
+\node[text=white] at (4.885,-4.20) {241};
+\fill[obenardicek] (9.790,-4.39) rectangle (10.075,-4.01);
+\fill[otertahan] (10.115,-4.39) rectangle (10.399,-4.01);
+\fill[osalahlolos] (10.439,-4.39) rectangle (10.480,-4.01);
+\node[left] at (0,-4.80) {n = 50};
+\fill[obenarotomatis] (0.020,-4.99) rectangle (9.786,-4.61);
+\node[text=white] at (4.903,-4.80) {311};
+\fill[obenardicek] (9.826,-4.99) rectangle (10.102,-4.61);
+\fill[otertahan] (10.142,-4.99) rectangle (10.417,-4.61);
+\fill[osalahlolos] (10.457,-4.99) rectangle (10.480,-4.61);
+\node[left] at (0,-5.40) {n = 60};
+\fill[obenarotomatis] (0.020,-5.59) rectangle (9.783,-5.21);
+\node[text=white] at (4.902,-5.40) {394};
+\fill[obenardicek] (9.823,-5.59) rectangle (10.107,-5.21);
+\fill[otertahan] (10.147,-5.59) rectangle (10.405,-5.21);
+\fill[osalahlolos] (10.445,-5.59) rectangle (10.480,-5.21);
+\fill[obenarotomatis] (0.00,-6.25) rectangle (0.22,-6.03); \node[right] at (0.24,-6.15) {Benar, langsung dipakai};
+\fill[obenardicek] (4.66,-6.25) rectangle (4.88,-6.03); \node[right] at (4.90,-6.15) {Benar, diminta dicek};
+\fill[otertahan] (8.81,-6.25) rectangle (9.03,-6.03); \node[right] at (9.05,-6.15) {Salah/kosong, diminta dicek};
+\fill[osalahlolos] (14.15,-6.25) rectangle (14.37,-6.03); \node[right] at (14.39,-6.15) {Salah, langsung dipakai};
+\end{tikzpicture}}{Sebaran hasil per jumlah sampel, PP-OCRv6 small, CPU. Angka di dalam batang adalah jumlah nilai.}
+\section{PP-OCRv6 small, GPU}
+47 dokumen langsung siap, 13 menunggu dicek petugas.
+{\small\begin{longtable}{@{}l>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}>{\raggedleft\arraybackslash}p{1.9cm}@{}}\caption{Hasil lewat aplikasi, PP-OCRv6 small, GPU}\\\toprule \textbf{Jumlah dokumen} & \textbf{Lama (detik)} & \textbf{Data yang dicek} & \textbf{Benar, langsung dipakai} & \textbf{Benar, tapi diminta dicek} & \textbf{Salah / kosong, diminta dicek} & \textbf{Salah tapi langsung dipakai} \\\midrule\endfirsthead\toprule \textbf{Jumlah dokumen} & \textbf{Lama (detik)} & \textbf{Data yang dicek} & \textbf{Benar, langsung dipakai} & \textbf{Benar, tapi diminta dicek} & \textbf{Salah / kosong, diminta dicek} & \textbf{Salah tapi langsung dipakai} \\\midrule\endhead\bottomrule\endfoot
+\textbf{3} & 1,3 & 17 & 16 & 0 & 1 & 0 \\
+\textbf{5} & 2,7 & 26 & 24 & 0 & 2 & 0 \\
+\textbf{7} & 3,5 & 39 & 36 & 0 & 2 & 1 \\
+\textbf{10} & 5,2 & 61 & 58 & 0 & 2 & 1 \\
+\textbf{15} & 7,1 & 89 & 81 & 2 & 4 & 2 \\
+\textbf{20} & 9,7 & 124 & 115 & 2 & 5 & 2 \\
+\textbf{30} & 14,8 & 188 & 176 & 5 & 5 & 2 \\
+\textbf{40} & 20,0 & 259 & 241 & 8 & 8 & 2 \\
+\textbf{50} & 24,9 & 333 & 311 & 10 & 10 & 2 \\
+\textbf{60} & 30,6 & 422 & 394 & 13 & 12 & 3 \\
+\end{longtable}}
+\chart{\begin{tikzpicture}[font=\sffamily\footnotesize]
+\definecolor{obenarotomatis}{HTML}{0AAC23}
+\definecolor{obenardicek}{HTML}{84B9F3}
+\definecolor{otertahan}{HTML}{FBB315}
+\definecolor{osalahlolos}{HTML}{DC3C3D}
+\node[left] at (0,0.00) {n = 3};
+\fill[obenarotomatis] (0.020,-0.19) rectangle (9.862,0.19);
+\node[text=white] at (4.941,0.00) {16};
+\fill[otertahan] (9.902,-0.19) rectangle (10.480,0.19);
+\node[text=black] at (10.191,0.00) {1};
+\node[left] at (0,-0.60) {n = 5};
+\fill[obenarotomatis] (0.020,-0.79) rectangle (9.672,-0.41);
+\node[text=white] at (4.846,-0.60) {24};
+\fill[otertahan] (9.712,-0.79) rectangle (10.480,-0.41);
+\node[text=black] at (10.096,-0.60) {2};
+\node[left] at (0,-1.20) {n = 7};
+\fill[obenarotomatis] (0.020,-1.39) rectangle (9.672,-1.01);
+\node[text=white] at (4.846,-1.20) {36};
+\fill[otertahan] (9.712,-1.39) rectangle (10.211,-1.01);
+\fill[osalahlolos] (10.251,-1.39) rectangle (10.480,-1.01);
+\node[left] at (0,-1.80) {n = 10};
+\fill[obenarotomatis] (0.020,-1.99) rectangle (9.964,-1.61);
+\node[text=white] at (4.992,-1.80) {58};
+\fill[otertahan] (10.004,-1.99) rectangle (10.308,-1.61);
+\fill[osalahlolos] (10.348,-1.99) rectangle (10.480,-1.61);
+\node[left] at (0,-2.40) {n = 15};
+\fill[obenarotomatis] (0.020,-2.59) rectangle (9.536,-2.21);
+\node[text=white] at (4.778,-2.40) {81};
+\fill[obenardicek] (9.576,-2.59) rectangle (9.772,-2.21);
+\fill[otertahan] (9.812,-2.59) rectangle (10.244,-2.21);
+\fill[osalahlolos] (10.284,-2.59) rectangle (10.480,-2.21);
+\node[left] at (0,-3.00) {n = 20};
+\fill[obenarotomatis] (0.020,-3.19) rectangle (9.718,-2.81);
+\node[text=white] at (4.869,-3.00) {115};
+\fill[obenardicek] (9.758,-3.19) rectangle (9.887,-2.81);
+\fill[otertahan] (9.927,-3.19) rectangle (10.311,-2.81);
+\fill[osalahlolos] (10.351,-3.19) rectangle (10.480,-2.81);
+\node[left] at (0,-3.60) {n = 30};
+\fill[obenarotomatis] (0.020,-3.79) rectangle (9.810,-3.41);
+\node[text=white] at (4.915,-3.60) {176};
+\fill[obenardicek] (9.850,-3.79) rectangle (10.089,-3.41);
+\fill[otertahan] (10.129,-3.79) rectangle (10.368,-3.41);
+\fill[osalahlolos] (10.408,-3.79) rectangle (10.480,-3.41);
+\node[left] at (0,-4.20) {n = 40};
+\fill[obenarotomatis] (0.020,-4.39) rectangle (9.750,-4.01);
+\node[text=white] at (4.885,-4.20) {241};
+\fill[obenardicek] (9.790,-4.39) rectangle (10.075,-4.01);
+\fill[otertahan] (10.115,-4.39) rectangle (10.399,-4.01);
+\fill[osalahlolos] (10.439,-4.39) rectangle (10.480,-4.01);
+\node[left] at (0,-4.80) {n = 50};
+\fill[obenarotomatis] (0.020,-4.99) rectangle (9.786,-4.61);
+\node[text=white] at (4.903,-4.80) {311};
+\fill[obenardicek] (9.826,-4.99) rectangle (10.102,-4.61);
+\fill[otertahan] (10.142,-4.99) rectangle (10.417,-4.61);
+\fill[osalahlolos] (10.457,-4.99) rectangle (10.480,-4.61);
+\node[left] at (0,-5.40) {n = 60};
+\fill[obenarotomatis] (0.020,-5.59) rectangle (9.783,-5.21);
+\node[text=white] at (4.902,-5.40) {394};
+\fill[obenardicek] (9.823,-5.59) rectangle (10.107,-5.21);
+\fill[otertahan] (10.147,-5.59) rectangle (10.405,-5.21);
+\fill[osalahlolos] (10.445,-5.59) rectangle (10.480,-5.21);
+\fill[obenarotomatis] (0.00,-6.25) rectangle (0.22,-6.03); \node[right] at (0.24,-6.15) {Benar, langsung dipakai};
+\fill[obenardicek] (4.66,-6.25) rectangle (4.88,-6.03); \node[right] at (4.90,-6.15) {Benar, diminta dicek};
+\fill[otertahan] (8.81,-6.25) rectangle (9.03,-6.03); \node[right] at (9.05,-6.15) {Salah/kosong, diminta dicek};
+\fill[osalahlolos] (14.15,-6.25) rectangle (14.37,-6.03); \node[right] at (14.39,-6.15) {Salah, langsung dipakai};
+\end{tikzpicture}}{Sebaran hasil per jumlah sampel, PP-OCRv6 small, GPU. Angka di dalam batang adalah jumlah nilai.}
+\chapter{Dokumen Asli Sampel dan Hasil Bacanya}\label{bab:contoh}
+Tiap bagian menampilkan berkas sampel persis seperti yang diunggah, lalu nilai yang seharusnya, nilai yang terbaca, dan hasilnya. Pembaca: PP-OCRv5 mobile + aturan pengambil nilai, lewat aplikasi utuh.
+\warn{\textbf{Hanya sampel buatan yang ditampilkan.} KTP berasal dari himpunan data KTP dummy, Kartu Keluarga berisi keluarga fiktif, dan sertifikat dibuat untuk pengujian. Pindaian asli di \texttt{raw\_google} dan \texttt{raw\_data\_sample\_1} memuat data pribadi orang sungguhan, jadi gambarnya dan isinya tidak ditampilkan di dokumen mana pun. Nomor identitas pada tabel disamarkan, dan pas foto pada gambar KTP ditutup kotak abu-abu (pembacaan tetap dilakukan pada berkas yang utuh).}
+\section{Sampel ke-1: KTP difoto miring dari samping}
+Berkas 865 x 591 piksel, 1 halaman. Dibaca dalam 1,00 detik (di prosesor); dokumen langsung siap. Dari 3 nilai: 3 benar, diterima otomatis.
+\begin{figure}[H]\centering\fbox{\includegraphics[width=0.9\linewidth,keepaspectratio]{sampel/sampel-01.jpg}}\caption{Sampel ke-1 (KTP foto perspektif): berkas asli yang dibaca.}\end{figure}
+{\small\begin{longtable}{@{}p{2.8cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4cm}@{}}\caption{Sampel ke-1: seharusnya dan terbaca}\\\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endfirsthead\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endhead\bottomrule\endfoot
+nik & 110513******6794 & 110513******6794 & \textcolor{okc}{Benar, diterima otomatis} \\
+nama & LIMAR HARJASA HIDAYAT & LIMAR HARJASA HIDAYAT & \textcolor{okc}{Benar, diterima otomatis} \\
+tanggal\_lahir & 1967-10-24 & 1967-10-24 & \textcolor{okc}{Benar, diterima otomatis} \\
+\end{longtable}}
+
+\section{Sampel ke-5: KTP buram}
+Berkas 725 x 451 piksel, 1 halaman. Dibaca dalam 1,40 detik (di prosesor); dokumen langsung siap. Dari 3 nilai: 3 benar, diterima otomatis.
+\begin{figure}[H]\centering\fbox{\includegraphics[width=0.9\linewidth,keepaspectratio]{sampel/sampel-05.jpg}}\caption{Sampel ke-5 (KTP buram): berkas asli yang dibaca.}\end{figure}
+{\small\begin{longtable}{@{}p{2.8cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4cm}@{}}\caption{Sampel ke-5: seharusnya dan terbaca}\\\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endfirsthead\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endhead\bottomrule\endfoot
+nik & 167404******8801 & 167404******8801 & \textcolor{okc}{Benar, diterima otomatis} \\
+nama & YONO BAHUWARNA DONGORAN & YONO BAHUWARNA DONGORAN & \textcolor{okc}{Benar, diterima otomatis} \\
+tanggal\_lahir & 2008-02-12 & 2008-02-12 & \textcolor{okc}{Benar, diterima otomatis} \\
+\end{longtable}}
+
+\section{Sampel ke-11: KTP beresolusi rendah}
+Berkas 398 x 248 piksel, 1 halaman. Dibaca dalam 0,88 detik (di prosesor); dokumen dikirim untuk dicek petugas. Dari 3 nilai: 1 benar, tetap dicek, 2 ditahan untuk dicek.
+\begin{figure}[H]\centering\fbox{\includegraphics[width=0.9\linewidth,keepaspectratio]{sampel/sampel-11.jpg}}\caption{Sampel ke-11 (KTP resolusi rendah): berkas asli yang dibaca.}\end{figure}
+{\small\begin{longtable}{@{}p{2.8cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4cm}@{}}\caption{Sampel ke-11: seharusnya dan terbaca}\\\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endfirsthead\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endhead\bottomrule\endfoot
+nik & 740111******0835 & 740111******0835 & \textcolor{heldc}{Benar, tetap dicek} \\
+nama & DEWI MELANI & DEWI MELAN & \textcolor{heldc}{Ditahan untuk dicek} \\
+tanggal\_lahir & 1981-11-03 & Gol Darah-sA & \textcolor{heldc}{Ditahan untuk dicek} \\
+\end{longtable}}
+
+\section{Sampel ke-7: KTP terkena pantulan cahaya}
+Berkas 725 x 451 piksel, 1 halaman. Dibaca dalam 1,38 detik (di prosesor); dokumen dikirim untuk dicek petugas. Dari 3 nilai: 3 benar, diterima otomatis.
+\begin{figure}[H]\centering\fbox{\includegraphics[width=0.9\linewidth,keepaspectratio]{sampel/sampel-07.jpg}}\caption{Sampel ke-7 (KTP silau): berkas asli yang dibaca.}\end{figure}
+{\small\begin{longtable}{@{}p{2.8cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4cm}@{}}\caption{Sampel ke-7: seharusnya dan terbaca}\\\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endfirsthead\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endhead\bottomrule\endfoot
+nik & 331022******0150 & 331022******0150 & \textcolor{okc}{Benar, diterima otomatis} \\
+nama & ELMA ANITA SUDIATI & ELMA ANITA SUDIATI & \textcolor{okc}{Benar, diterima otomatis} \\
+tanggal\_lahir & 1976-06-25 & 1976-06-25 & \textcolor{okc}{Benar, diterima otomatis} \\
+\end{longtable}}
+
+\section{Sampel ke-4: Kartu Keluarga, tabel kecil}
+Berkas 1754 x 1241 piksel, 1 halaman. Dibaca dalam 2,34 detik (di prosesor); dokumen langsung siap. Dari 6 nilai: 6 benar, diterima otomatis.
+\begin{figure}[H]\centering\fbox{\includegraphics[width=0.9\linewidth,keepaspectratio]{sampel/sampel-04.jpg}}\caption{Sampel ke-4 (KK 2 anggota): berkas asli yang dibaca.}\end{figure}
+{\small\begin{longtable}{@{}p{2.8cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4cm}@{}}\caption{Sampel ke-4: seharusnya dan terbaca}\\\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endfirsthead\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endhead\bottomrule\endfoot
+baris 1: nik & 321101******0010 & 321101******0010 & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 1: nama\_lengkap & AHMAD FAUZAN PRATAMA & AHMAD FAUZAN PRATAMA & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 1: tanggal\_lahir & 1975-02-22 & 1975-02-22 & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 2: nik & 321101******0011 & 321101******0011 & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 2: nama\_lengkap & AHMAD FAUZI PRATAMA & AHMAD FAUZI PRATAMA & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 2: tanggal\_lahir & 1977-04-23 & 1977-04-23 & \textcolor{okc}{Benar, diterima otomatis} \\
+\end{longtable}}
+
+\section{Sampel ke-28: Kartu Keluarga, tabel padat}
+Berkas 1754 x 1241 piksel, 1 halaman. Dibaca dalam 3,62 detik (di prosesor); dokumen langsung siap. Dari 15 nilai: 15 benar, diterima otomatis.
+\begin{figure}[H]\centering\fbox{\includegraphics[width=0.9\linewidth,keepaspectratio]{sampel/sampel-28.jpg}}\caption{Sampel ke-28 (KK 5 anggota): berkas asli yang dibaca.}\end{figure}
+{\small\begin{longtable}{@{}p{2.8cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4cm}@{}}\caption{Sampel ke-28: seharusnya dan terbaca}\\\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endfirsthead\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endhead\bottomrule\endfoot
+baris 1: nik & 321101******0050 & 321101******0050 & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 1: nama\_lengkap & GREGORIUS ALEXANDER HENDRAWAN WIBISONO & GREGORIUS ALEXANDER HENDRAWAN WIBISONO & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 1: tanggal\_lahir & 1975-12-20 & 1975-12-20 & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 2: nik & 321101******0051 & 321101******0051 & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 2: nama\_lengkap & BAGUS ADITYA NUGROHO & BAGUS ADITYA NUGROHO & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 2: tanggal\_lahir & 1977-12-27 & 1977-12-27 & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 3: nik & 321101******0052 & 321101******0052 & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 3: nama\_lengkap & BAGAS ADITYA NUGROHO & BAGAS ADITYA NUGROHO & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 3: tanggal\_lahir & 2005-07-02 & 2005-07-02 & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 4: nik & 321101******0053 & 321101******0053 & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 4: nama\_lengkap & INDAH SETIAWAN & INDAH SETIAWAN & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 4: tanggal\_lahir & 2007-02-16 & 2007-02-16 & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 5: nik & 321101******0054 & 321101******0054 & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 5: nama\_lengkap & INDAH SETIAWAN & INDAH SETIAWAN & \textcolor{okc}{Benar, diterima otomatis} \\
+baris 5: tanggal\_lahir & 2009-03-16 & 2009-03-16 & \textcolor{okc}{Benar, diterima otomatis} \\
+\end{longtable}}
+
+\section{Sampel ke-2: Sertifikat berbahasa Indonesia, label dan nilai sebaris}
+Berkas 1241 x 1754 piksel, 1 halaman. Dibaca dalam 1,71 detik (di prosesor); dokumen langsung siap. Dari 11 nilai: 11 benar, diterima otomatis.
+\begin{figure}[H]\centering\fbox{\includegraphics[height=0.5\textheight,keepaspectratio]{sampel/sampel-02.jpg}}\caption{Sampel ke-2 (Sertifikat coo\_ska-id-colon): berkas asli yang dibaca.}\end{figure}
+{\small\begin{longtable}{@{}p{2.8cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4cm}@{}}\caption{Sampel ke-2: seharusnya dan terbaca}\\\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endfirsthead\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endhead\bottomrule\endfoot
+nomor\_sertifikat & E-2026/ID/004417 & E-2026/ID/004417 & \textcolor{okc}{Benar, diterima otomatis} \\
+tanggal\_terbit & 2026-03-14 & 2026-03-14 & \textcolor{okc}{Benar, diterima otomatis} \\
+penerbit & Kementerian Perdagangan Republik Indonesia & Kementerian Perdagangan Republik Indonesia & \textcolor{okc}{Benar, diterima otomatis} \\
+eksportir & PT Nusantara Kopi Ekspor & PT Nusantara Kopi Ekspor & \textcolor{okc}{Benar, diterima otomatis} \\
+penerima\_barang & Hamburg Coffee Trading GmbH & Hamburg Coffee Trading GmbH & \textcolor{okc}{Benar, diterima otomatis} \\
+negara\_asal & Indonesia & Indonesia & \textcolor{okc}{Benar, diterima otomatis} \\
+negara\_tujuan & Jerman & Jerman & \textcolor{okc}{Benar, diterima otomatis} \\
+deskripsi\_barang & Kopi arabika biji hijau 320 karung & Kopi arabika biji hijau 320 karung & \textcolor{okc}{Benar, diterima otomatis} \\
+kode\_hs & 0901.11.10 & 0901.11.10 & \textcolor{okc}{Benar, diterima otomatis} \\
+nomor\_invoice & INV/2026/0388 & INV/2026/0388 & \textcolor{okc}{Benar, diterima otomatis} \\
+tipe\_sertifikat & coo\_ska & coo\_ska & \textcolor{okc}{Benar, diterima otomatis} \\
+\end{longtable}}
+
+\section{Sampel ke-42: Polis penjaminan, nilai di bawah label}
+Berkas 1241 x 1754 piksel, 1 halaman. Dibaca dalam 1,61 detik (di prosesor); dokumen langsung siap. Dari 10 nilai: 10 benar, diterima otomatis.
+\begin{figure}[H]\centering\fbox{\includegraphics[height=0.5\textheight,keepaspectratio]{sampel/sampel-42.jpg}}\caption{Sampel ke-42 (Sertifikat polis\_penjaminan-id-stacked): berkas asli yang dibaca.}\end{figure}
+{\small\begin{longtable}{@{}p{2.8cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{4cm}@{}}\caption{Sampel ke-42: seharusnya dan terbaca}\\\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endfirsthead\toprule \textbf{Data} & \textbf{Seharusnya} & \textbf{Terbaca} & \textbf{Hasil} \\\midrule\endhead\bottomrule\endfoot
+nomor\_sertifikat & ECI/LPEI/2026/00582 & ECI/LPEI/2026/00582 & \textcolor{okc}{Benar, diterima otomatis} \\
+tanggal\_terbit & 2026-02-02 & 2026-02-02 & \textcolor{okc}{Benar, diterima otomatis} \\
+penerbit & Indonesia Eximbank (LPEI) & Indonesia Eximbank (LPEI) & \textcolor{okc}{Benar, diterima otomatis} \\
+tertanggung & PT Tekstil Ekspor Maju & PT Tekstil Ekspor Maju & \textcolor{okc}{Benar, diterima otomatis} \\
+nilai\_pertanggungan & USD 2000000.00 & USD 2000000.00 & \textcolor{okc}{Benar, diterima otomatis} \\
+pembeli\_luar\_negeri & Pacific Garments Inc & Pacific Garments Inc & \textcolor{okc}{Benar, diterima otomatis} \\
+persentase\_pertanggungan & 90\% & 90\% & \textcolor{okc}{Benar, diterima otomatis} \\
+tanggal\_mulai & 2026-02-03 & 2026-02-03 & \textcolor{okc}{Benar, diterima otomatis} \\
+tanggal\_akhir & 2027-02-02 & 2027-02-02 & \textcolor{okc}{Benar, diterima otomatis} \\
+tipe\_sertifikat & polis\_penjaminan & polis\_penjaminan & \textcolor{okc}{Benar, diterima otomatis} \\
+\end{longtable}}
+
+\chapter{Pindaian Asli}\label{bab:asli}
+Folder \texttt{raw\_data\_sample\_1} berisi pindaian sungguhan tanpa kunci jawaban. Karena itu ketepatan tidak bisa dihitung; yang dilaporkan adalah waktu, seberapa banyak kata yang dibaca sama dengan pembaca acuan (PP-OCRv5 di prosesor), dan apa yang dilakukan aplikasi.
+{\small\begin{longtable}{@{}p{4.2cm}rrrp{2.6cm}p{2.8cm}@{}}\caption{Pindaian asli: seluruh berkas, per model}\\\toprule \textbf{Model} & \textbf{Detik total} & \textbf{Detik/hal.} & \textbf{Kata} & \textbf{Sama dengan acuan} & \textbf{Masalah} \\\midrule\endfirsthead\toprule \textbf{Model} & \textbf{Detik total} & \textbf{Detik/hal.} & \textbf{Kata} & \textbf{Sama dengan acuan} & \textbf{Masalah} \\\midrule\endhead\bottomrule\endfoot
+PP-OCRv5 mobile, CPU & 82,5 & 5,5 & 1528 & acuan & tidak ada \\
+PP-OCRv5 mobile, GPU & 25,9 & 1,7 & 1505 & 1473 dari 1528 & tidak ada \\
+PP-OCRv6 small, CPU & 45,2 & 3,0 & 1483 & 1161 dari 1528 & tidak ada \\
+PP-OCRv6 small, GPU & 28,2 & 1,9 & 1483 & 1161 dari 1528 & tidak ada \\
+PP-OCRv6 medium, CPU & 235,1 & 15,7 & 1502 & 1183 dari 1528 & tidak ada \\
+PP-OCRv6 medium, GPU & 188,5 & 12,6 & 1502 & 1183 dari 1528 & 8 pindah ke CPU \\
+PaddleOCR-VL-1.5 & 131,8 & 8,8 & 3501 & 751 dari 1528 & 3 hal. berulang, 5 hal. terpotong \\
+PaddleOCR-VL-1.6 & 114,1 & 7,6 & 2850 & 764 dari 1528 & 3 hal. berulang, 4 hal. terpotong \\
+PaddleOCR-VL-1.6 + PP-DocLayoutV3 & 133,2 & 8,9 & 2335 & 998 dari 1528 & tidak ada \\
+\end{longtable}}
+
+{\small\begin{longtable}{@{}p{3.6cm}rp{3.6cm}p{2.4cm}rp{1.8cm}@{}}\caption{Pindaian asli: yang dilakukan aplikasi}\\\toprule \textbf{Pembaca} & \textbf{Detik} & \textbf{Berkas} & \textbf{Nilai terisi} & \textbf{Baris KK} & \textbf{NIK sah} \\\midrule\endfirsthead\toprule \textbf{Pembaca} & \textbf{Detik} & \textbf{Berkas} & \textbf{Nilai terisi} & \textbf{Baris KK} & \textbf{NIK sah} \\\midrule\endhead\bottomrule\endfoot
+PP-OCRv5 mobile, CPU & 142,4 & 1 siap, 4 dicek, 0 gagal & 20 (19 otomatis) & 17 & 18 dari 20 \\
+PP-OCRv5 mobile, GPU & 25,3 & 1 siap, 4 dicek, 0 gagal & 20 (19 otomatis) & 17 & 18 dari 20 \\
+PP-OCRv6 small, GPU & 29,7 & 1 siap, 4 dicek, 0 gagal & 23 (20 otomatis) & 17 & 20 dari 20 \\
+\end{longtable}}
+
+\warn{\textbf{Kesepakatan bukan ketepatan.} Dua pembaca yang sepakat kemungkinan besar benar; yang tidak sepakat adalah tempat orang perlu melihat. Untuk angka ketepatan sungguhan, taruh \texttt{kunci-jawaban.csv} (kolom \texttt{berkas,nama\_data,nilai}) di folder itu, atau cek nilainya di aplikasi.}
+\shot{benchmark-baca-17-asli.png}{Hasil pada pindaian asli: waktu per jumlah berkas, kesepakatan antar-pembaca, dan yang dilakukan aplikasi.}
+\chapter{Pertanyaan yang Sering Muncul}
+{\small\begin{longtable}{@{}p{5.2cm}p{10.2cm}@{}}\caption{Pertanyaan yang sering muncul}\\\toprule \textbf{Pertanyaan} & \textbf{Jawaban} \\\midrule\endfirsthead\toprule \textbf{Pertanyaan} & \textbf{Jawaban} \\\midrule\endhead\bottomrule\endfoot
+Mengapa waktu di prosesor naik-turun? & Laptop membagi prosesor dengan pekerjaan lain dan menurunkan kecepatan saat panas. Waktu di kartu grafis stabil. \\
+Mengapa nilai lewat aplikasi lebih banyak daripada nilai tercetak? & Aplikasi juga harus mengenali jenis sertifikat, yang tidak tercetak sebagai satu kata. \\
+Apakah angka ini berlaku untuk dokumen nasabah? & Belum. Dokumen berkunci jawaban adalah data buatan. Untuk dokumen asli dibutuhkan kunci jawaban atau hasil pengecekan petugas. \\
+Mengapa model penglihatan lebih lambat? & Ia menulis ulang seluruh isi halaman kata demi kata, sedangkan OCR mengenali semua baris sekaligus. \\
+Bagaimana menambah pengujian baru? & Jalankan \texttt{python -m scripts.benchmark\_reading} (tambahkan \texttt{-{}-dir <folder>} untuk folder pindaian), lalu \texttt{python -m scripts.generate\_benchmark\_book}. Buku, tabel, dan gambar terbarui sendiri. \\
+Apa arti ``belum diukur''? & Pengujian itu belum dijalankan atau gagal. Tidak ada angka yang diisi dengan perkiraan. \\
+\end{longtable}}
+\end{document}

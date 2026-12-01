@@ -163,7 +163,33 @@ def test_full_a7_website_end_to_end_flow(pg_db: DatabaseManager, tmp_path: Path)
         assert reviewer_kk_preview.status_code == 200
         assert reviewer_kk_preview.headers["content-type"] == "image/png"
 
-        # 6. Evaluator cannot run ground-truth compare on non-DEMO uploaded client document
+        # 5b. KK member evidence endpoint & NIK review update
+        kk_detail = client.get(f"/api/v1/documents/{kk_doc['document_id']}", headers=klien_hdr).json()
+        assert kk_detail["processed_pages_count"] >= 1
+        first_member = kk_detail["kk_members"][0]
+        klien_member_ev = client.get(
+            f"/api/v1/documents/{kk_doc['document_id']}/evidence/{first_member['id']}",
+            headers=klien_hdr,
+        ).json()
+        assert klien_member_ev["type"] == "kk_member"
+        assert klien_member_ev["crop_png_base64"] is None  # klien-demo lacks pii:read_unmasked
+        assert "*" in (klien_member_ev["field_value"] or "")
+
+        rev_member_patch = client.patch(
+            f"/api/v1/documents/{kk_doc['document_id']}/review",
+            headers=reviewer_hdr,
+            json={
+                "target_type": "kk_member",
+                "target_id": first_member["id"],
+                "new_value": "3201011205900007",
+                "reason": "Verifikasi NIK anggota KK dari kartu sumber",
+            },
+        )
+        assert rev_member_patch.status_code == 200
+        assert rev_member_patch.json()["nik"] == "3201011205900007"
+
+        # 6. Evaluator cannot run ground-truth compare on non-DEMO uploaded client document,
+        #    and document_id=None queries never retrieve non-DEMO client chunks (Adendum-LC-Kakao.pdf).
         non_demo_eval = client.post(
             "/api/v1/eval/compare",
             headers=eval_hdr,
@@ -182,6 +208,29 @@ def test_full_a7_website_end_to_end_flow(pg_db: DatabaseManager, tmp_path: Path)
             },
         )
         assert non_demo_eval.status_code == 403
+
+        unscoped_eval = client.post(
+            "/api/v1/eval/compare",
+            headers=eval_hdr,
+            json={
+                "mode": "isolated_model",
+                "preset_suite": "exim-demo",
+                "models": ["Qwen3-4B-Q4_K_M.gguf"],
+                "auto_spawn_gpu": False,
+                "samples": [
+                    {
+                        "question": "Berapa jam kerja batas waktu verifikasi dokumen pengapalan kakao?",
+                        "ground_truth": "3 jam kerja",
+                        "document_id": None,
+                    }
+                ],
+            },
+        )
+        assert unscoped_eval.status_code == 200
+        unscoped_out = unscoped_eval.json()["items"][0]["outputs"]["iso__Qwen3-4B-Q4_K_M__hybrid__full"]
+        # Non-demo Adendum-LC-Kakao.pdf (new_doc_id, "3 jam kerja") must NEVER be retrieved or cited when demo_only=True
+        assert all(c.get("document_id") != new_doc_id for c in unscoped_out.get("citations", []))
+        assert "3 jam kerja" not in (unscoped_out.get("answer") or "")
 
 
 def test_concurrent_embedding_and_tokenizer_thread_safety() -> None:

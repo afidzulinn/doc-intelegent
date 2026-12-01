@@ -30,8 +30,17 @@ class Settings(BaseSettings):
 
     offline_mode: bool = True
 
-    embedding_model_path: Path = REPO_ROOT / "models" / "multilingual-e5-small"
     paddle_cache_dir: Path = REPO_ROOT / "models" / "paddleocr"
+    # One of the keys in app.ocr_engines.ENGINES. Changing it needs a restart.
+    ocr_engine: str = "ppocrv5_mobile"
+    # "auto" uses ONNX Runtime when the engine has inference.onnx files, otherwise Paddle.
+    ocr_backend: str = "auto"
+    # "cpu" or "gpu". The card is reached through onnxruntime-gpu (see app.ocr_gpu for what it needs).
+    ocr_device: str = "cpu"
+    # The most graphics memory the OCR may take when it reads on the card, shared by its three models.
+    ocr_gpu_memory_mb: int = 3072
+    # TEMPORARY until the RAG modules are deleted (a benchmark still imports them)
+    embedding_model_path: Path = REPO_ROOT / "models" / "multilingual-e5-small"
     llm_transport: Literal["langchain", "httpx", "ai_sdk"] = "langchain"
     llm_server_url: str = "http://127.0.0.1:8081"
     llm_model_name: str = "Qwen3-1.7B-Q4_K_M.gguf"

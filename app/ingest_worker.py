@@ -15,8 +15,8 @@ from sqlalchemy.orm import Session
 from app import PIPELINE_VERSION
 from app.config import settings
 from app.db import DatabaseManager
-from app.embeddings import EmbeddingEngine
-from app.ingest_pipeline import extract_version, index_sections, publish_version
+from app.field_regions import RegionTemplate, load_templates
+from app.ingest_pipeline import extract_version, publish_version
 from app.ocr import OCRWord, PageInspectionResult, inspect_pdf_page_or_ocr, prepare_ocr_for_page
 from app.security import EncryptedFileStore, enable_offline_network_guard, get_safe_logger
 
@@ -41,7 +41,6 @@ class IngestWorker:
         db: DatabaseManager,
         store: EncryptedFileStore,
         worker_id: str = "worker-1",
-        embedder: EmbeddingEngine | None = None,
         page_timeout_seconds: float | None = None,
         max_memory_mb: int | None = None,
         page_hook: Callable[[int], None] | None = None,
@@ -49,7 +48,6 @@ class IngestWorker:
         self.db = db
         self.store = store
         self.worker_id = worker_id
-        self.embedder = embedder or EmbeddingEngine.shared()
         self.page_timeout_seconds = page_timeout_seconds or float(settings.worker_page_timeout_seconds)
         self.max_memory_mb = max_memory_mb or settings.worker_max_memory_mb
         self.page_hook = page_hook
@@ -181,12 +179,16 @@ class IngestWorker:
     def _execute_version_pipeline(self, document_id: str, version_id: str, tenant_id: str) -> None:
         pages = self._load_version_pages(document_id, version_id, tenant_id)
         version_prefix = f"{tenant_id}/{document_id}/{version_id}"
-        document = extract_version(pages, self.store, version_prefix)
-        chunks = index_sections(document.sections, self.embedder)
 
-        # Take the document lock only after OCR, extraction and embedding have finished.
+        def taught(doc_kind: str) -> list[RegionTemplate]:
+            with self._session(tenant_id) as session:
+                return load_templates(session, doc_kind)
+
+        document = extract_version(pages, self.store, version_prefix, taught_templates=taught)
+
+        # Take the document lock only after OCR and extraction have finished.
         with self._session(tenant_id) as session:
-            publish_version(session, document_id, version_id, tenant_id, document, chunks)
+            publish_version(session, document_id, version_id, tenant_id, document)
 
     def _load_version_pages(self, document_id: str, version_id: str, tenant_id: str) -> list[PageInspectionResult]:
         with self._session(tenant_id) as s:
@@ -224,6 +226,7 @@ class IngestWorker:
                     words=[OCRWord(word["text"], word["bbox"], word["confidence"]) for word in cached["words"]],
                     full_text=cached["full_text"],
                     low_resolution=bool(cached.get("low_resolution", False)),
+                    page_size=tuple(cached["page_size"]) if cached.get("page_size") else None,
                 ))
                 continue
 
@@ -235,6 +238,7 @@ class IngestWorker:
                 "text_quality_score": res.text_quality_score,
                 "full_text": res.full_text,
                 "low_resolution": res.low_resolution,
+                "page_size": list(res.page_size) if res.page_size else None,
                 "words": [{"text": w.text, "bbox": w.bbox, "confidence": w.confidence} for w in res.words],
             }
             self.store.save_bytes(ocr_key, json.dumps(serialized).encode("utf-8"))

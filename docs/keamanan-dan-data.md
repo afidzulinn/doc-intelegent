@@ -21,22 +21,19 @@ Satu halaman KTP atau KK di dalam bundel membuat seluruh berkas menjadi `sensiti
 
 ## Akun demo
 
-| Akun | Bisa | Tidak bisa |
-| --- | --- | --- |
-| `klien-demo` | Unggah, baca, dan tanya dokumen tenant `exim-demo`; NIK tampil tersamar | Membuka gambar asli KTP/KK, halaman Evaluasi dan Sizing |
-| `reviewer-demo` | Semua milik `klien-demo`, ditambah membuka gambar asli dan memverifikasi field | Halaman Evaluasi dan Sizing |
-| `evaluator-admin` | Semua halaman, perbandingan model, ekspor dataset, hapus dokumen | |
+Demo memakai satu akun, `admin` (sandi `EximDemo2026!`, hanya untuk demo), yang memegang semua izin di ruang kerja `exim-demo`: unggah, baca, membuka gambar asli KTP/KK, mengecek dan membetulkan nilai, menandai letak nilai di gambar, dan hapus dokumen.
 
-Sandi ketiganya `EximDemo2026!` dan hanya untuk demo.
+Akun `klien-demo`, `reviewer-demo`, `evaluator-admin`, dan `tamu-cabang` dari versi sebelumnya dihapus saat server menyala; dokumen miliknya dialihkan ke `admin`.
+
+Pemisahan izin tidak dihapus dari server. Setiap permintaan tetap dicek terhadap izin akun (`doc:read`, `doc:review`, `pii:read_unmasked`, dan seterusnya) dan terhadap ruang kerjanya, dan uji otomatis tetap membuktikan bahwa akun tanpa izin ditolak. Untuk pemakaian nyata dengan banyak orang, akun yang lebih sempit tinggal dibuat; satu akun bersama membuat jejak audit tidak bisa membedakan siapa yang mengubah apa.
 
 ## Hal yang masih terbuka
 
 - Dokumen lama tidak diklasifikasi ulang saat aturan berubah. Aturan baru berlaku untuk unggahan baru.
-- Jawaban chat tampil saat model menulis, sebelum pemeriksaan bukti selesai. Bila pemeriksaan gagal, teksnya ditarik. Bila izin dicabut di tengah jawaban, paling lama sekitar satu detik teks masih bisa tampil.
 - Berkas DOCX dan XLSX asli tidak disimpan; yang disimpan PDF hasil konversinya.
 
 ## Tujuan pemrosesan dan retensi
 
-Tujuan MVP adalah mengekstrak field yang diperlukan untuk verifikasi KTP/KK, menerbitkan lookup metadata sertifikat, serta menjawab pertanyaan berdasarkan bukti dokumen yang diizinkan. Pencarian naratif dibatasi pada bagian sertifikat dan dokumen umum yang disetujui oleh pipeline. NIK mengikuti izin dan masking. Simpan dokumen, OCR, dan crop pada penyimpanan privat terenkripsi. Log dan audit mencatat kejadian dan ID dengan redaksi field sensitif. Jalur penghapusan menghapus indeks aktif, field, halaman, serta blob lokal terkait.
+Tujuan pemrosesan adalah mengekstrak field yang diperlukan dari dokumen yang dipindai atau diunggah (KTP, KK, sertifikat, dan dokumen lain) beserta bukti letaknya, untuk dicek petugas dan dipakai sistem lain. Tidak ada tanya jawab atau pencarian isi dokumen. NIK mengikuti izin dan masking. Simpan dokumen, OCR, dan crop pada penyimpanan privat terenkripsi. Log dan audit mencatat kejadian dan ID dengan redaksi field sensitif. Jalur penghapusan menghapus field, halaman, serta blob lokal terkait.
 
 Pemilik sistem atau pengendali data perlu menetapkan dasar dan tujuan pemrosesan setiap jenis dokumen, daftar field wajib termasuk kebutuhan NIK penuh, peran yang boleh melihat atau mengunduh sumber asli, masa simpan per jenis data, prosedur penghapusan di cadangan, serta proses permintaan subjek data. Nilai 30 hari di konfigurasi adalah usulan retensi cadangan. Verifikasi penghapusan salinan cadangan memerlukan job retensi yang ditetapkan oleh pemilik sistem.

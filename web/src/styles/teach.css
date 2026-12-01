@@ -1,0 +1,131 @@
+/* Pointing at a value on the page: the picture to draw on, the box, and the list of lessons. */
+
+.teach-dialog {
+  width: min(1120px, 100%);
+}
+
+.teach-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.teach-head h2 {
+  margin: 0;
+  font-size: 1.12rem;
+}
+
+.teach-head .section-caption {
+  margin: 2px 0 0;
+}
+
+.teach-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.teach-hint {
+  margin: 0 0 8px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.teach-side {
+  display: grid;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+}
+
+.teach-side .field-group {
+  margin: 0;
+}
+
+.teach-status {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.teach-note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+.region-picker {
+  position: relative;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #ffffff;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.region-picker img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.region-box {
+  position: absolute;
+  border: 2px solid #3538a5;
+  background: rgba(53, 56, 165, 0.16);
+  pointer-events: none;
+}
+
+.region-box[data-drawing="true"] {
+  border-style: dashed;
+}
+
+.field-empty {
+  color: var(--ink-3);
+  font-style: italic;
+}
+
+.lessons-panel {
+  margin-bottom: 18px;
+  padding: 4px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+
+.lessons-panel > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.lessons-panel[open] {
+  padding-bottom: 14px;
+}
+
+.lessons-panel > .section-caption {
+  margin: 0 0 12px;
+  max-width: 78ch;
+}
+
+@media (max-width: 860px) {
+  .teach-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .teach-side {
+    position: static;
+  }
+}

@@ -1,8 +1,7 @@
-"""Shared pytest fixtures for PostgreSQL + pgvector + RLS and temporary encrypted storage."""
+"""Shared pytest fixtures: a private PostgreSQL with RLS, migrated and emptied for each test."""
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Iterator
 
 import pgserver

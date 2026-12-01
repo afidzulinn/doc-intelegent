@@ -185,55 +185,6 @@ UNSTAMPED_MEMOS: list[tuple[str, str, list[str], str]] = [
 ]
 
 
-# ---------------------------------------------------------------- QA for the standar pelayanan PDF
-def _qa(question: str, answer: str, page: int | None, kind: str) -> dict[str, Any]:
-    return {"question": question, "ground_truth": answer, "expected_pages": [page] if page else [], "kind": kind, "answerable": page is not None}
-
-
-SP_QA: list[dict[str, Any]] = [
-    _qa("Apa produk pelayanan dari layanan tatap muka akta kelahiran?", "Kutipan akta kelahiran, Kartu Keluarga (KK), dan KIA bagi penduduk di bawah 17 tahun", 10, "produk"),
-    _qa("Apa produk pelayanan akta pengakuan anak?", "Kutipan akta pengakuan anak dan kutipan akta kelahiran yang memuat catatan pinggir tentang pengakuan anak", 11, "produk"),
-    _qa("Dokumen apa yang diterbitkan dari pencatatan pengangkatan anak?", "Kutipan akta kelahiran yang memuat catatan pinggir tentang pengangkatan anak", 14, "produk"),
-    _qa("Apa saja produk pelayanan pencatatan perubahan status kewarganegaraan?", "Surat Keterangan Pelaporan Perubahan Status Kewarganegaraan, KK, dan KTP-el", 15, "produk"),
-    _qa("Apa produk pelayanan akta perkawinan?", "Kutipan akta perkawinan", 20, "produk"),
-    _qa("Apa produk pelayanan akta perceraian?", "Kutipan akta perceraian", 20, "produk"),
-    _qa("Apa produk pelayanan akta kematian?", "Kutipan akta kematian serta KK dan KTP-el bagi suami/istri yang masih hidup dengan status cerai mati", 21, "produk"),
-    _qa("Apa produk pelayanan Kartu Identitas Anak?", "Kartu Identitas Anak (KIA)", 26, "produk"),
-    _qa("Apa produk pelayanan Surat Keterangan Pindah WNI?", "Surat Keterangan Pindah (SKP) WNI", 29, "produk"),
-    _qa("Apa produk pelayanan fasilitasi pindah penduduk dari luar daerah?", "KK", 30, "produk"),
-    _qa("Apa produk pelayanan pendaftaran penduduk terlantar?", "NIK dan KK", 31, "produk"),
-    _qa("Apa produk pelayanan aktivasi Identitas Kependudukan Digital?", "Identitas Kependudukan Digital", 32, "produk"),
-    _qa("Apa produk pelayanan Surat Keterangan Tempat Tinggal?", "SKTT", 32, "produk"),
-    _qa("Apa produk pelayanan sinkronisasi data NIK?", "Data NIK aktif", 33, "produk"),
-    _qa("Apa produk pelayanan akta kelahiran pada layanan daring?", "PIN dan barcode yang terkirim melalui email untuk dapat mencetak mandiri", 37, "produk"),
-    _qa("Berapa lama waktu pelayanan akta kelahiran tatap muka?", "Paling lambat 3 hari kerja setelah data dan persyaratan dinyatakan lengkap dan benar", 9, "waktu"),
-    _qa("Berapa lama waktu pelayanan akta perkawinan?", "Paling lambat 3 hari kerja setelah data dan persyaratan dinyatakan lengkap dan benar", 19, "waktu"),
-    _qa("Berapa lama waktu pelayanan akta kematian?", "Paling lambat 3 hari kerja setelah data dan persyaratan dinyatakan lengkap dan benar", 21, "waktu"),
-    _qa("Berapa lama waktu pelayanan Kartu Identitas Anak?", "Paling lambat 3 hari kerja setelah data dan persyaratan dinyatakan lengkap dan benar", 26, "waktu"),
-    _qa("Berapa lama waktu pelayanan SKTT?", "Paling lambat 3 hari kerja setelah data dan persyaratan dinyatakan lengkap dan benar", 32, "waktu"),
-    _qa("Berapa lama waktu pelayanan biodata penduduk?", "Paling lambat 3 hari kerja setelah data dan persyaratan dinyatakan lengkap dan benar", 33, "waktu"),
-    _qa("Apa persyaratan layanan biodata penduduk?", "Fotokopi KK/KTP-el", 33, "persyaratan"),
-    _qa("Berapa orang saksi yang fotokopi KTP-el-nya diperlukan untuk akta kelahiran WNI?", "2 orang saksi", 8, "persyaratan"),
-    _qa("Surat keterangan kelahiran untuk akta kelahiran dapat berasal dari siapa?", "Rumah sakit, klinik, bidan, atau Kepala Desa/Lurah", 8, "persyaratan"),
-    _qa("Berapa hari batas pelaporan pengakuan anak?", "Paling lambat 30 hari sejak tanggal surat pengakuan anak oleh ayah dan disetujui oleh ibu", 6, "definisi"),
-    _qa("Berapa hari batas pelaporan pengesahan anak?", "Paling lambat 30 hari sejak ayah dan ibu melakukan perkawinan dan mendapatkan akta perkawinan", 6, "definisi"),
-    _qa("Pengakuan anak berlaku bagi anak yang orang tuanya dalam kondisi apa?", "Orang tuanya telah melaksanakan perkawinan sah menurut hukum agama tetapi belum sah menurut hukum negara", 6, "definisi"),
-    _qa("Apa itu Kartu Identitas Anak dan untuk usia berapa?", "Identitas resmi anak yang berusia kurang dari 17 tahun dan belum menikah", 6, "definisi"),
-    _qa("Siapa yang menerbitkan Kartu Identitas Anak?", "Dinas Kependudukan dan Pencatatan Sipil Kabupaten/Kota", 6, "definisi"),
-    _qa("Bagaimana PIN aktivasi IKD dikirim kepada penduduk?", "Melalui email", 7, "definisi"),
-    _qa("Data apa yang diisi penduduk saat aktivasi IKD?", "NIK, email, dan nomor HP", 7, "definisi"),
-    _qa("Apa yang dimaksud penduduk nonpermanen?", "WNI yang bertempat tinggal di luar kabupaten/kota tempat tinggalnya, berbeda dengan alamat KTP-el, dan tidak berniat pindah menetap", 7, "definisi"),
-    _qa("Kepada siapa penduduk nonpermanen melaporkan keberadaannya?", "Ketua Rukun Tetangga atau Dukuh setempat", 7, "definisi"),
-    _qa("Siapa saja yang termasuk penduduk rentan administrasi kependudukan?", "Penduduk korban bencana alam, korban bencana sosial, orang terlantar, dan komunitas terpencil", 7, "definisi"),
-    _qa("Apa definisi orang terlantar?", "Warga Negara Indonesia yang karena suatu sebab tidak dapat memenuhi kebutuhannya secara wajar, baik rohani, jasmani, maupun sosial", 7, "definisi"),
-    _qa("Apakah swafoto diperlukan dalam aktivasi IKD?", "Ya, penduduk melakukan swafoto (foto selfie)", 7, "definisi"),
-    _qa("Berapa biaya pembuatan paspor di Kantor Imigrasi Sleman?", "Tidak ada dalam dokumen", None, "tanpa_bukti"),
-    _qa("Berapa plafon maksimal pembiayaan ekspor untuk UKM?", "Tidak ada dalam dokumen", None, "tanpa_bukti"),
-    _qa("Siapa nama Kepala Dinas Dukcapil Sleman tahun 2030?", "Tidak ada dalam dokumen", None, "tanpa_bukti"),
-    _qa("Berapa denda keterlambatan pembayaran pajak kendaraan bermotor?", "Tidak ada dalam dokumen", None, "tanpa_bukti"),
-]
-
-
 # ---------------------------------------------------------------- build
 def _write(rel: str, data: bytes) -> dict[str, Any]:
     path = OUT_DIR / rel
@@ -247,7 +198,6 @@ def build_package() -> dict[str, Any]:
     source = json.loads(SOURCE_MANIFEST.read_text(encoding="utf-8"))["documents"]
     ktps = [d for d in source if d["category"] == "ktp"]
     kks = [d for d in source if d["category"] == "kk"]
-    sp = next(d for d in source if d["category"] == "standar_pelayanan")
     docs: list[dict[str, Any]] = []
 
     distorted: list[bytes] = []
@@ -356,9 +306,6 @@ def build_package() -> dict[str, Any]:
             }
         )
 
-    qa_payload = {"document": sp["file"], "document_sha256": sp["sha256"], "page_numbering": "indeks halaman PDF, mulai 1", "label_status": "silver, disusun dari teks PDF, perlu verifikasi manusia", "items": SP_QA}
-    qa_entry = _write("qa/standar_pelayanan_qa.json", json.dumps(qa_payload, ensure_ascii=False, indent=2).encode("utf-8"))
-
     counts: dict[str, int] = {}
     for d in docs:
         counts[d["category"]] = counts.get(d["category"], 0) + 1
@@ -368,7 +315,6 @@ def build_package() -> dict[str, Any]:
         "derived_from": "dataset/manifest_61.json",
         "total_documents": len(docs),
         "counts_by_category": counts,
-        "qa_sets": [{**qa_entry, "questions": len(SP_QA)}],
         "documents": docs,
     }
     (OUT_DIR / "manifest_messy.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -380,7 +326,6 @@ def main() -> None:
     print(f"Paket uji 2 tersimpan di {OUT_DIR}")
     for category, n in manifest["counts_by_category"].items():
         print(f"  {category:20s} {n}")
-    print(f"  {'qa standar pelayanan':20s} {manifest['qa_sets'][0]['questions']} pertanyaan")
 
 
 if __name__ == "__main__":

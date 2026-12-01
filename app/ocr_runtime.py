@@ -1,0 +1,149 @@
+"""Load the active OCR engine on the fastest backend that works on this machine.
+
+Two backends are known:
+
+- `onnxruntime`: used when every model of the engine has an `inference.onnx` next to its Paddle
+  files. On the reference laptop a certificate scan takes 2 to 3 s this way.
+- `paddle`: the fallback. Detection runs on plain Paddle because it fails under oneDNN on
+  paddlepaddle 3.3.1 (ConvertPirAttribute2RuntimeAttribute); recognition and line orientation are
+  swapped to oneDNN after loading. The same scan takes 6 s or more.
+
+`settings.ocr_backend` is "auto" (prefer onnxruntime), "onnxruntime", or "paddle".
+`settings.ocr_device` is "cpu" or "gpu"; the card is only reachable through the onnxruntime backend.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+from app.config import settings
+from app.ocr_gpu import expose_cuda_libraries, gpu_engine_config, require_gpu
+from app.ocr_engines import LINE_ORIENTATION_MODEL, OcrEngine, active_engine, model_path
+
+COMPONENTS = ("text_detection", "text_recognition", "textline_orientation")
+CPU_THREADS = min(os.cpu_count() or 4, 8)
+
+
+@dataclass
+class LoadedOcr:
+    pipeline: Any
+    engine: OcrEngine
+    backend: str  # "onnxruntime" | "paddle"
+    device: str = "cpu"  # "cpu" | "gpu"
+    cpu_fallback: Any = None  # a processor copy, built the first time a page does not fit on the card
+
+
+def onnx_available(engine: OcrEngine) -> bool:
+    return all((model_path(name) / "inference.onnx").is_file() for name in engine.models)
+
+
+def choose_backend(engine: OcrEngine) -> str:
+    wanted = settings.ocr_backend
+    if wanted not in ("auto", "onnxruntime", "paddle"):
+        raise ValueError(f"OCR_BACKEND tidak dikenal: {wanted}")
+    if wanted == "onnxruntime" and not onnx_available(engine):
+        raise FileNotFoundError(f"Berkas inference.onnx untuk {engine.label} belum lengkap di {model_path(engine.detection).parent}")
+    if wanted == "paddle":
+        return "paddle"
+    return "onnxruntime" if onnx_available(engine) else "paddle"
+
+
+def choose_device(backend: str) -> str:
+    wanted = settings.ocr_device
+    if wanted not in ("cpu", "gpu"):
+        raise ValueError(f"OCR_DEVICE tidak dikenal: {wanted}")
+    if wanted == "gpu" and backend != "onnxruntime":
+        raise ValueError("OCR_DEVICE=gpu hanya tersedia lewat ONNX Runtime; berkas inference.onnx mesin ini belum lengkap")
+    return wanted
+
+
+def _onnx_engine_config(engine: OcrEngine, device: str) -> dict[str, Any]:
+    config: dict[str, Any] = {"intra_op_num_threads": CPU_THREADS, "log_severity_level": 3}
+    if device == "gpu":
+        expose_cuda_libraries()
+        require_gpu(model_path(engine.detection) / "inference.onnx")
+        config.update(gpu_engine_config(settings.ocr_gpu_memory_mb))
+    return config
+
+
+def _local_model_dirs(engine: OcrEngine) -> dict[str, str]:
+    """Explicit model folders, so nothing is looked up online. Missing files fail loudly."""
+    if not settings.offline_mode:
+        return {}
+    dirs = {}
+    for component, name in zip(COMPONENTS, engine.models):
+        path = model_path(name)
+        if not (path / "inference.pdiparams").is_file():
+            raise FileNotFoundError(f"Model OCR lokal belum tersedia: {path}")
+        dirs[f"{component}_model_dir"] = str(path)
+    return dirs
+
+
+def _accelerate_recognition(pipeline: Any, model_dirs: dict[str, str], recognition_model: str) -> bool:
+    """Paddle backend only: run recognition and line orientation under oneDNN.
+
+    Recognition is where a dense scanned page spends its time: a 180-line KK page took 75 to 140 s
+    without oneDNN and 11 s with it. Any failure leaves the original, slower models in place.
+    """
+    try:
+        inner = getattr(pipeline.paddlex_pipeline, "_pipeline", pipeline.paddlex_pipeline)
+        fast = {"paddle_static": {"run_mode": "mkldnn", "cpu_threads": CPU_THREADS, "enable_cinn": False}}
+        swaps = []
+        for attr, name, key in (
+            ("text_rec_model", recognition_model, "text_recognition_model_dir"),
+            ("textline_orientation_model", LINE_ORIENTATION_MODEL, "textline_orientation_model_dir"),
+        ):
+            current = getattr(inner, attr, None)
+            if current is None:
+                continue
+            batch_size = int(getattr(getattr(current, "batch_sampler", None), "batch_size", 1) or 1)
+            config = {"model_name": name, "batch_size": batch_size, "engine_config": fast}
+            if key in model_dirs:
+                config["model_dir"] = model_dirs[key]
+            model = inner.create_model(config)
+            # Prove the accelerated copy actually runs before it replaces the working one
+            list(model.predict([np.full((48, 240, 3), 255, np.uint8)]))
+            swaps.append((attr, model))
+        for attr, model in swaps:
+            setattr(inner, attr, model)
+        return bool(swaps)
+    except Exception:  # noqa: BLE001 - acceleration is optional; the plain models keep working
+        return False
+
+
+def load_ocr() -> LoadedOcr:
+    engine = active_engine()
+    backend = choose_backend(engine)
+    device = choose_device(backend)
+    return LoadedOcr(_build_pipeline(engine, backend, device), engine, backend, device)
+
+
+def load_cpu_copy(loaded: LoadedOcr) -> Any:
+    """The same engine and backend on the processor, for pages that do not fit on the graphics card."""
+    return _build_pipeline(loaded.engine, loaded.backend, "cpu")
+
+
+def _build_pipeline(engine: OcrEngine, backend: str, device: str) -> Any:
+    os.environ["PADDLE_PDX_CACHE_HOME"] = str(settings.paddle_cache_dir.resolve())
+    os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
+    from paddleocr import PaddleOCR
+
+    model_dirs = _local_model_dirs(engine)
+    common: dict[str, Any] = {
+        "text_detection_model_name": engine.detection,
+        "text_recognition_model_name": engine.recognition,
+        "use_doc_orientation_classify": False,
+        "use_doc_unwarping": False,
+        "use_textline_orientation": True,
+        "device": "cpu",
+        **model_dirs,
+    }
+    if backend == "onnxruntime":
+        return PaddleOCR(engine="onnxruntime", engine_config=_onnx_engine_config(engine, device), **common)
+    pipeline = PaddleOCR(cpu_threads=4, enable_mkldnn=False, **common)
+    _accelerate_recognition(pipeline, model_dirs, engine.recognition)
+    return pipeline

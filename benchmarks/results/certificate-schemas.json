@@ -1,0 +1,2116 @@
+{
+  "suite": "certificate-schemas",
+  "scan_dpi": 150,
+  "summary": {
+    "digital": {
+      "samples": 56,
+      "fields": 488,
+      "benar_otomatis": 488,
+      "benar_tapi_review": 0,
+      "salah_lolos": 0,
+      "salah_masuk_review": 0,
+      "doc_type_ok": 56,
+      "type_field_ok": 56,
+      "docs_ready": 56,
+      "docs_needs_review": 0,
+      "avg_processing_s": 0.0,
+      "max_processing_s": 0.0,
+      "batch_wall_seconds": 12.9,
+      "by_type": {
+        "asuransi_kargo": {
+          "samples": 4,
+          "fields": 40,
+          "benar_otomatis": 40,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        },
+        "coa": {
+          "samples": 4,
+          "fields": 40,
+          "benar_otomatis": 40,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        },
+        "coo_ska": {
+          "samples": 4,
+          "fields": 44,
+          "benar_otomatis": 44,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        },
+        "fitosanitari": {
+          "samples": 4,
+          "fields": 40,
+          "benar_otomatis": 40,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        },
+        "fumigasi": {
+          "samples": 4,
+          "fields": 36,
+          "benar_otomatis": 36,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        },
+        "halal": {
+          "samples": 4,
+          "fields": 24,
+          "benar_otomatis": 24,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        },
+        "inspeksi": {
+          "samples": 4,
+          "fields": 40,
+          "benar_otomatis": 40,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        },
+        "iso": {
+          "samples": 4,
+          "fields": 32,
+          "benar_otomatis": 32,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        },
+        "nib": {
+          "samples": 4,
+          "fields": 28,
+          "benar_otomatis": 28,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        },
+        "polis_penjaminan": {
+          "samples": 4,
+          "fields": 40,
+          "benar_otomatis": 40,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        },
+        "rspo": {
+          "samples": 4,
+          "fields": 28,
+          "benar_otomatis": 28,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        },
+        "shm_shgb": {
+          "samples": 4,
+          "fields": 36,
+          "benar_otomatis": 36,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        },
+        "sni": {
+          "samples": 4,
+          "fields": 32,
+          "benar_otomatis": 32,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        },
+        "svlk": {
+          "samples": 4,
+          "fields": 28,
+          "benar_otomatis": 28,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 0.0
+        }
+      }
+    },
+    "scan": {
+      "samples": 56,
+      "fields": 488,
+      "benar_otomatis": 487,
+      "benar_tapi_review": 1,
+      "salah_lolos": 0,
+      "salah_masuk_review": 0,
+      "doc_type_ok": 56,
+      "type_field_ok": 56,
+      "docs_ready": 55,
+      "docs_needs_review": 1,
+      "avg_processing_s": 3.27,
+      "max_processing_s": 4.0,
+      "batch_wall_seconds": 219.8,
+      "by_type": {
+        "asuransi_kargo": {
+          "samples": 4,
+          "fields": 40,
+          "benar_otomatis": 40,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 3.3
+        },
+        "coa": {
+          "samples": 4,
+          "fields": 40,
+          "benar_otomatis": 40,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 3.3
+        },
+        "coo_ska": {
+          "samples": 4,
+          "fields": 44,
+          "benar_otomatis": 44,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 3.6
+        },
+        "fitosanitari": {
+          "samples": 4,
+          "fields": 40,
+          "benar_otomatis": 40,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 3.3
+        },
+        "fumigasi": {
+          "samples": 4,
+          "fields": 36,
+          "benar_otomatis": 36,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 3.2
+        },
+        "halal": {
+          "samples": 4,
+          "fields": 24,
+          "benar_otomatis": 24,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 3.0
+        },
+        "inspeksi": {
+          "samples": 4,
+          "fields": 40,
+          "benar_otomatis": 40,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 3.3
+        },
+        "iso": {
+          "samples": 4,
+          "fields": 32,
+          "benar_otomatis": 31,
+          "benar_tapi_review": 1,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 3,
+          "avg_processing_s": 3.2
+        },
+        "nib": {
+          "samples": 4,
+          "fields": 28,
+          "benar_otomatis": 28,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 3.1
+        },
+        "polis_penjaminan": {
+          "samples": 4,
+          "fields": 40,
+          "benar_otomatis": 40,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 3.5
+        },
+        "rspo": {
+          "samples": 4,
+          "fields": 28,
+          "benar_otomatis": 28,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 3.1
+        },
+        "shm_shgb": {
+          "samples": 4,
+          "fields": 36,
+          "benar_otomatis": 36,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 3.4
+        },
+        "sni": {
+          "samples": 4,
+          "fields": 32,
+          "benar_otomatis": 32,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 3.2
+        },
+        "svlk": {
+          "samples": 4,
+          "fields": 28,
+          "benar_otomatis": 28,
+          "benar_tapi_review": 0,
+          "salah_lolos": 0,
+          "salah_masuk_review": 0,
+          "docs_ready": 4,
+          "avg_processing_s": 3.2
+        }
+      }
+    }
+  },
+  "silent_wrong_fields": {},
+  "samples": [
+    {
+      "mode": "digital",
+      "sample": "coo_ska-id-colon",
+      "type": "coo_ska",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 3,
+      "outcome": {
+        "benar_otomatis": 11
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "coo_ska-id-stacked",
+      "type": "coo_ska",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 11
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "coo_ska-en-colon",
+      "type": "coo_ska",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 11
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "coo_ska-en-stacked",
+      "type": "coo_ska",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 11
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "coa-id-colon",
+      "type": "coa",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "coa-id-stacked",
+      "type": "coa",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "coa-en-colon",
+      "type": "coa",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "coa-en-stacked",
+      "type": "coa",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "inspeksi-id-colon",
+      "type": "inspeksi",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "inspeksi-id-stacked",
+      "type": "inspeksi",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "inspeksi-en-colon",
+      "type": "inspeksi",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "inspeksi-en-stacked",
+      "type": "inspeksi",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "fitosanitari-id-colon",
+      "type": "fitosanitari",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "fitosanitari-id-stacked",
+      "type": "fitosanitari",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "fitosanitari-en-colon",
+      "type": "fitosanitari",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "fitosanitari-en-stacked",
+      "type": "fitosanitari",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "fumigasi-id-colon",
+      "type": "fumigasi",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 1,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "fumigasi-id-stacked",
+      "type": "fumigasi",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "fumigasi-en-colon",
+      "type": "fumigasi",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 1,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "fumigasi-en-stacked",
+      "type": "fumigasi",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "asuransi_kargo-id-colon",
+      "type": "asuransi_kargo",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "asuransi_kargo-id-stacked",
+      "type": "asuransi_kargo",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "asuransi_kargo-en-colon",
+      "type": "asuransi_kargo",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "asuransi_kargo-en-stacked",
+      "type": "asuransi_kargo",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "nib-id-colon",
+      "type": "nib",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 1,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "nib-id-stacked",
+      "type": "nib",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "nib-en-colon",
+      "type": "nib",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 1,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "nib-en-stacked",
+      "type": "nib",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "halal-id-colon",
+      "type": "halal",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 1,
+      "outcome": {
+        "benar_otomatis": 6
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "halal-id-stacked",
+      "type": "halal",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 1,
+      "outcome": {
+        "benar_otomatis": 6
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "halal-en-colon",
+      "type": "halal",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 1,
+      "outcome": {
+        "benar_otomatis": 6
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "halal-en-stacked",
+      "type": "halal",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 1,
+      "outcome": {
+        "benar_otomatis": 6
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "sni-id-colon",
+      "type": "sni",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 1,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "sni-id-stacked",
+      "type": "sni",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "sni-en-colon",
+      "type": "sni",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 1,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "sni-en-stacked",
+      "type": "sni",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "iso-id-colon",
+      "type": "iso",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "iso-id-stacked",
+      "type": "iso",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "iso-en-colon",
+      "type": "iso",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "iso-en-stacked",
+      "type": "iso",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "svlk-id-colon",
+      "type": "svlk",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "svlk-id-stacked",
+      "type": "svlk",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 1,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "svlk-en-colon",
+      "type": "svlk",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "svlk-en-stacked",
+      "type": "svlk",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "rspo-id-colon",
+      "type": "rspo",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "rspo-id-stacked",
+      "type": "rspo",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 1,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "rspo-en-colon",
+      "type": "rspo",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "rspo-en-stacked",
+      "type": "rspo",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "shm_shgb-id-colon",
+      "type": "shm_shgb",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "shm_shgb-id-stacked",
+      "type": "shm_shgb",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "shm_shgb-en-colon",
+      "type": "shm_shgb",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "shm_shgb-en-stacked",
+      "type": "shm_shgb",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "polis_penjaminan-id-colon",
+      "type": "polis_penjaminan",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "polis_penjaminan-id-stacked",
+      "type": "polis_penjaminan",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "polis_penjaminan-en-colon",
+      "type": "polis_penjaminan",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "digital",
+      "sample": "polis_penjaminan-en-stacked",
+      "type": "polis_penjaminan",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 2,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 12.9
+    },
+    {
+      "mode": "scan",
+      "sample": "coo_ska-id-colon",
+      "type": "coo_ska",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 4048,
+      "outcome": {
+        "benar_otomatis": 11
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "coo_ska-id-stacked",
+      "type": "coo_ska",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3622,
+      "outcome": {
+        "benar_otomatis": 11
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "coo_ska-en-colon",
+      "type": "coo_ska",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 3261,
+      "outcome": {
+        "benar_otomatis": 11
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "coo_ska-en-stacked",
+      "type": "coo_ska",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3384,
+      "outcome": {
+        "benar_otomatis": 11
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "coa-id-colon",
+      "type": "coa",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 3234,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "coa-id-stacked",
+      "type": "coa",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3531,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "coa-en-colon",
+      "type": "coa",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 3288,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "coa-en-stacked",
+      "type": "coa",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3323,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "inspeksi-id-colon",
+      "type": "inspeksi",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 3187,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "inspeksi-id-stacked",
+      "type": "inspeksi",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3352,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "inspeksi-en-colon",
+      "type": "inspeksi",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 3148,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "inspeksi-en-stacked",
+      "type": "inspeksi",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3320,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "fitosanitari-id-colon",
+      "type": "fitosanitari",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 3197,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "fitosanitari-id-stacked",
+      "type": "fitosanitari",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3437,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "fitosanitari-en-colon",
+      "type": "fitosanitari",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 3200,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "fitosanitari-en-stacked",
+      "type": "fitosanitari",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3406,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "fumigasi-id-colon",
+      "type": "fumigasi",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 3096,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "fumigasi-id-stacked",
+      "type": "fumigasi",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3216,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "fumigasi-en-colon",
+      "type": "fumigasi",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 3174,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "fumigasi-en-stacked",
+      "type": "fumigasi",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3235,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "asuransi_kargo-id-colon",
+      "type": "asuransi_kargo",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 3259,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "asuransi_kargo-id-stacked",
+      "type": "asuransi_kargo",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3400,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "asuransi_kargo-en-colon",
+      "type": "asuransi_kargo",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 3187,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "asuransi_kargo-en-stacked",
+      "type": "asuransi_kargo",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3480,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "nib-id-colon",
+      "type": "nib",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 3046,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "nib-id-stacked",
+      "type": "nib",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3160,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "nib-en-colon",
+      "type": "nib",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 3138,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "nib-en-stacked",
+      "type": "nib",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3182,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "halal-id-colon",
+      "type": "halal",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 2841,
+      "outcome": {
+        "benar_otomatis": 6
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "halal-id-stacked",
+      "type": "halal",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3166,
+      "outcome": {
+        "benar_otomatis": 6
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "halal-en-colon",
+      "type": "halal",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 2895,
+      "outcome": {
+        "benar_otomatis": 6
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "halal-en-stacked",
+      "type": "halal",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3062,
+      "outcome": {
+        "benar_otomatis": 6
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "sni-id-colon",
+      "type": "sni",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 3195,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "sni-id-stacked",
+      "type": "sni",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3428,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "sni-en-colon",
+      "type": "sni",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 3103,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "sni-en-stacked",
+      "type": "sni",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3206,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "iso-id-colon",
+      "type": "iso",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 3219,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "iso-id-stacked",
+      "type": "iso",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3256,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "iso-en-colon",
+      "type": "iso",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 3173,
+      "outcome": {
+        "benar_tapi_review": 1,
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "needs_review",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "iso-en-stacked",
+      "type": "iso",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3318,
+      "outcome": {
+        "benar_otomatis": 8
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "svlk-id-colon",
+      "type": "svlk",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 3123,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "svlk-id-stacked",
+      "type": "svlk",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3235,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "svlk-en-colon",
+      "type": "svlk",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 3150,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "svlk-en-stacked",
+      "type": "svlk",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3156,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "rspo-id-colon",
+      "type": "rspo",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 3108,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "rspo-id-stacked",
+      "type": "rspo",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3204,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "rspo-en-colon",
+      "type": "rspo",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 3123,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "rspo-en-stacked",
+      "type": "rspo",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3165,
+      "outcome": {
+        "benar_otomatis": 7
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "shm_shgb-id-colon",
+      "type": "shm_shgb",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 3284,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "shm_shgb-id-stacked",
+      "type": "shm_shgb",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3380,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "shm_shgb-en-colon",
+      "type": "shm_shgb",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 3278,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "shm_shgb-en-stacked",
+      "type": "shm_shgb",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3458,
+      "outcome": {
+        "benar_otomatis": 9
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "polis_penjaminan-id-colon",
+      "type": "polis_penjaminan",
+      "language": "id",
+      "layout": "colon",
+      "processing_ms": 3279,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "polis_penjaminan-id-stacked",
+      "type": "polis_penjaminan",
+      "language": "id",
+      "layout": "stacked",
+      "processing_ms": 3705,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "polis_penjaminan-en-colon",
+      "type": "polis_penjaminan",
+      "language": "en",
+      "layout": "colon",
+      "processing_ms": 3331,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    },
+    {
+      "mode": "scan",
+      "sample": "polis_penjaminan-en-stacked",
+      "type": "polis_penjaminan",
+      "language": "en",
+      "layout": "stacked",
+      "processing_ms": 3714,
+      "outcome": {
+        "benar_otomatis": 10
+      },
+      "wrong_silent_fields": [],
+      "doc_type_ok": true,
+      "type_field_ok": true,
+      "status": "ready",
+      "batch_wall_seconds": 219.8
+    }
+  ]
+}

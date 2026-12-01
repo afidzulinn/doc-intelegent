@@ -130,14 +130,46 @@ def test_kk_extractor_keeps_same_row_association_including_wrapped_names() -> No
         assert got.row_valid is True
 
 
-def test_certificate_extractor_extracts_metadata_and_approved_narrative() -> None:
+def test_certificate_extractor_extracts_metadata() -> None:
     pdf_bytes, expected = generate_digital_certificate_pdf(seed=21)
     page_res = inspect_pdf_page_or_ocr(pdf_bytes, page_index=0)
-    fields, narrative_sections = extract_certificate_fields(page_res.words, page_res.full_text, page_num=1)
+    fields = extract_certificate_fields(page_res.words, page_res.full_text, page_num=1)
     by_name = {f.field_name: f for f in fields}
 
     assert by_name["nomor_sertifikat"].field_value == expected["nomor_sertifikat"]
     assert by_name["penerbit"].field_value == expected["penerbit"]
     assert by_name["jenis_sertifikat"].status == "ditemukan"
     assert by_name["tanggal_terbit"].field_value == expected["tanggal_terbit"]
-    assert len(narrative_sections) >= 1
+
+
+def test_a_page_that_does_not_fit_on_the_graphics_card_is_read_on_the_processor(monkeypatch) -> None:
+    import app.ocr as ocr
+    from app.ocr_engines import active_engine
+    from app.ocr_gpu import is_gpu_memory_error
+    from app.ocr_runtime import LoadedOcr
+
+    class CardPipeline:
+        def predict(self, image):
+            raise RuntimeError("[ONNXRuntimeError] : 6 : RUNTIME_EXCEPTION : Available memory of 39558912 is smaller than requested bytes of 71846400")
+
+    class ProcessorPipeline:
+        def predict(self, image):
+            return ["dibaca di prosesor"]
+
+    loaded = LoadedOcr(CardPipeline(), active_engine(), "onnxruntime", "gpu")
+    monkeypatch.setattr(ocr, "_OCR_INSTANCE", loaded)
+    monkeypatch.setattr(ocr, "load_cpu_copy", lambda current: ProcessorPipeline())
+    before = ocr.gpu_fallback_pages()
+
+    assert ocr._predict(np.zeros((8, 8, 3), np.uint8)) == ["dibaca di prosesor"]
+    assert ocr.gpu_fallback_pages() == before + 1
+    assert is_gpu_memory_error(RuntimeError("CUDNN_STATUS_ALLOC_FAILED")) and not is_gpu_memory_error(ValueError("model rusak"))
+
+    # Any other failure on the card is not hidden behind a slower read
+    class BrokenPipeline:
+        def predict(self, image):
+            raise ValueError("model rusak")
+
+    monkeypatch.setattr(ocr, "_OCR_INSTANCE", LoadedOcr(BrokenPipeline(), active_engine(), "onnxruntime", "gpu"))
+    with pytest.raises(ValueError):
+        ocr._predict(np.zeros((8, 8, 3), np.uint8))

@@ -1,40 +1,57 @@
-# DESIGN.md: Sistem Desain Visual DocIntel Lokal
+# Sistem desain DocIntel
 
-## Identitas & Design Read
+Dokumen ini untuk siapa pun yang mengubah tampilan. Isinya keputusan visual dan alasannya, supaya perubahan berikutnya tetap satu bahasa.
 
-Reading this as: aplikasi web operasional dokumen rahasia dan evaluasi kapasitas AI untuk direksi perbankan ekspor-impor serta engineer infrastruktur, bergaya editorial perbankan korporat, dial `ENERGY 2 / RHYTHM 2 / MOTION 1`.
+## Untuk siapa tampilan ini
 
-Dial: `ENERGY 2 / RHYTHM 2 / MOTION 1`
+Pemakai utamanya petugas bank yang mengunggah dokumen dan menanyakan isinya, lalu pemeriksa yang mencocokkan hasil baca dengan gambar asli. Mereka bukan orang teknis. Tim teknis memakai dua halaman tambahan (Uji Model dan Kebutuhan Server).
 
-## Alasan Satu Kalimat per Keputusan Utama (R-31)
+Tampilan sebelumnya memakai latar krem, judul berhuruf serif, garis-garis tipis, dan angka monospace di mana-mana. Kombinasi itu terasa seperti templat buatan mesin dan menyulitkan pemakai awam, jadi diganti seluruhnya.
 
-- **Palet warna**: Permukaan kertas hangat (`#F7F6F2`) meredam silau proyektor ruang rapat saat membaca tabel padat, biru tua institusional (`#0F2942`) menetapkan otoritas navigasi dan tindakan primer, sementara aksen tembaga (`#9A4406` pada terang, `#F59E0B` pada gelap) dipakai khusus untuk sinyal yang menuntut keputusan manusia (`perlu_verifikasi`, penanda `DATA DEMO`, dan batas kapasitas).
-- **Tema terang dan gelap**: Tema terang menjadi bawaan presentasi bisnis di hadapan klien perbankan, sedangkan toggle tema gelap penuh mendukung sesi inspeksi crop OCR dan tabel benchmark berdurasi panjang.
-- **Tipografi**: Rumpun sans sistem humanis (`"Segoe UI", system-ui, -apple-system, sans-serif`) menjamin keterbacaan teks bahasa Indonesia secara 100% lokal tanpa unduhan font eksternal, dipasangkan dengan monospace (`"Consolas", ui-monospace, monospace`) berfitur `tabular-nums` khusus angka latensi, token, `run_id`, dan NIK tersamar.
-- **Tata letak dan ritme (`RHYTHM 2`)**: Komposisi tiap layar dibentuk oleh keputusan utamanya (panel antrean + meja verifikasi di Dokumen, percakapan + laci bukti di Chat, matriks berdampingan di Evaluasi, serta penyaring tabel + kalkulator dua kolom di Sizing) sehingga tidak mengulang kartu seragam.
-- **Spasi dan radius**: Skala spasi kelipatan `4px` memadatkan baris data tanpa mengorbankan target sentuh `44 x 44 px`, sedangkan radius dibedakan secara fungsional (`8px` untuk panel kontainer, `6px` untuk kontrol input/tombol, `4px` untuk lencana status teknis, tanpa bentuk pil seragam).
-- **Halaman Chat**: Atas permintaan pemilik produk, Chat memakai gelembung percakapan (pertanyaan di kanan, jawaban di kiri) dan komposer mengambang berbentuk pil di bawah, sehingga radius besar (`22px` sampai `26px`) hanya berlaku di halaman ini. Avatar berupa inisial teks (`A` untuk Anda, `D` untuk DocIntel), bukan foto. Kutipan tampil sebagai chip di dalam gelembung jawaban. Berkas yang diunggah lewat tombol `+` tampil sebagai kartu bergaris putus di sisi pengguna, dan angka kinerja memakai chip kecil bermonospace agar mudah dibandingkan antarjawaban.
-- **Gerak (`MOTION 1`)**: Transisi dibatasi pada perubahan fokus/hover (`120ms`) dan indikator progres unggah/streaming nyata, serta berhenti penuh saat `prefers-reduced-motion: reduce` aktif.
-- **Aset visual dan ikon (R-04, R-23)**: Identitas memakai wordmark teks murni `DocIntel Lokal` tanpa logo atau foto profil rekaan, dan ikon SVG garis geometris hanya dipakai bila memperjelas fungsi kontrol dengan teks pendamping yang terlihat.
+## Keputusan utama
 
-## Pasangan Kontras Terverifikasi WCAG AA
+- **Meja abu-abu dingin, lembar putih.** Latar halaman `--desk`, isi di atas lembar `--sheet`. Tidak ada krem dan tidak ada gradien.
+- **Satu warna tinta: nila stempel (`--brand`).** Dipakai hanya untuk hal yang bisa ditekan. Asalnya dari tinta stempel pada dokumen resmi.
+- **Hijau, kuning, merah khusus untuk keadaan dokumen.** Siap, perlu dicek, gagal. Ketiganya tidak pernah dipakai sebagai hiasan.
+- **Rel navigasi gelap di kiri.** Navigasi, nama akun, dan janji privasi ada di rel; meja kerja bebas dari bilah atas. Di layar sempit rel menjadi bilah atas dengan menu lipat.
+- **Satu keluarga huruf.** Huruf sistem (`Segoe UI Variable` dengan cadangan `system-ui`), karena aplikasi berjalan tanpa internet dan tidak boleh mengunduh huruf. Judul dibedakan dengan bobot dan ukuran, bukan dengan serif. Monospace hanya untuk rincian teknis.
+- **Tanda status berupa titik berwarna dan satu kata.** Bukan label huruf besar.
+- **Sudut membulat menurut peran.** Lembar 10 px, kontrol 8 px, tanda status membulat penuh.
+- **Gerak minimal.** Hanya perubahan warna saat disentuh (120 ms). Semua berhenti bila `prefers-reduced-motion` aktif.
 
-### Mode Terang
+## Bahasa di layar
 
-- Teks utama `#14202E` di atas latar halaman `#F7F6F2`: `15.9:1` (Lulus AA normal & besar)
-- Teks utama `#14202E` di atas panel `#FFFFFF`: `16.6:1` (Lulus AA)
-- Teks sekunder `#425265` di atas `#F7F6F2`: `7.3:1` (Lulus AA)
-- Tombol primer `#0F2942` dengan teks `#FFFFFF`: `14.1:1` (Lulus AA)
-- Lencana aksen perhatian `#9A4406` dengan teks `#FFFFFF`: `5.6:1` (Lulus AA)
-- Lencana terukur `#14532D` di atas `#ECFDF5`: `8.4:1` (Lulus AA)
-- Pesan galat `#991B1B` di atas `#FEF2F2`: `7.5:1` (Lulus AA)
+Aturan paling penting: tulis dari sisi pemakai, bukan dari sisi mesin.
 
-### Mode Gelap
+| Jangan | Pakai |
+| --- | --- |
+| 4417 ms per dokumen | 4,4 detik per dokumen |
+| Median (p50), Ekor (p95) | Biasanya selesai dalam ..., paling lama ... |
+| Keyakinan 99% | Yakin, Cukup yakin, Ragu (dengan meter tiga langkah) |
+| `perlu_verifikasi`, needs_review | Perlu dicek |
+| Batas bawah 95% Beta(...) | Bisa diandalkan, Perlu lebih banyak pengecekan |
 
-- Teks utama `#EDF2F7` di atas latar halaman `#0D1520`: `15.2:1` (Lulus AA)
-- Teks utama `#EDF2F7` di atas panel `#152232`: `13.1:1` (Lulus AA)
-- Teks sekunder `#A3B4C6` di atas `#152232`: `6.7:1` (Lulus AA)
-- Tombol primer `#2563EB` dengan teks `#FFFFFF`: `5.1:1` (Lulus AA)
-- Lencana aksen perhatian `#F59E0B` dengan teks `#14202E`: `9.4:1` (Lulus AA)
-- Lencana terukur `#86EFAC` di atas `#0F291E`: `9.8:1` (Lulus AA)
-- Pesan galat `#FCA5A5` di atas `#351317`: `7.4:1` (Lulus AA)
+Angka teknis tidak dibuang. Angka itu dilipat di bawah **Rincian teknis** atau **Rincian untuk tim teknis**, supaya tetap ada bagi yang memerlukan.
+
+## Susunan berkas gaya
+
+Semua di [web/src/styles/](web/src/styles/), diimpor oleh `app.css`.
+
+| Berkas | Isi |
+| --- | --- |
+| `tokens.css` | Warna, huruf, dan radius untuk tema terang dan gelap |
+| `base.css` | Tombol, kolom isian, tanda status, lembar, tabel, modal |
+| `shell.css` | Rel navigasi dan halaman masuk |
+| `documents.css` | Daftar berkas, lembar dokumen, panel ketepatan |
+| `flow.css` | Halaman Alur Dokumen: kanvas, simpul langkah, hasil baca |
+| `teach.css` | Jendela Tandai di gambar (gambar halaman, kotak, isian) dan daftar Yang sudah diajarkan |
+
+Komponen memakai token, tidak pernah warna langsung. Tema gelap hanya mendefinisikan ulang token.
+
+## Yang sudah diperiksa
+
+Pada 26 November 2026, setiap halaman dipotret di Chrome pada lebar 1440 px (terang dan gelap) dan 390 px. Pemeriksaan otomatis pada tiap halaman: tidak ada teks berkontras di bawah 4,5:1, tidak ada gulir mendatar, tidak ada kontrol lebih kecil dari 40 px, kecuali kolom berkas tersembunyi yang memang tidak terlihat.
+
+Halaman Alur Dokumen diperiksa dengan cara yang sama pada 27 November 2026. Keadaan tiap simpul (selesai, dilewati, perlu perhatian, berjalan) selalu ditulis dengan kata, tidak hanya warna.
+
+Yang belum: uji dengan pembaca layar, dan uji dengan pemakai sungguhan.

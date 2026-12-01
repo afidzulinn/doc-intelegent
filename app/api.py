@@ -10,14 +10,10 @@ from fastapi import FastAPI, Request, Response
 from app import api_reference
 from app.config import settings
 from app.db import DatabaseManager
-from app.inference import LLMClientProtocol
 from app.ingest import IngestService
-from app.llama_manager import LlamaServerManager
-from app.rag import SearchAndRAGService
-from app.routes import auth, benchmarks, documents, eval_and_training, review, search, swagger, web_ui
+from app.routes import auth, catalog, documents, flow, quality, regions, review, swagger, system, web_ui
 from app.routes.schemas import (
     LoginRequest as LoginRequest,
-    QueryRequest as QueryRequest,
     ReviewPatchRequest as ReviewPatchRequest,
     RevokeAccessRequest as RevokeAccessRequest,
 )
@@ -37,18 +33,14 @@ async def disable_document_response_caching(
     return response
 
 
-def create_app(
-    db: DatabaseManager | None = None,
-    store: EncryptedFileStore | None = None,
-    llm_client: LLMClientProtocol | None = None,
-) -> FastAPI:
+def create_app(db: DatabaseManager | None = None, store: EncryptedFileStore | None = None) -> FastAPI:
     db_mgr = db or DatabaseManager()
     file_store = store or EncryptedFileStore(settings.private_storage_dir)
 
     app = FastAPI(
-        title="Local Document Intelligence API",
-        version="0.1.0",
-        description="Airgapped KTP, KK, Certificate & Corporate RAG API with PostgreSQL RLS",
+        title="Local Document Processing API",
+        version="0.2.0",
+        description="Offline extraction of data from scanned and digital documents (KTP, KK, certificates, unknown documents) with PostgreSQL RLS and human review",
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
@@ -57,8 +49,6 @@ def create_app(
     app.state.db = db_mgr
     app.state.store = file_store
     app.state.ingest_service = IngestService(db=db_mgr, store=file_store)
-    app.state.rag_service = SearchAndRAGService(db=db_mgr, llm_client=llm_client)
-    app.state.llama_manager = LlamaServerManager()
     app.middleware("http")(disable_document_response_caching)
 
     app.add_api_route("/health", health, methods=["GET"], **api_reference.HEALTH)
@@ -66,9 +56,12 @@ def create_app(
     app.include_router(auth.router, prefix="/api/v1")
     app.include_router(documents.router, prefix="/api/v1/documents")
     app.include_router(review.router, prefix="/api/v1/documents")
-    app.include_router(search.router, prefix="/api/v1")
-    app.include_router(eval_and_training.router, prefix="/api/v1")
-    app.include_router(benchmarks.router, prefix="/api/v1")
+    app.include_router(flow.router, prefix="/api/v1/documents")
+    app.include_router(regions.document_router, prefix="/api/v1/documents")
+    app.include_router(regions.lessons_router, prefix="/api/v1/lessons")
+    app.include_router(catalog.router, prefix="/api/v1")
+    app.include_router(quality.router, prefix="/api/v1")
+    app.include_router(system.router, prefix="/api/v1")
     app.include_router(web_ui.router)
     return app
 

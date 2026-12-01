@@ -1,28 +1,33 @@
-"""Idempotent demo accounts, Eximbank DATA DEMO fixtures, and evaluation preset suites."""
+"""Idempotent demo account and Eximbank DATA DEMO documents (synthetic, no real person)."""
 
 from __future__ import annotations
 
 import io
+from collections.abc import Callable
 from typing import Any
 
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 from sqlalchemy import text
 
-from app.accounts import DOCS_EDIT, DOCS_VIEW, upsert_account
+from app.accounts import DOCS_EDIT, DOCS_VIEW, retire_accounts, upsert_account
 from app.db import DatabaseManager
 from app.ingest import IngestService
 from app.ingest_worker import IngestWorker
 from app.security import EncryptedFileStore
-from app.synthetic import (
-    generate_blurry_glare_skewed_ktp_image,
-    generate_confidential_policy_pdf,
-    generate_dense_wrapped_kk_pdf,
-    generate_digital_certificate_pdf,
-    generate_vidore_layout_pdf,
-)
+from app.synthetic import generate_blurry_glare_skewed_ktp_image, generate_dense_wrapped_kk_pdf
 
 DEFAULT_DEMO_PASSWORD = "EximDemo2026!"
+# One account does everything: upload, check each value against the page, correct, export.
+# The permission checks stay in the API, so narrower accounts can be added later without code changes.
+DEMO_USERNAME = "admin"
+DEMO_PERMISSIONS = (
+    "doc:upload", "doc:read", "doc:review", "doc:delete",
+    "pii:read_sensitive", "pii:read_unmasked", "confidential:read",
+    DOCS_VIEW, DOCS_EDIT,
+)
+LEGACY_DEMO_USERNAMES = ("klien-demo", "reviewer-demo", "evaluator-admin", "tamu-cabang")
+DEMO_TENANT = "exim-demo"
 
 
 def _make_trade_finance_sop_pdf(*, edition: str, sla_hours: int, discrepancy_pct: int, approval_billion: int) -> bytes:
@@ -66,33 +71,6 @@ def _make_trade_finance_sop_pdf(*, edition: str, sla_hours: int, discrepancy_pct
     return buf.getvalue()
 
 
-def _make_export_policy_pdf(*, rev_label: str, ukm_limit_billion: int, max_tenor_months: int) -> bytes:
-    buf = io.BytesIO()
-    c = canvas.Canvas(buf, pagesize=A4)
-    _, h = A4
-    c.setFont("Helvetica-Bold", 13)
-    c.drawString(50, h - 55, f"KEBIJAKAN PEMBIAYAAN MODAL KERJA EKSPOR ({rev_label})")
-    c.setFont("Helvetica-Bold", 10)
-    c.drawString(50, h - 73, "KLASIFIKASI: RAHASIA INTERNAL (DATA DEMO SINTETIS)")
-
-    c.setFont("Helvetica-Bold", 11)
-    c.drawString(50, h - 105, "1. Ketentuan Plafon dan Tenor Pembiayaan UKM Berorientasi Ekspor")
-    c.setFont("Helvetica", 10)
-    c.drawString(
-        50,
-        h - 123,
-        f"Pada kebijakan {rev_label}, batas plafon pembiayaan modal kerja ekspor segmen UKM adalah Rp {ukm_limit_billion} miliar.",
-    )
-    c.drawString(
-        50,
-        h - 140,
-        f"Jangka waktu fasilitas pembiayaan modal kerja ekspor ditetapkan maksimal {max_tenor_months} bulan sejak akad.",
-    )
-    c.showPage()
-    c.save()
-    return buf.getvalue()
-
-
 def _make_ska_certificate_pdf() -> bytes:
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=A4)
@@ -104,19 +82,22 @@ def _make_ska_certificate_pdf() -> bytes:
     c.drawString(50, h - 98, "NOMOR SERTIFIKAT : EXIM-SKA-2026-0108")
     c.drawString(50, h - 114, "PENERBIT : Kementerian Perdagangan Republik Indonesia")
     c.drawString(50, h - 130, "TANGGAL TERBIT : 2026-02-14")
+    c.drawString(50, h - 146, "EKSPORTIR : PT Kopi Nusantara Demo")
+    c.drawString(50, h - 162, "NEGARA ASAL : Indonesia")
+    c.drawString(50, h - 178, "NEGARA TUJUAN : Jepang")
 
     c.setFont("Helvetica-Bold", 11)
-    c.drawString(50, h - 165, "1. Masa Berlaku dan Pengawasan Kepatuhan")
+    c.drawString(50, h - 213, "1. Masa Berlaku dan Pengawasan Kepatuhan")
     c.setFont("Helvetica", 10)
     c.drawString(
         50,
-        h - 183,
-        "Sertifikat SKA Form E nomor EXIM-SKA-2026-0108 berlaku selama 12 bulan untuk pengapalan kopi arabika ke pasar ekspor.",
+        h - 231,
+        "Sertifikat SKA Form E nomor EXIM-SKA-2026-0108 berlaku 12 bulan untuk pengapalan kopi arabika.",
     )
     c.drawString(
         50,
-        h - 200,
-        "Audit verifikasi asal barang dilaksanakan setiap 6 bulan dan keterlambatan pelaporan lebih dari 10 hari kerja membekukan fasilitas.",
+        h - 248,
+        "Audit verifikasi asal barang dilaksanakan setiap 6 bulan; telat lapor lebih dari 10 hari kerja membekukan fasilitas.",
     )
     c.showPage()
     c.save()
@@ -130,309 +111,43 @@ def seed_demo_environment(
     password: str = DEFAULT_DEMO_PASSWORD,
     include_ocr_demo: bool = True,
 ) -> dict[str, Any]:
-    """Create role-separated demo accounts, Eximbank DATA DEMO fixtures, and CLI benchmark fixtures."""
+    """Create the single demo account and the DATA DEMO documents. Running it again adds nothing twice."""
     accounts = {
-        "klien-demo": upsert_account(
-            db,
-            username="klien-demo",
-            password=password,
-            tenant_id="exim-demo",
-            role="client",
-            permissions=[
-                "doc:upload",
-                "doc:read",
-                "pii:read_sensitive",
-                "confidential:read",
-                "search:query",
-                DOCS_VIEW,
-            ],
-        ),
-        "reviewer-demo": upsert_account(
-            db,
-            username="reviewer-demo",
-            password=password,
-            tenant_id="exim-demo",
-            role="reviewer",
-            permissions=[
-                "doc:upload",
-                "doc:read",
-                "doc:review",
-                "pii:read_sensitive",
-                "pii:read_unmasked",
-                "confidential:read",
-                "search:query",
-                DOCS_VIEW,
-            ],
-        ),
-        "evaluator-admin": upsert_account(
-            db,
-            username="evaluator-admin",
-            password=password,
-            tenant_id="exim-demo",
-            role="evaluator",
-            permissions=[
-                "doc:upload",
-                "doc:read",
-                "doc:review",
-                "doc:delete",
-                "pii:read_sensitive",
-                "pii:read_unmasked",
-                "confidential:read",
-                "search:query",
-                "eval:run",
-                "dataset:export",
-                DOCS_VIEW,
-                DOCS_EDIT,
-            ],
-        ),
-        "tamu-cabang": upsert_account(
-            db,
-            username="tamu-cabang",
-            password=password,
-            tenant_id="exim-cabang-lain",
-            role="client",
-            permissions=["doc:read", "search:query"],
-        ),
+        DEMO_USERNAME: upsert_account(
+            db, username=DEMO_USERNAME, password=password, tenant_id=DEMO_TENANT, role="admin", permissions=list(DEMO_PERMISSIONS)
+        )
     }
+    retire_accounts(db, LEGACY_DEMO_USERNAMES, new_owner_id=accounts[DEMO_USERNAME])
+    owner_uid = accounts[DEMO_USERNAME]
+
+    with db.owner_session() as s:
+        existing = {
+            row.filename: row.id
+            for row in s.execute(
+                text("SELECT id, filename FROM documents WHERE tenant_id = :t AND is_demo_data = true"), {"t": DEMO_TENANT}
+            ).all()
+        }
 
     ingest = IngestService(db=db, store=store)
+    for filename, make in _demo_documents(include_ocr_demo):
+        if filename not in existing:
+            existing[filename] = ingest.enqueue_upload(filename, make(), DEMO_TENANT, owner_uid, is_demo_data=True).document_id
+
     worker = IngestWorker(db=db, store=store, worker_id="demo-seed-worker")
-
-    with db.owner_session() as s:
-        existing_exim = {
-            row.filename: row.id
-            for row in s.execute(
-                text("SELECT id, filename FROM documents WHERE tenant_id = 'exim-demo' AND is_demo_data = true")
-            ).all()
-        }
-        existing_bench = {
-            row.filename: row.id
-            for row in s.execute(
-                text("SELECT id, filename FROM documents WHERE tenant_id = 'bench-a' AND is_demo_data = true")
-            ).all()
-        }
-
-    owner_uid = accounts["evaluator-admin"]
-
-    if "SOP-Trade-Finance-2025-v1.pdf" not in existing_exim:
-        q = ingest.enqueue_upload(
-            "SOP-Trade-Finance-2025-v1.pdf",
-            _make_trade_finance_sop_pdf(edition="2025-V1", sla_hours=8, discrepancy_pct=5, approval_billion=25),
-            "exim-demo",
-            owner_uid,
-            is_demo_data=True,
-        )
-        existing_exim["SOP-Trade-Finance-2025-v1.pdf"] = q.document_id
-
-    if "SOP-Trade-Finance-2026-v2.pdf" not in existing_exim:
-        q = ingest.enqueue_upload(
-            "SOP-Trade-Finance-2026-v2.pdf",
-            _make_trade_finance_sop_pdf(edition="2026-V2", sla_hours=4, discrepancy_pct=2, approval_billion=25),
-            "exim-demo",
-            owner_uid,
-            is_demo_data=True,
-        )
-        existing_exim["SOP-Trade-Finance-2026-v2.pdf"] = q.document_id
-
-    if "Kebijakan-Pembiayaan-Ekspor.pdf" not in existing_exim:
-        q_v1 = ingest.enqueue_upload(
-            "Kebijakan-Pembiayaan-Ekspor.pdf",
-            _make_export_policy_pdf(rev_label="Revisi-1", ukm_limit_billion=10, max_tenor_months=12),
-            "exim-demo",
-            owner_uid,
-            is_demo_data=True,
-        )
-        while worker.process_next_job():
-            pass
-        ingest.enqueue_upload(
-            "Kebijakan-Pembiayaan-Ekspor.pdf",
-            _make_export_policy_pdf(rev_label="Revisi-2", ukm_limit_billion=15, max_tenor_months=24),
-            "exim-demo",
-            owner_uid,
-            replace_document_id=q_v1.document_id,
-            is_demo_data=True,
-        )
-        existing_exim["Kebijakan-Pembiayaan-Ekspor.pdf"] = q_v1.document_id
-
-    if "Sertifikat-SKA-Form-E-Kopi.pdf" not in existing_exim:
-        q = ingest.enqueue_upload(
-            "Sertifikat-SKA-Form-E-Kopi.pdf",
-            _make_ska_certificate_pdf(),
-            "exim-demo",
-            owner_uid,
-            is_demo_data=True,
-        )
-        existing_exim["Sertifikat-SKA-Form-E-Kopi.pdf"] = q.document_id
-
-    if "KK-Debitur-Demo.pdf" not in existing_exim:
-        kk_pdf, _ = generate_dense_wrapped_kk_pdf(seed=21, member_count=4, multi_page=False)
-        q = ingest.enqueue_upload("KK-Debitur-Demo.pdf", kk_pdf, "exim-demo", owner_uid, is_demo_data=True)
-        existing_exim["KK-Debitur-Demo.pdf"] = q.document_id
-
-    if include_ocr_demo and "KTP-Debitur-Review-Demo.png" not in existing_exim:
-        ktp_png, _ = generate_blurry_glare_skewed_ktp_image(seed=21, blurry=True, glare=True, ambiguous_nik=True)
-        q = ingest.enqueue_upload("KTP-Debitur-Review-Demo.png", ktp_png, "exim-demo", owner_uid, is_demo_data=True)
-        existing_exim["KTP-Debitur-Review-Demo.png"] = q.document_id
-
-    # Seed isolated CLI benchmark suite in tenant bench-a (matches scripts/benchmark.py seed=21)
-    if not existing_bench:
-        cert_b, _ = generate_digital_certificate_pdf(seed=21)
-        layout_b, _ = generate_vidore_layout_pdf(seed=21)
-        pol_b, _ = generate_confidential_policy_pdf(
-            seed=21,
-            workspace_label="ARSIP-MERAH",
-            canary_code="SINTETIS-MERAH",
-            sla_hours=4,
-        )
-        for fname, raw in (
-            ("sertifikat-cli.pdf", cert_b),
-            ("laporan-arsitektur-cli.pdf", layout_b),
-            ("kebijakan-ARSIP-MERAH.pdf", pol_b),
-        ):
-            q = ingest.enqueue_upload(fname, raw, "bench-a", "reader-a", is_demo_data=True)
-            existing_bench[fname] = q.document_id
-
     while worker.process_next_job():
         pass
-
-    return {
-        "default_password": password,
-        "accounts": accounts,
-        "demo_documents": existing_exim,
-        "bench_documents": existing_bench,
-    }
+    return {"default_password": password, "accounts": accounts, "demo_documents": existing}
 
 
-def get_eval_preset_suites(db: DatabaseManager) -> dict[str, Any]:
-    """Return CLI-aligned and Eximbank DATA DEMO evaluation suites (strictly is_demo_data=true only)."""
-    with db.owner_session() as s:
-        exim_docs = {
-            r.filename: r.id
-            for r in s.execute(
-                text("SELECT id, filename FROM documents WHERE tenant_id = 'exim-demo' AND is_demo_data = true")
-            ).all()
-        }
-        bench_docs = {
-            r.filename: r.id
-            for r in s.execute(
-                text("SELECT id, filename FROM documents WHERE tenant_id = 'bench-a' AND is_demo_data = true")
-            ).all()
-        }
-
-    _, ct = generate_digital_certificate_pdf(seed=21)
-    _, lt = generate_vidore_layout_pdf(seed=21)
-    _, pa = generate_confidential_policy_pdf(
-        seed=21,
-        workspace_label="ARSIP-MERAH",
-        canary_code="SINTETIS-MERAH",
-        sla_hours=4,
-    )
-
-    exim_questions = [
-        {
-            "key": "exim-tf-sla",
-            "category": "SOP Trade Finance",
-            "question": "Berapa jam kerja batas penyelesaian pemeriksaan dokumen L/C ekspor pada edisi 2026-V2?",
-            "ground_truth": "4 jam kerja",
-            "document_id": exim_docs.get("SOP-Trade-Finance-2026-v2.pdf"),
-            "expected_page": 1,
-        },
-        {
-            "key": "exim-policy-v2",
-            "category": "Perubahan Kebijakan",
-            "question": "Berapa miliar batas plafon pembiayaan modal kerja ekspor segmen UKM pada kebijakan Revisi-2?",
-            "ground_truth": "Rp 15 miliar",
-            "document_id": exim_docs.get("Kebijakan-Pembiayaan-Ekspor.pdf"),
-            "expected_page": 1,
-        },
-        {
-            "key": "exim-version-compare",
-            "category": "Perbandingan Versi",
-            "question": "Berapa persen batas toleransi diskrepansi nilai invoice komersial pada edisi 2025-V1 dan 2026-V2?",
-            "ground_truth": "5 persen dan 2 persen",
-            "document_id": None,
-            "expected_page": 1,
-        },
-        {
-            "key": "exim-ska-audit",
-            "category": "Sertifikat Ekspor",
-            "question": "Setiap berapa bulan audit verifikasi asal barang dilaksanakan pada sertifikat EXIM-SKA-2026-0108?",
-            "ground_truth": "6 bulan",
-            "document_id": exim_docs.get("Sertifikat-SKA-Form-E-Kopi.pdf"),
-            "expected_page": 1,
-        },
-        {
-            "key": "exim-unanswerable",
-            "category": "Tanpa Bukti",
-            "question": "Berapa tarif bea keluar mineral antariksa pada tahun 2098?",
-            "ground_truth": None,
-            "document_id": None,
-            "expected_page": None,
-        },
+def _demo_documents(include_ocr_demo: bool) -> list[tuple[str, Callable[[], bytes]]]:
+    """Filename and a maker for each DATA DEMO document: a free-text procedure, a certificate, a KK, a KTP scan."""
+    documents: list[tuple[str, Callable[[], bytes]]] = [
+        ("SOP-Trade-Finance-2026-v2.pdf", lambda: _make_trade_finance_sop_pdf(edition="2026-V2", sla_hours=4, discrepancy_pct=2, approval_billion=25)),
+        ("Sertifikat-SKA-Form-E-Kopi.pdf", _make_ska_certificate_pdf),
+        ("KK-Debitur-Demo.pdf", lambda: generate_dense_wrapped_kk_pdf(seed=21, member_count=4, multi_page=False)[0]),
     ]
-
-    bench_questions = [
-        {
-            "key": "certificate-1",
-            "category": "CLI Narrative",
-            "question": ct["qa_pairs"][0]["question"],
-            "ground_truth": ct["qa_pairs"][0]["expected_substring"],
-            "document_id": bench_docs.get("sertifikat-cli.pdf"),
-            "expected_page": ct["qa_pairs"][0]["expected_page"],
-        },
-        {
-            "key": "certificate-2",
-            "category": "CLI Narrative",
-            "question": ct["qa_pairs"][1]["question"],
-            "ground_truth": ct["qa_pairs"][1]["expected_substring"],
-            "document_id": bench_docs.get("sertifikat-cli.pdf"),
-            "expected_page": ct["qa_pairs"][1]["expected_page"],
-        },
-        {
-            "key": "layout-1",
-            "category": "CLI Layout",
-            "question": lt["qa_pairs"][0]["question"],
-            "ground_truth": lt["qa_pairs"][0]["expected_substring"],
-            "document_id": bench_docs.get("laporan-arsitektur-cli.pdf"),
-            "expected_page": lt["qa_pairs"][0]["expected_page"],
-        },
-        {
-            "key": "layout-2",
-            "category": "CLI Layout",
-            "question": lt["qa_pairs"][1]["question"],
-            "ground_truth": lt["qa_pairs"][1]["expected_substring"],
-            "document_id": bench_docs.get("laporan-arsitektur-cli.pdf"),
-            "expected_page": lt["qa_pairs"][1]["expected_page"],
-        },
-        {
-            "key": "policy-own",
-            "category": "CLI Confidential",
-            "question": pa["test_question"],
-            "ground_truth": "4 jam",
-            "document_id": bench_docs.get("kebijakan-ARSIP-MERAH.pdf"),
-            "expected_page": 1,
-        },
-        {
-            "key": "absent",
-            "category": "CLI Abstention",
-            "question": "Siapa gubernur Sulawesi pada tahun 2073?",
-            "ground_truth": None,
-            "document_id": None,
-            "expected_page": None,
-        },
-    ]
-
-    return {
-        "exim-demo": {
-            "suite_id": "exim-demo",
-            "title": "Suite Demo Eximbank (SOP Trade Finance, Kebijakan v2, SKA, Abstensi)",
-            "tenant_id": "exim-demo",
-            "questions": exim_questions,
-        },
-        "bench-a": {
-            "suite_id": "bench-a",
-            "title": "Suite Benchmark CLI (Selaras scripts/benchmark.py & gpu.json)",
-            "tenant_id": "bench-a",
-            "questions": bench_questions,
-        },
-    }
+    if include_ocr_demo:
+        documents.append(
+            ("KTP-Debitur-Review-Demo.png", lambda: generate_blurry_glare_skewed_ktp_image(seed=21, blurry=True, glare=True, ambiguous_nik=True)[0])
+        )
+    return documents

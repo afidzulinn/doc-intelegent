@@ -1,4 +1,4 @@
-"""PostgreSQL + pgvector database manager with Alembic migrations and NOBYPASSRLS Row-Level Security."""
+"""PostgreSQL database manager with Alembic migrations and NOBYPASSRLS Row-Level Security."""
 
 from __future__ import annotations
 
@@ -12,8 +12,7 @@ from urllib.parse import urlparse, urlunparse
 
 from alembic import command
 from alembic.config import Config
-from pgvector.psycopg import register_vector
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -54,17 +53,8 @@ class DatabaseManager:
     def _init_app_engine(self) -> None:
         if self.app_engine is not None:
             return
-        engine = create_engine(self.app_url, pool_pre_ping=True)
-
-        @event.listens_for(engine, "connect")
-        def _on_connect(dbapi_conn: Any, _record: Any) -> None:
-            try:
-                register_vector(dbapi_conn)
-            except Exception:
-                pass
-
-        self.app_engine = engine
-        self._app_session_factory = sessionmaker(bind=engine, expire_on_commit=False)
+        self.app_engine = create_engine(self.app_url, pool_pre_ping=True)
+        self._app_session_factory = sessionmaker(bind=self.app_engine, expire_on_commit=False)
 
     def run_migrations_and_bootstrap(self) -> None:
         alembic_cfg = Config(str(REPO_ROOT / "alembic.ini"))
@@ -207,11 +197,8 @@ class DatabaseManager:
                 text(
                     """
                     TRUNCATE TABLE
-                      eval_runs,
-                      rag_feedback_documents,
-                      rag_feedback,
+                      field_regions,
                       review_history,
-                      document_chunks,
                       kk_members,
                       extracted_fields,
                       document_pages,

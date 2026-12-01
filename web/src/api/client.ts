@@ -5,7 +5,7 @@ export interface UserProfile {
   role: string;
   permissions: string[];
   view_mode: "client" | "evaluator";
-  allowed_pages: Array<"dokumen" | "chat" | "evaluasi" | "sizing">;
+  allowed_pages: Array<"dokumen" | "chat" | "alur" | "evaluasi" | "sizing">;
 }
 
 export interface DocumentSummary {
@@ -33,6 +33,8 @@ export interface ExtractedFieldItem {
   page_num: number;
   bbox: number[] | null;
   reviewed_by: string | null;
+  schema_version?: string | null;
+  ocr_engine?: string | null;
 }
 
 export interface KKMemberItem {
@@ -66,16 +68,6 @@ export interface DocumentDetail extends DocumentSummary {
   kk_members: KKMemberItem[];
 }
 
-export interface CitationItem {
-  evidence_id: string;
-  document_id: string;
-  filename: string;
-  version?: number;
-  page_num: number;
-  section_title?: string;
-  excerpt?: string;
-}
-
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -84,7 +76,7 @@ export class ApiError extends Error {
   }
 }
 
-async function parseError(resp: Response): Promise<never> {
+export async function parseError(resp: Response): Promise<never> {
   let detail = `Permintaan gagal dengan kode HTTP ${resp.status}`;
   try {
     const body = await resp.json();
@@ -99,7 +91,7 @@ async function parseError(resp: Response): Promise<never> {
   throw new ApiError(resp.status, detail);
 }
 
-function authHeaders(token: string): Record<string, string> {
+export function authHeaders(token: string): Record<string, string> {
   return { Authorization: `Bearer ${token}` };
 }
 
@@ -172,7 +164,13 @@ export async function replaceDocumentVersion(
 export async function submitReviewPatch(
   token: string,
   documentId: string,
-  payload: { target_type: "field" | "kk_member" | "doc_type"; target_id: string; new_value: string; reason: string }
+  payload: {
+    target_type: "field" | "kk_member" | "doc_type";
+    target_id: string;
+    new_value: string;
+    reason: string;
+    is_audit_sample?: boolean;
+  }
 ): Promise<void> {
   const resp = await fetch(`/api/v1/documents/${encodeURIComponent(documentId)}/review`, {
     method: "PATCH",
@@ -209,176 +207,91 @@ export async function fetchPagePreviewObjectUrl(
   return URL.createObjectURL(blob);
 }
 
-export async function streamQuery(
+export interface FieldQualityRow {
+  fields_reviewed: number;
+  auto_accepted_total: number;
+  auto_accepted_reviewed: number;
+  auto_accepted_corrected: number;
+  auto_accepted_accuracy: number | null;
+  auto_accepted_accuracy_lower_95?: number | null;
+  audit_sample_reviewed?: number;
+  audit_sample_accuracy?: number | null;
+  audit_sample_accuracy_lower_95?: number | null;
+  flagged_reviewed: number;
+  flagged_corrected: number;
+  flagged_really_wrong_rate: number | null;
+  missing_filled_by_reviewer: number;
+  review_coverage_of_auto_accepted: number | null;
+}
+
+export interface FieldQualityVersionRow extends FieldQualityRow {
+  document_type: string;
+  schema_version: string;
+  ocr_engine: string;
+}
+
+export interface FieldQualityReport {
+  overall: FieldQualityRow;
+  by_document_type: (FieldQualityRow & { document_type: string })[];
+  by_field: (FieldQualityRow & { document_type: string; field_name: string })[];
+  by_version?: FieldQualityVersionRow[];
+}
+
+export async function fetchFieldQuality(
   token: string,
-  payload: {
-    question: string;
-    document_id?: string | null;
-    top_k?: number;
-    retrieval_mode?: string;
-    context_reduction?: string;
-    model?: string | null;
-  },
-  handlers: {
-    onStage?: (info: Record<string, unknown>) => void;
-    onDelta?: (delta: string) => void;
-    onReset?: () => void;
-    onResult?: (result: Record<string, unknown>) => void;
-  }
-): Promise<void> {
-  const resp = await fetch("/api/v1/query/stream", {
-    method: "POST",
-    headers: { ...authHeaders(token), "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!resp.ok) await parseError(resp);
-  if (!resp.body) throw new ApiError(500, "Stream respons kosong dari server");
-
-  const reader = resp.body.getReader();
-  const decoder = new TextDecoder("utf-8");
-  let buffer = "";
-
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const parts = buffer.split("\n\n");
-    buffer = parts.pop() || "";
-    for (const block of parts) {
-      for (const line of block.split("\n")) {
-        if (!line.startsWith("data: ")) continue;
-        const evt = JSON.parse(line.slice(6));
-        if (evt.event === "stage" && handlers.onStage) {
-          handlers.onStage(evt);
-        } else if (evt.event === "delta" && handlers.onDelta) {
-          handlers.onDelta(String(evt.delta || ""));
-        } else if (evt.event === "reset" && handlers.onReset) {
-          handlers.onReset();
-        } else if (evt.event === "error") {
-          throw new ApiError(Number(evt.status_code || 500), String(evt.detail || "Terjadi kesalahan streaming"));
-        } else if (evt.event === "result" && handlers.onResult) {
-          handlers.onResult(evt);
-        }
-      }
-    }
-  }
-}
-
-export interface LocalModels {
-  llm: { id: string; label: string; size_mb: number; active: boolean }[];
-  active_llm: string | null;
-  llm_switchable: boolean;
-  ocr: { id: string; label: string; installed: boolean; active: boolean }[];
-  embedding: { id: string; device: string };
-}
-
-export async function fetchLocalModels(token: string): Promise<LocalModels> {
-  const resp = await fetch("/api/v1/models", { headers: authHeaders(token) });
-  if (!resp.ok) await parseError(resp);
-  return await resp.json();
-}
-
-export async function submitFeedbackApi(
-  token: string,
-  payload: {
-    question: string;
-    system_answer: string | null;
-    verdict: "approved" | "corrected" | "rejected";
-    corrected_answer?: string;
-    verified_chunk_ids: string[];
-    rejected_chunk_ids: string[];
-  }
-): Promise<void> {
-  const resp = await fetch("/api/v1/feedback", {
-    method: "POST",
-    headers: { ...authHeaders(token), "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!resp.ok) await parseError(resp);
-}
-
-export async function fetchEvalPresets(token: string): Promise<Record<string, unknown>> {
-  const resp = await fetch("/api/v1/eval/presets", { headers: authHeaders(token) });
-  if (!resp.ok) await parseError(resp);
-  return await resp.json();
-}
-
-export async function fetchEvalRuns(token: string): Promise<Record<string, unknown>> {
-  const resp = await fetch("/api/v1/eval/runs", { headers: authHeaders(token) });
-  if (!resp.ok) await parseError(resp);
-  return await resp.json();
-}
-
-export async function runEvalCompareApi(
-  token: string,
-  payload: Record<string, unknown>
-): Promise<Record<string, unknown>> {
-  const resp = await fetch("/api/v1/eval/compare", {
-    method: "POST",
-    headers: { ...authHeaders(token), "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!resp.ok) await parseError(resp);
-  return await resp.json();
-}
-
-export async function saveManualGradeApi(
-  token: string,
-  runId: string,
-  payload: {
-    sample_index: number;
-    configuration_id: string;
-    answer_correct: boolean | null;
-    citation_supported: boolean | null;
-    abstention_correct: boolean | null;
-    notes?: string;
-  }
-): Promise<void> {
-  const resp = await fetch(`/api/v1/eval/runs/${encodeURIComponent(runId)}/manual-grade`, {
-    method: "PATCH",
-    headers: { ...authHeaders(token), "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!resp.ok) await parseError(resp);
-}
-
-export async function fetchBenchmarkCatalog(
-  token: string,
-  params: Record<string, string>
-): Promise<Record<string, unknown>> {
+  options?: { schemaVersion?: string; auditOnly?: boolean }
+): Promise<FieldQualityReport> {
   const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v !== "" && v !== "all") qs.set(k, v);
-  }
-  const url = qs.toString() ? `/api/v1/benchmarks/catalog?${qs.toString()}` : "/api/v1/benchmarks/catalog";
+  if (options?.schemaVersion) qs.set("schema_version", options.schemaVersion);
+  if (options?.auditOnly) qs.set("audit_only", "true");
+  const url = qs.toString() ? `/api/v1/quality/fields?${qs.toString()}` : "/api/v1/quality/fields";
   const resp = await fetch(url, { headers: authHeaders(token) });
   if (!resp.ok) await parseError(resp);
   return await resp.json();
 }
 
-export async function calculateSizingApi(
-  token: string,
-  payload: Record<string, number>
-): Promise<Record<string, unknown>> {
-  const resp = await fetch("/api/v1/benchmarks/calculate", {
-    method: "POST",
-    headers: { ...authHeaders(token), "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!resp.ok) await parseError(resp);
-  return await resp.json();
+export interface FieldLabels {
+  fields: Record<string, string>;
+  certificateTypes: Record<string, string>;
 }
 
-export async function downloadBenchmarkCsv(token: string): Promise<void> {
-  const resp = await fetch("/api/v1/benchmarks/matrix.csv", { headers: authHeaders(token) });
-  if (!resp.ok) await parseError(resp);
-  const blob = await resp.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "capacity-matrix.csv";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+const BASE_FIELD_LABELS: Record<string, string> = {
+  nik: "NIK",
+  nama: "Nama",
+  tanggal_lahir: "Tanggal lahir",
+  tempat_lahir: "Tempat lahir",
+  status_perkawinan: "Status perkawinan",
+  golongan_darah: "Golongan darah",
+  berlaku_hingga: "Berlaku hingga",
+  alamat: "Alamat",
+  jenis_kelamin: "Jenis kelamin",
+  agama: "Agama",
+  pekerjaan: "Pekerjaan",
+  kewarganegaraan: "Kewarganegaraan",
+  jenis_sertifikat: "Jenis sertifikat",
+  nomor_sertifikat: "Nomor sertifikat",
+  penerbit: "Penerbit",
+  tanggal_terbit: "Tanggal terbit",
+  tipe_sertifikat: "Tipe sertifikat",
+};
+
+/** Human labels for extracted fields. Falls back to the built-in list when the server has no schema catalog. */
+export async function fetchFieldLabels(token: string): Promise<FieldLabels> {
+  const labels: FieldLabels = { fields: { ...BASE_FIELD_LABELS }, certificateTypes: {} };
+  try {
+    const resp = await fetch("/api/v1/certificate-schemas", { headers: authHeaders(token) });
+    if (!resp.ok) return labels;
+    const data = (await resp.json()) as {
+      schemas: { key: string; title: string; fields: { name: string; label: string }[] }[];
+    };
+    for (const schema of data.schemas) {
+      labels.certificateTypes[schema.key] = schema.title;
+      for (const f of schema.fields) {
+        if (!(f.name in labels.fields)) labels.fields[f.name] = f.label;
+      }
+    }
+  } catch {
+    /* keep the built-in labels */
+  }
+  return labels;
 }

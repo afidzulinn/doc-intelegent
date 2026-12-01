@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import math
 import time
 from pathlib import Path
@@ -12,15 +13,10 @@ from typing import Any
 from PIL import Image
 
 from app.config import REPO_ROOT
-from app.db import DatabaseManager
-from app.evaluation import evaluate_rag_samples
 from app.extractors import extract_kk_members, extract_ktp_fields
-from app.inference import DeterministicTestLLMClient
-from app.ingest import IngestService
-from app.ingest_worker import IngestWorker
+from app.extractors import extract_certificate_fields
 from app.ocr import inspect_pdf_page_or_ocr
-from app.rag import SearchAndRAGService
-from app.security import EncryptedFileStore, Principal, enable_offline_network_guard
+from app.security import enable_offline_network_guard
 
 MANIFEST_PATH = REPO_ROOT / "dataset" / "manifest_61.json"
 
@@ -260,6 +256,10 @@ def evaluate_qvista_certificates(cert_docs: list[dict[str, Any]], limit: int | N
     latencies: list[float] = []
     non_empty_ocr = 0
     templates_seen: set[str] = set()
+    number_exact = 0
+    number_wrong_auto = 0
+    filled = {"nomor_sertifikat": 0, "jenis_sertifikat": 0, "tanggal_terbit": 0, "penerbit": 0}
+    auto = dict.fromkeys(filled, 0)
 
     for item in selected:
         raw = (REPO_ROOT / item["file"]).read_bytes()
@@ -270,60 +270,30 @@ def evaluate_qvista_certificates(cert_docs: list[dict[str, Any]], limit: int | N
             non_empty_ocr += 1
         templates_seen.add(item["template"])
 
+        # The certificate number is printed on the image and repeated in the file name
+        truth = re.search(r"CERT-\d{4}-\d{3}", item["file"])
+        fields = extract_certificate_fields(page.words, page.full_text, page_image=page.rendered_image)
+        by_name = {f.field_name: f for f in fields}
+        nomor = by_name.get("nomor_sertifikat")
+        if truth and nomor and nomor.field_value:
+            correct = nomor.field_value.strip().upper() == truth.group(0)
+            number_exact += int(correct)
+            number_wrong_auto += int(not correct and nomor.status == "ditemukan")
+        for name in filled:
+            f = by_name.get(name)
+            if f and f.field_value:
+                filled[name] += 1
+                auto[name] += int(f.status == "ditemukan")
+
     return {
         "evaluated_count": len(selected),
         "templates_covered": len(templates_seen),
         "ocr_readable_count": non_empty_ocr,
+        "nomor_exact": number_exact,
+        "nomor_wrong_auto_accepted": number_wrong_auto,
+        "fields_filled": filled,
+        "fields_auto_accepted": auto,
         "p95_ms": _p95(latencies),
-    }
-
-
-def evaluate_standar_pelayanan_rag(sp_doc: dict[str, Any], db: DatabaseManager, tmp_dir: Path) -> dict[str, Any]:
-    store = EncryptedFileStore(tmp_dir / "private_sp")
-    ingest = IngestService(db=db, store=store)
-    worker = IngestWorker(db=db, store=store, worker_id="w-sp61")
-    raw = (REPO_ROOT / sp_doc["file"]).read_bytes()
-
-    t0 = time.perf_counter()
-    queued = ingest.enqueue_upload("standar_pelayanan_publik.pdf", raw, tenant_id="exim-demo", owner_id="u-eval")
-    while worker.process_next_job():
-        pass
-    ingest_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-
-    # Ensure doc is marked ready if classified as general/unrecognized so chunks are searchable
-    from sqlalchemy import text
-
-    with db.owner_session() as s:
-        chunk_cnt = s.execute(
-            text("SELECT count(*) FROM document_chunks WHERE document_id = :d AND is_active = true"),
-            {"d": queued.document_id},
-        ).scalar_one()
-
-    principal = Principal(
-        user_id="u-eval",
-        tenant_id="exim-demo",
-        role="evaluator",
-        permissions=frozenset({"doc:read", "search:query", "eval:run", "confidential:read"}),
-    )
-    rag = SearchAndRAGService(db=db, llm_client=DeterministicTestLLMClient())
-    samples = [
-        {
-            "question": "Berapa hari batas waktu pelaporan pencatatan kelahiran oleh penduduk sejak kelahiran?",
-            "ground_truth": "Setiap kelahiran wajib dilaporkan paling lambat 60 hari sejak kelahiran.",
-            "document_id": queued.document_id,
-        },
-        {
-            "question": "Berapa suku bunga obligasi luar angkasa tahun 2099?",
-            "ground_truth": None,
-        },
-    ]
-    eval_res = evaluate_rag_samples(rag, principal, samples, use_ragas_llm_judge=False)
-    return {
-        "document_id": queued.document_id,
-        "page_count": sp_doc["page_count"],
-        "ingest_ms": ingest_ms,
-        "indexed_chunks": int(chunk_cnt),
-        "rag_evaluation": eval_res["aggregate"],
     }
 
 
@@ -339,28 +309,11 @@ def main() -> None:
     ktp_docs = [d for d in docs if d["category"] == "ktp"]
     kk_docs = [d for d in docs if d["category"] == "kk"]
     cert_docs = [d for d in docs if d["category"] == "sertifikat"]
-    sp_doc = next(d for d in docs if d["category"] == "standar_pelayanan")
 
-    import pgserver
-    import tempfile
-
-    tmp_root = REPO_ROOT / ".pytest_cache" / "baseline61_run"
-    tmp_root.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=str(tmp_root)) as run_dir:
-        run_path = Path(run_dir)
-        srv = pgserver.get_server(str(run_path / "pgdata"))
-        try:
-            uri = srv.get_uri().replace("postgresql://", "postgresql+psycopg://", 1)
-            db = DatabaseManager(owner_url=uri, app_password="baseline61_pw")
-            db.run_migrations_and_bootstrap()
-
-            with enable_offline_network_guard():
-                ktp_res = evaluate_ktp_subset(ktp_docs, limit=args.ktp_limit)
-                kk_res = evaluate_kk_f109_subset(kk_docs, include_ocr_scan=True)
-                cert_res = evaluate_qvista_certificates(cert_docs, limit=args.cert_limit)
-                sp_res = evaluate_standar_pelayanan_rag(sp_doc, db, run_path)
-        finally:
-            srv.cleanup()
+    with enable_offline_network_guard():
+        ktp_res = evaluate_ktp_subset(ktp_docs, limit=args.ktp_limit)
+        kk_res = evaluate_kk_f109_subset(kk_docs, include_ocr_scan=True)
+        cert_res = evaluate_qvista_certificates(cert_docs, limit=args.cert_limit)
 
     report = {
         "package": manifest["package_name"],
@@ -369,7 +322,6 @@ def main() -> None:
         "ktp_30": ktp_res,
         "kk_f109_10": kk_res,
         "qvista_sertifikat_20": cert_res,
-        "standar_pelayanan_1": sp_res,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")

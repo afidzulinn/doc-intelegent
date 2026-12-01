@@ -32,9 +32,7 @@ def web_root() -> FileResponse | HTMLResponse:
 
 
 @router.get("/dokumen", include_in_schema=False, response_model=None)
-@router.get("/chat", include_in_schema=False, response_model=None)
-@router.get("/evaluasi", include_in_schema=False, response_model=None)
-@router.get("/sizing", include_in_schema=False, response_model=None)
+@router.get("/alur", include_in_schema=False, response_model=None)
 def web_spa_routes() -> FileResponse | HTMLResponse:
     return _serve_index()
 

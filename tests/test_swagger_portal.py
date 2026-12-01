@@ -16,6 +16,8 @@ def test_openapi_describes_every_application_operation(tmp_path: Path) -> None:
     expected = {
         ("/health", "get"): [],
         ("/api/v1/auth/login", "post"): [],
+        ("/api/v1/system/config", "get"): [],
+        ("/api/v1/system/config", "post"): [],
         ("/api/v1/auth/me", "get"): [],
         ("/api/v1/admin/revoke-access", "post"): ["doc:delete"],
         ("/api/v1/documents/batch", "post"): ["doc:upload"],
@@ -27,19 +29,14 @@ def test_openapi_describes_every_application_operation(tmp_path: Path) -> None:
         ("/api/v1/documents/{document_id}/file", "get"): ["doc:read"],
         ("/api/v1/documents/{document_id}/pages/{page_num}/preview", "get"): ["doc:read"],
         ("/api/v1/documents/{document_id}/review", "patch"): ["doc:review"],
-        ("/api/v1/query", "post"): ["search:query"],
-        ("/api/v1/query/stream", "post"): ["search:query"],
-        ("/api/v1/models", "get"): ["search:query"],
-        ("/api/v1/feedback", "post"): ["search:query"],
-        ("/api/v1/datasets/export", "post"): ["dataset:export"],
-        ("/api/v1/eval/ragas", "post"): ["eval:run"],
-        ("/api/v1/eval/presets", "get"): ["eval:run"],
-        ("/api/v1/eval/runs", "get"): ["eval:run"],
-        ("/api/v1/eval/compare", "post"): ["eval:run"],
-        ("/api/v1/eval/runs/{run_id}/manual-grade", "patch"): ["eval:run"],
-        ("/api/v1/benchmarks/catalog", "get"): ["eval:run"],
-        ("/api/v1/benchmarks/matrix.csv", "get"): ["eval:run"],
-        ("/api/v1/benchmarks/calculate", "post"): ["eval:run"],
+        ("/api/v1/documents/{document_id}/flow", "get"): ["doc:read"],
+        ("/api/v1/documents/{document_id}/pages/{page_num}/reading-image", "get"): ["doc:read"],
+        ("/api/v1/documents/{document_id}/regions/read", "post"): ["doc:review"],
+        ("/api/v1/documents/{document_id}/regions", "post"): ["doc:review"],
+        ("/api/v1/lessons", "get"): ["doc:read"],
+        ("/api/v1/lessons/{lesson_id}", "delete"): ["doc:review"],
+        ("/api/v1/certificate-schemas", "get"): ["doc:read"],
+        ("/api/v1/quality/fields", "get"): ["doc:read"],
     }
     operations = {(path, method): operation for path, methods in schema["paths"].items() for method, operation in methods.items()}
     assert operations.keys() == expected.keys()
@@ -52,8 +49,8 @@ def test_openapi_describes_every_application_operation(tmp_path: Path) -> None:
     assert "multipart/form-data" in operations[("/api/v1/documents/batch", "post")]["requestBody"]["content"]
     download = operations[("/api/v1/documents/{document_id}/file", "get")]["responses"]["200"]
     assert download["content"]["application/pdf"]["schema"]["format"] == "binary"
-    query_examples = operations[("/api/v1/query", "post")]["responses"]["200"]["content"]["application/json"]["examples"]
-    assert set(query_examples) == {"narrative", "structured", "options", "insufficient"}
+    evidence_examples = operations[("/api/v1/documents/{document_id}/evidence/{target_id}", "get")]["responses"]["200"]["content"]["application/json"]["examples"]
+    assert set(evidence_examples) == {"field"}
 
 
 def test_swagger_auth_viewer_editor_logout_and_revocation(pg_db: DatabaseManager, tmp_path: Path) -> None:
