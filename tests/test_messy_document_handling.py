@@ -93,7 +93,7 @@ def test_english_certificate_labels_and_month_name_dates() -> None:
     )
     full_text = "CERTIFICATE OF COMPLETION\nAlexander Wright\nCertificate Number: CERT-2026-001\ntraining program conducted on October 2, 2026."
     assert classify_document(full_text).doc_type == "sertifikat"
-    fields = {f.field_name: f for f in extract_certificate_fields(words, full_text, enable_crop_reocr=False)[0]}
+    fields = {f.field_name: f for f in extract_certificate_fields(words, full_text, enable_crop_reocr=False)}
     assert (fields["nomor_sertifikat"].field_value, fields["nomor_sertifikat"].status) == ("CERT-2026-001", "ditemukan")
     # Inferred from running text, never auto-approved
     assert (fields["jenis_sertifikat"].field_value, fields["jenis_sertifikat"].status) == ("Certificate of Completion", "perlu_verifikasi")
@@ -197,3 +197,26 @@ def test_low_resolution_image_is_flagged_for_review() -> None:
 
     assert preprocess_document_image(np.full((248, 398, 3), 220, np.uint8)).low_resolution is True
     assert preprocess_document_image(np.full((451, 725, 3), 220, np.uint8)).low_resolution is False
+
+
+def test_requirements_page_that_mentions_nik_does_not_turn_a_narrative_into_an_identity_file(pg_db: DatabaseManager, tmp_path: Path) -> None:
+    doc = fitz.open()
+    p1 = doc.new_page()
+    p1.insert_text((50, 70), "STANDAR PELAYANAN PENERBITAN AKTA KELAHIRAN", fontsize=13)
+    p1.insert_text((50, 100), "Setiap kelahiran wajib dilaporkan paling lambat 60 hari sejak kelahiran.", fontsize=10)
+    p2 = doc.new_page()
+    for i, line in enumerate(["Persyaratan pemohon:", "1. KTP-el dengan NIK yang masih berlaku", "2. Jenis kelamin dan kewarganegaraan sesuai KTP", "3. Provinsi domisili pemohon"]):
+        p2.insert_text((50, 70 + i * 24), line, fontsize=11)
+
+    store = EncryptedFileStore(tmp_path)
+    queued = IngestService(db=pg_db, store=store).enqueue_upload("standar-pelayanan.pdf", doc.tobytes(), "tenant-sp", "user-sp")
+    worker = IngestWorker(db=pg_db, store=store, worker_id="sp-worker")
+    while worker.process_next_job():
+        pass
+    with pg_db.owner_session() as s:
+        row = s.execute(text("SELECT doc_type, status FROM documents WHERE id = :d"), {"d": queued.document_id}).one()
+        types = {r.page_doc_type for r in s.execute(text("SELECT page_doc_type FROM document_pages WHERE document_id = :d"), {"d": queued.document_id})}
+        fields = s.execute(text("SELECT count(*) FROM extracted_fields WHERE document_id = :d"), {"d": queued.document_id}).scalar_one()
+    # No 16-digit number on the page, so it stays narrative: searchable, and no junk KTP fields
+    assert (row.doc_type, row.status) == ("dokumen_umum", "ready")
+    assert types == {"dokumen_umum"} and fields == 0

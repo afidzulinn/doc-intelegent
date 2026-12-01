@@ -1,4 +1,4 @@
-"""Offline-first model & runtime preparation script for Document Intelligence MVP.
+"""Offline-first model and runtime preparation for the local document processing platform.
 
 Run this script ONCE while online before starting the airgapped API and workers:
     .venv\\Scripts\\python.exe scripts\\prepare_models.py
@@ -24,53 +24,9 @@ BIN_DIR = REPO_ROOT / "bin" / "llama-cpp"
 
 
 def ensure_dirs() -> None:
-    for sub in ("multilingual-e5-small", "llm", "paddleocr", "hf_cache", "docling"):
+    for sub in ("paddleocr", "vlm", "hf_cache", "docling"):
         (MODELS_DIR / sub).mkdir(parents=True, exist_ok=True)
     BIN_DIR.mkdir(parents=True, exist_ok=True)
-
-
-def prepare_embedding_model() -> None:
-    target = MODELS_DIR / "multilingual-e5-small"
-    if (target / "config.json").exists() and any(
-        path.is_file() for path in (target / "model.safetensors", target / "pytorch_model.bin")
-    ):
-        print(f"[ok] Embedding model already present at {target}")
-        return
-    print("[..] Downloading intfloat/multilingual-e5-small ...")
-    from huggingface_hub import snapshot_download
-
-    snapshot_download(
-        repo_id="intfloat/multilingual-e5-small",
-        revision="614241f622f53c4eeff9890bdc4f31cfecc418b3",
-        local_dir=str(target),
-        ignore_patterns=["onnx/*", "openvino/*", "pytorch_model.bin", "*.ot", "*.msgpack", "tf_model.h5"],
-    )
-    print(f"[ok] Saved intfloat/multilingual-e5-small -> {target}")
-
-
-def prepare_gguf_models(include_4b: bool = True) -> None:
-    from huggingface_hub import hf_hub_download
-
-    specs = [
-        ("ggml-org/Qwen3-1.7B-GGUF", "Qwen3-1.7B-Q4_K_M.gguf", "daeb8e2d528a760970442092f6bf1e55c3b659eb"),
-    ]
-    if include_4b:
-        specs.append(("Qwen/Qwen3-4B-GGUF", "Qwen3-4B-Q4_K_M.gguf", "bc640142c66e1fdd12af0bd68f40445458f3869b"))
-
-    llm_dir = MODELS_DIR / "llm"
-    for repo_id, filename, revision in specs:
-        dest = llm_dir / filename
-        if dest.exists() and dest.stat().st_size > 100_000_000:
-            print(f"[ok] GGUF already present: {dest.name} ({dest.stat().st_size / 1e9:.2f} GB)")
-            continue
-        print(f"[..] Downloading {repo_id}/{filename} ...")
-        hf_hub_download(
-            repo_id=repo_id,
-            filename=filename,
-            revision=revision,
-            local_dir=str(llm_dir),
-        )
-        print(f"[ok] Saved {dest.name} ({dest.stat().st_size / 1e9:.2f} GB)")
 
 
 def _download_url(url: str, dest: Path) -> None:
@@ -213,17 +169,12 @@ def prepare_docling() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Prepare local models and binaries.")
-    parser.add_argument("--skip-4b", action="store_true", help="Skip downloading Qwen3-4B GGUF")
-    parser.add_argument("--only", choices=["embeddings", "llm", "llama-cpp", "ocr", "docling"], default=None)
+    parser.add_argument("--only", choices=["llama-cpp", "ocr", "docling"], default=None)
     args = parser.parse_args()
 
     ensure_dirs()
-    if args.only in (None, "embeddings"):
-        prepare_embedding_model()
     if args.only in (None, "llama-cpp"):
         prepare_llama_cpp()
-    if args.only in (None, "llm"):
-        prepare_gguf_models(include_4b=not args.skip_4b)
     if args.only in (None, "ocr"):
         prepare_paddleocr()
     if args.only == "docling":

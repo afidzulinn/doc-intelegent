@@ -1,0 +1,85 @@
+{
+  "suite": "ocr-engines",
+  "source": "56 pindaian sertifikat sintetis, 150 DPI, diputar, diburamkan, JPEG",
+  "runs": [
+    {
+      "engine": "ppocrv5_mobile",
+      "backend": "paddle",
+      "samples": 56,
+      "fields": 488,
+      "benar_otomatis": 487,
+      "benar_tapi_review": 1,
+      "salah_lolos": 0,
+      "salah_masuk_review": 0,
+      "docs_ready": 55,
+      "docs_needs_review": 1,
+      "avg_processing_s": 7.05,
+      "max_processing_s": 7.9,
+      "batch_wall_seconds": 455.3,
+      "silent_wrong_fields": {}
+    },
+    {
+      "engine": "ppocrv5_mobile",
+      "backend": "onnxruntime",
+      "samples": 56,
+      "fields": 488,
+      "benar_otomatis": 487,
+      "benar_tapi_review": 1,
+      "salah_lolos": 0,
+      "salah_masuk_review": 0,
+      "docs_ready": 55,
+      "docs_needs_review": 1,
+      "avg_processing_s": 3.62,
+      "max_processing_s": 4.4,
+      "batch_wall_seconds": 257.0,
+      "silent_wrong_fields": {}
+    },
+    {
+      "engine": "ppocrv6_small",
+      "backend": "onnxruntime",
+      "samples": 56,
+      "fields": 488,
+      "benar_otomatis": 465,
+      "benar_tapi_review": 0,
+      "salah_lolos": 4,
+      "salah_masuk_review": 19,
+      "docs_ready": 54,
+      "docs_needs_review": 2,
+      "avg_processing_s": 2.66,
+      "max_processing_s": 4.5,
+      "batch_wall_seconds": 186.4,
+      "silent_wrong_fields": {
+        "scan:sni": [
+          "nomor_sni"
+        ],
+        "scan:shm_shgb": [
+          "penerbit"
+        ],
+        "scan:polis_penjaminan": [
+          "penerbit",
+          "penerbit"
+        ]
+      }
+    },
+    {
+      "engine": "ppocrv6_medium",
+      "backend": "onnxruntime",
+      "samples": 56,
+      "fields": 488,
+      "benar_otomatis": 475,
+      "benar_tapi_review": 1,
+      "salah_lolos": 1,
+      "salah_masuk_review": 11,
+      "docs_ready": 55,
+      "docs_needs_review": 1,
+      "avg_processing_s": 10.71,
+      "max_processing_s": 34.4,
+      "batch_wall_seconds": 655.9,
+      "silent_wrong_fields": {
+        "scan:fumigasi": [
+          "penerbit"
+        ]
+      }
+    }
+  ]
+}

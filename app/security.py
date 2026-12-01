@@ -26,8 +26,9 @@ from PIL import Image
 from app.config import settings
 
 NIK_PATTERN = re.compile(r"\b\d{16}\b")
+NPWP_PATTERN = re.compile(r"\b\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}\b")
 FORBIDDEN_LOG_EXTRA_KEYS = frozenset(
-    {"ocr_text", "raw_ocr", "prompt", "llm_prompt", "image_bytes", "raw_bytes", "nik", "full_nik"}
+    {"ocr_text", "raw_ocr", "prompt", "llm_prompt", "image_bytes", "raw_bytes", "nik", "full_nik", "npwp"}
 )
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost", "0.0.0.0"})
 _OFFLINE_GUARD_LOCK = threading.Lock()
@@ -83,6 +84,29 @@ def mask_nik(value: str | None, allow_unmasked: bool = False) -> str | None:
     if len(s) <= 4:
         return "*" * len(s)
     return ("*" * (len(s) - 4)) + s[-4:]
+
+
+def mask_sensitive_field(
+    field_name: str,
+    value: str | None,
+    *,
+    is_sensitive: bool = False,
+    allow_unmasked: bool = False,
+) -> str | None:
+    """Mask personal/tax identifiers (NIK, NPWP) unless the caller holds pii:read_unmasked."""
+    if value is None or allow_unmasked:
+        return value
+    s = str(value).strip()
+    if not s:
+        return s
+    if field_name in {"nik", "npwp"}:
+        return mask_nik(s, allow_unmasked=False)
+    if NIK_PATTERN.search(s) or NPWP_PATTERN.search(s):
+        scrubbed = NIK_PATTERN.sub(lambda m: mask_nik(m.group(0)) or "", s)
+        return NPWP_PATTERN.sub(lambda m: mask_nik(m.group(0)) or "", scrubbed)
+    if is_sensitive and sum(ch.isdigit() for ch in s) >= 10:
+        return mask_nik(s, allow_unmasked=False)
+    return value
 
 
 def _derive_fernet(raw_key: str) -> Fernet:
@@ -171,14 +195,15 @@ class RedactingLogFilter(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         msg = record.getMessage()
-        scrubbed = NIK_PATTERN.sub("[REDACTED_NIK]", msg)
+        scrubbed = NPWP_PATTERN.sub("[REDACTED_NPWP]", NIK_PATTERN.sub("[REDACTED_NIK]", msg))
         record.msg = scrubbed
         record.args = ()
         for bad_key in list(record.__dict__.keys()):
             if bad_key in FORBIDDEN_LOG_EXTRA_KEYS:
                 record.__dict__[bad_key] = "[REDACTED]"
             elif isinstance(record.__dict__[bad_key], str):
-                record.__dict__[bad_key] = NIK_PATTERN.sub("[REDACTED_NIK]", record.__dict__[bad_key])
+                val = NIK_PATTERN.sub("[REDACTED_NIK]", record.__dict__[bad_key])
+                record.__dict__[bad_key] = NPWP_PATTERN.sub("[REDACTED_NPWP]", val)
         return True
 
 

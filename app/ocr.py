@@ -1,9 +1,10 @@
-"""Digital PDF text layer inspector, OpenCV image restoration (deskew/perspective/CLAHE glare), and PaddleOCR PP-OCRv5 mobile runner."""
+"""Digital PDF text layer inspector, OpenCV image restoration (deskew/perspective/CLAHE glare), and the PaddleOCR runner.
+
+Which PaddleOCR models are loaded is decided in app.ocr_engines."""
 
 from __future__ import annotations
 
 import io
-import os
 import threading
 import time
 from dataclasses import dataclass, field
@@ -15,10 +16,15 @@ import numpy as np
 from PIL import Image
 
 from app.config import settings
+from app.ocr_gpu import is_gpu_memory_error
+from app.ocr_runtime import LoadedOcr, load_cpu_copy, load_ocr
+from app.security import get_safe_logger
 
 _OCR_LOCK = threading.Lock()
-_OCR_INSTANCE: Any = None
+_OCR_INSTANCE: LoadedOcr | None = None
+logger = get_safe_logger("docintel.ocr")
 DIGITAL_TEXT_MIN_QUALITY = 0.75
+OCR_RENDER_DPI = 200
 
 
 @dataclass
@@ -51,6 +57,9 @@ class PageInspectionResult:
     rendered_image: np.ndarray | None = None
     processing_ms: float = 0.0
     low_resolution: bool = False
+    # Width and height of the space the word boxes live in: pixels of the reading image for a
+    # scan, PDF points for a text layer. None for pages cached before this was recorded.
+    page_size: tuple[float, float] | None = None
 
 
 def _ocr_page_text(words: list[OCRWord]) -> str:
@@ -188,79 +197,60 @@ def preprocess_document_image(bgr_image: np.ndarray) -> PreprocessResult:
 
 
 def _get_paddle_ocr() -> Any:
+    """The loaded OCR pipeline. Loaded once per process; see app.ocr_runtime for the backend choice."""
     global _OCR_INSTANCE
-    if _OCR_INSTANCE is not None:
-        return _OCR_INSTANCE
+    if _OCR_INSTANCE is None:
+        with _OCR_LOCK:
+            if _OCR_INSTANCE is None:
+                _OCR_INSTANCE = load_ocr()
+    return _OCR_INSTANCE.pipeline
+
+
+def use_ocr_engine(engine_key: str) -> None:
+    """Switch the engine for this process. The models of the previous one are dropped and reloaded on next use."""
+    global _OCR_INSTANCE
     with _OCR_LOCK:
-        if _OCR_INSTANCE is not None:
-            return _OCR_INSTANCE
-        os.environ["PADDLE_PDX_CACHE_HOME"] = str(settings.paddle_cache_dir.resolve())
-        os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
-        from paddleocr import PaddleOCR
-
-        model_paths = {}
-        if settings.offline_mode:
-            cache = settings.paddle_cache_dir.resolve() / "official_models"
-            for component, name in (
-                ("text_detection", "PP-OCRv5_mobile_det"),
-                ("text_recognition", "latin_PP-OCRv5_mobile_rec"),
-                ("textline_orientation", "PP-LCNet_x1_0_textline_ori"),
-            ):
-                path = cache / name
-                if not (path / "inference.pdiparams").is_file():
-                    raise FileNotFoundError(f"Model OCR lokal belum tersedia: {path}")
-                model_paths[f"{component}_model_dir"] = str(path)
-
-        _OCR_INSTANCE = PaddleOCR(
-            text_detection_model_name="PP-OCRv5_mobile_det",
-            text_recognition_model_name="latin_PP-OCRv5_mobile_rec",
-            use_doc_orientation_classify=False,
-            use_doc_unwarping=False,
-            use_textline_orientation=True,
-            device="cpu",
-            cpu_threads=4,
-            enable_mkldnn=False,
-            **model_paths,
-        )
-        _accelerate_recognition_models(_OCR_INSTANCE, model_paths)
-        return _OCR_INSTANCE
+        if settings.ocr_engine != engine_key or _OCR_INSTANCE is None:
+            settings.ocr_engine = engine_key
+            _OCR_INSTANCE = None
 
 
-def _accelerate_recognition_models(ocr: Any, model_paths: dict[str, str]) -> bool:
-    """Run text recognition and line orientation with oneDNN while detection stays on plain Paddle.
+def loaded_ocr_backend() -> str | None:
+    """"onnxruntime" or "paddle" once the models are loaded, None before that."""
+    return _OCR_INSTANCE.backend if _OCR_INSTANCE is not None else None
 
-    On paddlepaddle 3.3.1 the detection model fails under oneDNN (ConvertPirAttribute2RuntimeAttribute),
-    so the whole pipeline had oneDNN switched off. Recognition is where a dense scanned page spends
-    its time: a 180-line KK page took 75 to 140 s without oneDNN and 11 s with it on the same CPU.
-    Any failure leaves the original, slower models in place.
-    """
+
+def loaded_ocr_device() -> str | None:
+    """"cpu" or "gpu" once the models are loaded, None before that."""
+    return _OCR_INSTANCE.device if _OCR_INSTANCE is not None else None
+
+
+_GPU_FALLBACK_PAGES = 0
+
+
+def gpu_fallback_pages() -> int:
+    """How many reads in this process did not fit on the graphics card and were done on the processor."""
+    return _GPU_FALLBACK_PAGES
+
+
+def _predict(image: np.ndarray) -> Any:
+    """Run the loaded OCR. A page too large for the card is read again on the processor instead of failing."""
+    global _GPU_FALLBACK_PAGES
+    pipeline = _get_paddle_ocr()
+    loaded = _OCR_INSTANCE
     try:
-        inner = getattr(ocr.paddlex_pipeline, "_pipeline", ocr.paddlex_pipeline)
-        fast_engine = {"paddle_static": {"run_mode": "mkldnn", "cpu_threads": 8, "enable_cinn": False}}
-        swaps = []
-        for attr, name, key in (
-            ("text_rec_model", "latin_PP-OCRv5_mobile_rec", "text_recognition_model_dir"),
-            ("textline_orientation_model", "PP-LCNet_x1_0_textline_ori", "textline_orientation_model_dir"),
-        ):
-            current = getattr(inner, attr, None)
-            if current is None:
-                continue
-            batch_size = int(getattr(getattr(current, "batch_sampler", None), "batch_size", 1) or 1)
-            config = {"model_name": name, "batch_size": batch_size, "engine_config": fast_engine}
-            if key in model_paths:
-                config["model_dir"] = model_paths[key]
-            model = inner.create_model(config)
-            # Prove the accelerated copy actually runs before it replaces the working one
-            list(model.predict([np.full((48, 240, 3), 255, np.uint8)]))
-            swaps.append((attr, model))
-        for attr, model in swaps:
-            setattr(inner, attr, model)
-        return bool(swaps)
-    except Exception:  # noqa: BLE001 - acceleration is optional; the plain models keep working
-        return False
+        return pipeline.predict(image)
+    except Exception as exc:
+        if loaded is None or loaded.device != "gpu" or not is_gpu_memory_error(exc):
+            raise
+    with _OCR_LOCK:
+        if loaded.cpu_fallback is None:
+            loaded.cpu_fallback = load_cpu_copy(loaded)
+        _GPU_FALLBACK_PAGES += 1
+    logger.warning("Halaman tidak muat di memori kartu grafis; dibaca ulang di prosesor (ke-%d).", _GPU_FALLBACK_PAGES)
+    return loaded.cpu_fallback.predict(image)
 
 
-# A page counts as scanned sideways when at least this share of its text boxes stand upright.
 SIDEWAYS_BOX_SHARE = 0.5
 SIDEWAYS_MIN_BOXES = 6
 
@@ -314,8 +304,7 @@ def _ocr_words(image: np.ndarray) -> tuple[list[OCRWord], float, float]:
     The quality score is the summed confidence of lines that contain a real word, so a rotation that
     yields more confidently read text wins over one that yields a few lucky fragments.
     """
-    ocr = _get_paddle_ocr()
-    preds = ocr.predict(image)
+    preds = _predict(image)
     words: list[OCRWord] = []
     boxes = 0
     upright = 0
@@ -430,6 +419,43 @@ def prepare_ocr_for_page(file_bytes: bytes, page_index: int, mime_type: str) -> 
     _get_paddle_ocr()
 
 
+def _is_pdf(file_bytes: bytes, mime_type: str) -> bool:
+    return mime_type == "application/pdf" or file_bytes.startswith(b"%PDF-")
+
+
+def _decode_image(file_bytes: bytes) -> np.ndarray:
+    bgr = cv2.imdecode(np.frombuffer(file_bytes, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if bgr is None:
+        bgr = cv2.cvtColor(np.array(Image.open(io.BytesIO(file_bytes)).convert("RGB")), cv2.COLOR_RGB2BGR)
+    return bgr
+
+
+def _render_pdf_page(page: Any, dpi: int = OCR_RENDER_DPI) -> np.ndarray:
+    pix = page.get_pixmap(dpi=dpi, alpha=False)
+    rgb = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)
+    return cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+
+
+def _size_of(image: np.ndarray) -> tuple[float, float]:
+    return (float(image.shape[1]), float(image.shape[0]))
+
+
+def render_reading_image(file_bytes: bytes, page_index: int, mime_type: str, rotation_deg: int = 0) -> np.ndarray:
+    """The image the OCR read for a scanned page: rendered, straightened, and turned the same way.
+
+    No text is read here, so it is cheap. `rotation_deg` is the quarter turn the page got at ingest
+    (stored on the page row); with it the result has the geometry the stored word boxes refer to.
+    """
+    if _is_pdf(file_bytes, mime_type):
+        with fitz.open(stream=file_bytes, filetype="pdf") as doc:
+            bitmap = _render_pdf_page(doc[page_index])
+    else:
+        bitmap = _decode_image(file_bytes)
+    image = preprocess_document_image(bitmap).image
+    turn = {90: cv2.ROTATE_90_CLOCKWISE, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}.get(rotation_deg)
+    return cv2.rotate(image, turn) if turn is not None else image
+
+
 def inspect_pdf_page_or_ocr(
     file_bytes: bytes,
     page_index: int = 0,
@@ -439,13 +465,8 @@ def inspect_pdf_page_or_ocr(
     """Inspect a PDF page's digital text layer first; fallback to PP-OCRv5 mobile if scanned or poor quality."""
     t0 = time.perf_counter()
 
-    if mime_type != "application/pdf" and not file_bytes.startswith(b"%PDF-"):
-        arr = np.frombuffer(file_bytes, dtype=np.uint8)
-        bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-        if bgr is None:
-            pil_img = Image.open(io.BytesIO(file_bytes)).convert("RGB")
-            bgr = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
-        words, prep = run_paddle_ocr_on_image(bgr, enable_preprocess=enable_preprocess)
+    if not _is_pdf(file_bytes, mime_type):
+        words, prep = run_paddle_ocr_on_image(_decode_image(file_bytes), enable_preprocess=enable_preprocess)
         full_text = _ocr_page_text(words)
         return PageInspectionResult(
             page_num=1,
@@ -458,6 +479,7 @@ def inspect_pdf_page_or_ocr(
             perspective_corrected=prep.perspective_corrected,
             rendered_image=prep.image,
             low_resolution=prep.low_resolution,
+            page_size=_size_of(prep.image),
             processing_ms=round((time.perf_counter() - t0) * 1000.0, 2),
         )
 
@@ -484,13 +506,11 @@ def inspect_pdf_page_or_ocr(
                 text_quality_score=quality,
                 words=words,
                 full_text=full_text,
+                page_size=(float(page.rect.width), float(page.rect.height)),
                 processing_ms=round((time.perf_counter() - t0) * 1000.0, 2),
             )
 
-        # Render PDF page at 200 DPI for PP-OCRv5 mobile
-        pix = page.get_pixmap(dpi=200, alpha=False)
-        rgb = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, 3)
-        bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+        bgr = _render_pdf_page(page)
     finally:
         doc.close()
 
@@ -506,6 +526,7 @@ def inspect_pdf_page_or_ocr(
         skew_deg=prep.skew_deg,
         perspective_corrected=prep.perspective_corrected,
         rendered_image=prep.image,
+        page_size=_size_of(prep.image),
         processing_ms=round((time.perf_counter() - t0) * 1000.0, 2),
     )
 

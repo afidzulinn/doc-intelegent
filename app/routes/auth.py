@@ -68,12 +68,9 @@ def login(req: LoginRequest, db_mgr: Database) -> dict[str, Any]:
 
 @router.get("/auth/me", **api_reference.AUTH_ME)
 def get_me(principal: CurrentPrincipal, db_mgr: Database) -> dict[str, Any]:
-    view_mode = "evaluator" if principal.has_permission("eval:run") else "client"
-    allowed_pages = (
-        ["dokumen", "chat", "evaluasi", "sizing"]
-        if view_mode == "evaluator"
-        else ["dokumen", "chat"]
-    )
+    # "evaluator" is kept as the name of the full-access view so existing clients keep working
+    view_mode = "evaluator" if principal.has_permission("doc:review") else "client"
+    allowed_pages = ["dokumen", "alur"]
     return {
         "user_id": principal.user_id,
         "username": resolve_username(db_mgr, principal.user_id) or principal.user_id,

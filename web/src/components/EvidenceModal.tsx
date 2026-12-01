@@ -56,7 +56,7 @@ export function EvidenceModal({ token, target, onClose }: Props) {
         }
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : "Gagal memuat detail bukti sumber.");
+          setError(err instanceof Error ? err.message : "Gagal memuat bukti sumber.");
         }
       }
 
@@ -68,7 +68,7 @@ export function EvidenceModal({ token, target, onClose }: Props) {
         if (active) {
           if (err instanceof ApiError && err.status === 403) {
             setPagePreviewError(
-              `${err.message}. Masuk menggunakan akun reviewer-demo atau evaluator-admin yang memegang izin pii:read_unmasked untuk melihat gambar asli KTP/KK.`
+              `${err.message}. Akun ini tidak diberi izin membuka halaman identitas asli.`
             );
           } else {
             setPagePreviewError(err instanceof Error ? err.message : "Pratinjau halaman tidak tersedia.");
@@ -88,7 +88,6 @@ export function EvidenceModal({ token, target, onClose }: Props) {
   if (!target) return null;
 
   const cropB64 = typeof evidenceData?.crop_png_base64 === "string" ? evidenceData.crop_png_base64 : null;
-  const chunkText = typeof evidenceData?.content === "string" ? evidenceData.content : null;
   const fieldName = typeof evidenceData?.field_name === "string" ? evidenceData.field_name : null;
   const fieldValue = typeof evidenceData?.field_value === "string" ? evidenceData.field_value : null;
 
@@ -101,23 +100,24 @@ export function EvidenceModal({ token, target, onClose }: Props) {
       }}
     >
       <div className="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="evidence-modal-title">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", marginBottom: "14px" }}>
+        <div className="section-header-inline" style={{ paddingBottom: "10px", borderBottom: "1px solid var(--border-subtle)", marginBottom: "14px" }}>
           <div>
-            <h2 id="evidence-modal-title" style={{ margin: 0, fontSize: "1.125rem" }}>
-              Bukti Sumber: {target.filename} {target.version ? `(v${target.version})` : ""}
+            <h2 id="evidence-modal-title" style={{ margin: 0, fontFamily: "var(--font-serif)", fontSize: "1.12rem" }}>
+              {target.filename} {target.version ? <span className="mono-num">v{target.version}</span> : null}
             </h2>
-            <p style={{ margin: "4px 0 0", fontSize: "0.875rem", color: "var(--text-secondary)" }}>
-              Halaman {target.pageNum} {target.evidenceId ? `| ID Bukti: ${target.evidenceId.slice(0, 12)}...` : ""}
+            <p className="section-caption" style={{ margin: "2px 0 0" }}>
+              Halaman {target.pageNum}
+              {target.evidenceId ? ` · Bukti ${target.evidenceId.slice(0, 8)}` : ""}
             </p>
           </div>
-          <button ref={closeBtnRef} type="button" className="btn" onClick={onClose}>
+          <button ref={closeBtnRef} type="button" className="btn btn-sm" onClick={onClose}>
             Tutup (Esc)
           </button>
         </div>
 
         {loading && (
           <div className="state-box" role="status">
-            Memuat cuplikan bukti dan pratinjau halaman berizin...
+            Memuat bukti sumber...
           </div>
         )}
 
@@ -129,46 +129,39 @@ export function EvidenceModal({ token, target, onClose }: Props) {
 
         {fieldName && (
           <div className="panel-subtle" style={{ marginBottom: "14px" }}>
-            <div style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>Field Terstruktur</div>
-            <div className="mono-num" style={{ fontWeight: 700, fontSize: "1rem", marginTop: "2px" }}>
+            <div className="section-caption">Nilai Terbaca</div>
+            <div className="mono-num" style={{ fontWeight: 700, fontSize: "0.96rem", marginTop: "2px" }}>
               {fieldName}: {fieldValue || "(kosong)"}
             </div>
             {cropB64 ? (
               <div style={{ marginTop: "10px" }}>
-                <div style={{ fontSize: "0.82rem", marginBottom: "6px", color: "var(--text-secondary)" }}>
-                  Crop Area Field (Terenkripsi Lokal):
+                <div className="section-caption" style={{ marginBottom: "4px" }}>
+                  Potongan area sumber:
                 </div>
                 <img
                   src={`data:image/png;base64,${cropB64}`}
-                  alt={`Crop bukti field ${fieldName} pada halaman ${target.pageNum}`}
+                  alt={`Potongan bukti field ${fieldName} halaman ${target.pageNum}`}
                   width={420}
                   height={96}
                   className="evidence-preview-img"
                 />
               </div>
             ) : (
-              <p style={{ margin: "8px 0 0", fontSize: "0.84rem", color: "var(--text-secondary)" }}>
-                Crop piksel field sensitif disembunyikan karena akun aktif tidak memegang izin pii:read_unmasked.
+              <p className="section-caption" style={{ margin: "8px 0 0" }}>
+                Gambar potongan disembunyikan karena akun aktif tidak memegang izin <code>pii:read_unmasked</code> (atau field berasal dari lapisan teks PDF digital).
               </p>
             )}
           </div>
         )}
 
-        {chunkText && (
-          <div className="panel-subtle" style={{ marginBottom: "14px" }}>
-            <div style={{ fontSize: "0.85rem", fontWeight: 700, marginBottom: "6px" }}>
-              Teks Bagian ({String(evidenceData?.section_title || `Halaman ${target.pageNum}`)})
-            </div>
-            <p style={{ margin: 0, whiteSpace: "pre-wrap", fontSize: "0.9rem" }}>{chunkText}</p>
-          </div>
-        )}
-
         <div>
-          <h3 style={{ margin: "0 0 8px", fontSize: "0.95rem" }}>Pratinjau Halaman {target.pageNum}</h3>
+          <div className="section-caption" style={{ fontWeight: 600, marginBottom: "6px" }}>
+            Halaman Sumber {target.pageNum}
+          </div>
           {pagePreviewUrl ? (
             <img
               src={pagePreviewUrl}
-              alt={`Pratinjau halaman ${target.pageNum} dari dokumen ${target.filename}`}
+              alt={`Halaman ${target.pageNum} dari ${target.filename}`}
               width={780}
               height={1100}
               className="evidence-preview-img"
@@ -177,7 +170,7 @@ export function EvidenceModal({ token, target, onClose }: Props) {
             !loading &&
             pagePreviewError && (
               <div className="state-box state-error" role="alert">
-                <strong>Akses halaman dibatasi:</strong> {pagePreviewError}
+                {pagePreviewError}
               </div>
             )
           )}

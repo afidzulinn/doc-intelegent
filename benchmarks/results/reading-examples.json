@@ -1,0 +1,458 @@
+{
+  "reader": "PP-OCRv5 mobile + aturan pengambil nilai",
+  "device": "CPU",
+  "samples": [
+    {
+      "position": 1,
+      "name": "KTP foto perspektif",
+      "kind": "ktp",
+      "reason": "KTP difoto miring dari samping",
+      "picture": "sampel-01.jpg",
+      "pixels": [
+        865,
+        591
+      ],
+      "pages": 1,
+      "seconds": 0.996,
+      "status": "ready",
+      "values": [
+        {
+          "field": "nik",
+          "expected": "110513******6794",
+          "got": "110513******6794",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "nama",
+          "expected": "LIMAR HARJASA HIDAYAT",
+          "got": "LIMAR HARJASA HIDAYAT",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "tanggal_lahir",
+          "expected": "1967-10-24",
+          "got": "1967-10-24",
+          "outcome": "benar_otomatis"
+        }
+      ]
+    },
+    {
+      "position": 5,
+      "name": "KTP buram",
+      "kind": "ktp",
+      "reason": "KTP buram",
+      "picture": "sampel-05.jpg",
+      "pixels": [
+        725,
+        451
+      ],
+      "pages": 1,
+      "seconds": 1.4,
+      "status": "ready",
+      "values": [
+        {
+          "field": "nik",
+          "expected": "167404******8801",
+          "got": "167404******8801",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "nama",
+          "expected": "YONO BAHUWARNA DONGORAN",
+          "got": "YONO BAHUWARNA DONGORAN",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "tanggal_lahir",
+          "expected": "2008-02-12",
+          "got": "2008-02-12",
+          "outcome": "benar_otomatis"
+        }
+      ]
+    },
+    {
+      "position": 11,
+      "name": "KTP resolusi rendah",
+      "kind": "ktp",
+      "reason": "KTP beresolusi rendah",
+      "picture": "sampel-11.jpg",
+      "pixels": [
+        398,
+        248
+      ],
+      "pages": 1,
+      "seconds": 0.884,
+      "status": "needs_review",
+      "values": [
+        {
+          "field": "nik",
+          "expected": "740111******0835",
+          "got": "740111******0835",
+          "outcome": "benar_dicek"
+        },
+        {
+          "field": "nama",
+          "expected": "DEWI MELANI",
+          "got": "DEWI MELAN",
+          "outcome": "tertahan"
+        },
+        {
+          "field": "tanggal_lahir",
+          "expected": "1981-11-03",
+          "got": "Gol Darah-sA",
+          "outcome": "tertahan"
+        }
+      ]
+    },
+    {
+      "position": 7,
+      "name": "KTP silau",
+      "kind": "ktp",
+      "reason": "KTP terkena pantulan cahaya",
+      "picture": "sampel-07.jpg",
+      "pixels": [
+        725,
+        451
+      ],
+      "pages": 1,
+      "seconds": 1.377,
+      "status": "needs_review",
+      "values": [
+        {
+          "field": "nik",
+          "expected": "331022******0150",
+          "got": "331022******0150",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "nama",
+          "expected": "ELMA ANITA SUDIATI",
+          "got": "ELMA ANITA SUDIATI",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "tanggal_lahir",
+          "expected": "1976-06-25",
+          "got": "1976-06-25",
+          "outcome": "benar_otomatis"
+        }
+      ]
+    },
+    {
+      "position": 4,
+      "name": "KK 2 anggota",
+      "kind": "kk",
+      "reason": "Kartu Keluarga, tabel kecil",
+      "picture": "sampel-04.jpg",
+      "pixels": [
+        1754,
+        1241
+      ],
+      "pages": 1,
+      "seconds": 2.339,
+      "status": "ready",
+      "values": [
+        {
+          "field": "baris 1: nik",
+          "expected": "321101******0010",
+          "got": "321101******0010",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 1: nama_lengkap",
+          "expected": "AHMAD FAUZAN PRATAMA",
+          "got": "AHMAD FAUZAN PRATAMA",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 1: tanggal_lahir",
+          "expected": "1975-02-22",
+          "got": "1975-02-22",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 2: nik",
+          "expected": "321101******0011",
+          "got": "321101******0011",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 2: nama_lengkap",
+          "expected": "AHMAD FAUZI PRATAMA",
+          "got": "AHMAD FAUZI PRATAMA",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 2: tanggal_lahir",
+          "expected": "1977-04-23",
+          "got": "1977-04-23",
+          "outcome": "benar_otomatis"
+        }
+      ]
+    },
+    {
+      "position": 28,
+      "name": "KK 5 anggota",
+      "kind": "kk",
+      "reason": "Kartu Keluarga, tabel padat",
+      "picture": "sampel-28.jpg",
+      "pixels": [
+        1754,
+        1241
+      ],
+      "pages": 1,
+      "seconds": 3.619,
+      "status": "ready",
+      "values": [
+        {
+          "field": "baris 1: nik",
+          "expected": "321101******0050",
+          "got": "321101******0050",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 1: nama_lengkap",
+          "expected": "GREGORIUS ALEXANDER HENDRAWAN WIBISONO",
+          "got": "GREGORIUS ALEXANDER HENDRAWAN WIBISONO",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 1: tanggal_lahir",
+          "expected": "1975-12-20",
+          "got": "1975-12-20",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 2: nik",
+          "expected": "321101******0051",
+          "got": "321101******0051",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 2: nama_lengkap",
+          "expected": "BAGUS ADITYA NUGROHO",
+          "got": "BAGUS ADITYA NUGROHO",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 2: tanggal_lahir",
+          "expected": "1977-12-27",
+          "got": "1977-12-27",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 3: nik",
+          "expected": "321101******0052",
+          "got": "321101******0052",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 3: nama_lengkap",
+          "expected": "BAGAS ADITYA NUGROHO",
+          "got": "BAGAS ADITYA NUGROHO",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 3: tanggal_lahir",
+          "expected": "2005-07-02",
+          "got": "2005-07-02",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 4: nik",
+          "expected": "321101******0053",
+          "got": "321101******0053",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 4: nama_lengkap",
+          "expected": "INDAH SETIAWAN",
+          "got": "INDAH SETIAWAN",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 4: tanggal_lahir",
+          "expected": "2007-02-16",
+          "got": "2007-02-16",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 5: nik",
+          "expected": "321101******0054",
+          "got": "321101******0054",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 5: nama_lengkap",
+          "expected": "INDAH SETIAWAN",
+          "got": "INDAH SETIAWAN",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "baris 5: tanggal_lahir",
+          "expected": "2009-03-16",
+          "got": "2009-03-16",
+          "outcome": "benar_otomatis"
+        }
+      ]
+    },
+    {
+      "position": 2,
+      "name": "Sertifikat coo_ska-id-colon",
+      "kind": "sertifikat",
+      "reason": "Sertifikat berbahasa Indonesia, label dan nilai sebaris",
+      "picture": "sampel-02.jpg",
+      "pixels": [
+        1241,
+        1754
+      ],
+      "pages": 1,
+      "seconds": 1.71,
+      "status": "ready",
+      "values": [
+        {
+          "field": "nomor_sertifikat",
+          "expected": "E-2026/ID/004417",
+          "got": "E-2026/ID/004417",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "tanggal_terbit",
+          "expected": "2026-03-14",
+          "got": "2026-03-14",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "penerbit",
+          "expected": "Kementerian Perdagangan Republik Indonesia",
+          "got": "Kementerian Perdagangan Republik Indonesia",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "eksportir",
+          "expected": "PT Nusantara Kopi Ekspor",
+          "got": "PT Nusantara Kopi Ekspor",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "penerima_barang",
+          "expected": "Hamburg Coffee Trading GmbH",
+          "got": "Hamburg Coffee Trading GmbH",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "negara_asal",
+          "expected": "Indonesia",
+          "got": "Indonesia",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "negara_tujuan",
+          "expected": "Jerman",
+          "got": "Jerman",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "deskripsi_barang",
+          "expected": "Kopi arabika biji hijau 320 karung",
+          "got": "Kopi arabika biji hijau 320 karung",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "kode_hs",
+          "expected": "0901.11.10",
+          "got": "0901.11.10",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "nomor_invoice",
+          "expected": "INV/2026/0388",
+          "got": "INV/2026/0388",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "tipe_sertifikat",
+          "expected": "coo_ska",
+          "got": "coo_ska",
+          "outcome": "benar_otomatis"
+        }
+      ]
+    },
+    {
+      "position": 42,
+      "name": "Sertifikat polis_penjaminan-id-stacked",
+      "kind": "sertifikat",
+      "reason": "Polis penjaminan, nilai di bawah label",
+      "picture": "sampel-42.jpg",
+      "pixels": [
+        1241,
+        1754
+      ],
+      "pages": 1,
+      "seconds": 1.61,
+      "status": "ready",
+      "values": [
+        {
+          "field": "nomor_sertifikat",
+          "expected": "ECI/LPEI/2026/00582",
+          "got": "ECI/LPEI/2026/00582",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "tanggal_terbit",
+          "expected": "2026-02-02",
+          "got": "2026-02-02",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "penerbit",
+          "expected": "Indonesia Eximbank (LPEI)",
+          "got": "Indonesia Eximbank (LPEI)",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "tertanggung",
+          "expected": "PT Tekstil Ekspor Maju",
+          "got": "PT Tekstil Ekspor Maju",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "nilai_pertanggungan",
+          "expected": "USD 2000000.00",
+          "got": "USD 2000000.00",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "pembeli_luar_negeri",
+          "expected": "Pacific Garments Inc",
+          "got": "Pacific Garments Inc",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "persentase_pertanggungan",
+          "expected": "90%",
+          "got": "90%",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "tanggal_mulai",
+          "expected": "2026-02-03",
+          "got": "2026-02-03",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "tanggal_akhir",
+          "expected": "2027-02-02",
+          "got": "2027-02-02",
+          "outcome": "benar_otomatis"
+        },
+        {
+          "field": "tipe_sertifikat",
+          "expected": "polis_penjaminan",
+          "got": "polis_penjaminan",
+          "outcome": "benar_otomatis"
+        }
+      ]
+    }
+  ]
+}

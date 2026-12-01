@@ -1,0 +1,237 @@
+/* Alur page: a canvas with two lanes of nodes. The dotted ground marks it as a diagram, the
+   nodes are ordinary sheets. A node's state is carried by its label and marker, never colour alone. */
+
+.flow-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.flow-picker .field-group {
+  flex: 1 1 280px;
+  max-width: 520px;
+  margin: 0;
+}
+
+.flow-canvas {
+  display: grid;
+  gap: 16px;
+}
+
+.flow-lane {
+  padding: 18px 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background-color: var(--sheet-2);
+  background-image: radial-gradient(var(--line-strong) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+.flow-lane-head {
+  margin-bottom: 16px;
+}
+
+.flow-lane-head h2,
+.flow-panel h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 650;
+}
+
+.flow-lane-head p {
+  display: inline-block;
+  margin: 4px 0 0;
+  max-width: 78ch;
+  color: var(--ink-2);
+  background: var(--sheet-2);
+}
+
+.flow-track {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.flow-col {
+  display: grid;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 168px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow-arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3);
+}
+
+.flow-node {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--sheet);
+}
+
+.flow-node-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--ok);
+}
+
+.flow-node-state i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.flow-node-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.flow-node-detail {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.flow-node-time {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 0.78rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-node[data-state="skipped"],
+.flow-node[data-state="idle"] {
+  border-style: dashed;
+  background: var(--sheet-2);
+}
+
+.flow-node[data-state="skipped"] .flow-node-state,
+.flow-node[data-state="idle"] .flow-node-state {
+  color: var(--quiet);
+}
+
+.flow-node[data-state="skipped"] .flow-node-state i,
+.flow-node[data-state="idle"] .flow-node-state i {
+  background: transparent;
+  border: 1.5px solid currentColor;
+}
+
+.flow-node[data-state="attention"] {
+  border-color: var(--warn);
+}
+
+.flow-node[data-state="attention"] .flow-node-state {
+  color: var(--warn);
+}
+
+.flow-node[data-state="waiting"] {
+  border-color: var(--brand);
+}
+
+.flow-node[data-state="waiting"] .flow-node-state {
+  color: var(--brand);
+}
+
+.flow-node[data-state="waiting"] .flow-node-state i {
+  animation: flow-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes flow-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.flow-panel {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+
+.flow-result-empty,
+.flow-result-more {
+  margin: 10px 0 0;
+  color: var(--ink-2);
+}
+
+.flow-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px 24px;
+  margin: 12px 0 0;
+}
+
+.flow-values dt {
+  font-size: 0.78rem;
+  color: var(--ink-2);
+}
+
+.flow-values dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.flow-values [data-review="true"] dd {
+  padding-left: 8px;
+  border-left: 3px solid var(--warn);
+}
+
+@media (max-width: 760px) {
+  .flow-lane,
+  .flow-panel {
+    padding: 14px;
+  }
+
+  .flow-track {
+    flex-direction: column;
+    align-items: stretch;
+    overflow-x: visible;
+  }
+
+  .flow-col {
+    min-width: 0;
+  }
+
+  .flow-arrow {
+    transform: rotate(90deg);
+    height: 22px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-node[data-state="waiting"] .flow-node-state i {
+    animation: none;
+  }
+}

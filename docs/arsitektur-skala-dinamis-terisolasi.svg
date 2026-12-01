@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1120" viewBox="0 0 1680 1120">
+<rect x="0" y="0" width="1680" height="1120" rx="0" fill="#F7F6F2" stroke="none" stroke-width="1.5"/>
+<rect x="28" y="22" width="1624" height="76" rx="8" fill="#0F2942" stroke="#0F2942" stroke-width="1.5"/>
+<text x="52" y="52" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="20" font-weight="700" fill="#FFFFFF" text-anchor="start">ARSITEKTUR SKALA PRODUKSI TERISOLASI UNTUK DOKUMEN SCAN DINAMIS (EXIMBANK)</text>
+<text x="52" y="77" font-family="Consolas, 'Courier New', monospace" font-size="12.2" font-weight="400" fill="#D5E4F2" text-anchor="start">Air-Gapped VLAN Internal  |  Antrean Prioritas vs Massal  |  Pool OCR Terpisah dari GPU Chat  |  Siklus Versi Dinamis &amp; Pelindungan PII</text>
+<rect x="28" y="114" width="1624" height="926" rx="10" fill="#FDFCFA" stroke="#9A4406" stroke-width="2.3" stroke-dasharray="10,6"/>
+<rect x="48" y="103" width="772" height="24" rx="4" fill="#FEF3C7" stroke="#9A4406" stroke-width="1.3"/>
+<text x="62" y="119" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="11" font-weight="700" fill="#78350F" text-anchor="start">PERIMETER JARINGAN TERISOLASI BANK (TANPA INTERNET KELUAR; UPDATE MODEL VIA PAKET BERTANDA TANGAN)</text>
+<rect x="48" y="142" width="336" height="878" rx="8" fill="#EEF2F6" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="64" y="168" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="700" fill="#0F2942" text-anchor="start">1. SUMBER DINAMIS &amp; ANTREAN</text>
+<rect x="416" y="142" width="382" height="878" rx="8" fill="#EEF2F6" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="432" y="168" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="700" fill="#0F2942" text-anchor="start">2. POOL OCR &amp; PEMECAH BUNDEL</text>
+<rect x="830" y="142" width="412" height="878" rx="8" fill="#F3EFE6" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="846" y="168" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="700" fill="#0F2942" text-anchor="start">3. PENYIMPANAN SKALA BESAR &amp; VERSI</text>
+<rect x="1274" y="142" width="358" height="878" rx="8" fill="#EEF2F6" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="1290" y="168" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="700" fill="#0F2942" text-anchor="start">4. GPU CHAT TERPISAH &amp; PENJAGA PII</text>
+<rect x="64" y="182" width="304" height="168" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="64" y="182" width="304" height="6" rx="3" fill="#0F2942"/>
+<text x="78" y="206" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#0F2942" text-anchor="start">SUMBER BERKAS MASUK HARIAN</text>
+<text x="78" y="225" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">PDF Scan, Foto, &amp; Revisi Dokumen</text>
+<text x="78" y="247" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Unggahan langsung petugas di Portal Web</text>
+<text x="78" y="264" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Mesin scanner cabang (bundel 50-200 hal)</text>
+<text x="78" y="281" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Sinkronisasi DMS / Core Trade Finance</text>
+<text x="78" y="298" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  via Outbox / folder SFTP internal</text>
+<text x="78" y="315" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Format: PDF teks, PDF scan, PNG, JPEG</text>
+<rect x="64" y="390" width="304" height="174" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="64" y="390" width="304" height="6" rx="3" fill="#9A4406"/>
+<text x="78" y="414" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#9A4406" text-anchor="start">GERBANG MASUK &amp; DEDUPLIKASI</text>
+<text x="78" y="433" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Validasi Magic-Byte &amp; Sidik SHA-256</text>
+<text x="78" y="455" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Cek ukuran, batas halaman, &amp; tipe asli</text>
+<text x="78" y="472" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Hash SHA-256 cegah proses ulang berkas</text>
+<text x="78" y="489" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  identik yang dikirim dua kali</text>
+<text x="78" y="506" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Tautkan revisi (adendum L/C, polis baru)</text>
+<text x="78" y="523" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  ke document_id induk sebagai v2, v3...</text>
+<rect x="64" y="604" width="304" height="188" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="64" y="604" width="304" height="6" rx="3" fill="#14532D"/>
+<text x="78" y="628" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#14532D" text-anchor="start">DUA JALUR ANTREAN (PRIORITAS)</text>
+<text x="78" y="647" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Transaksi Aktif vs Backfill Arsip</text>
+<text x="78" y="669" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Jalur Cepat (P1): berkas L/C &amp; klaim</text>
+<text x="78" y="686" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  hari itu langsung diambil worker utama</text>
+<text x="78" y="703" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Jalur Massal (P2): ribuan scan historis</text>
+<text x="78" y="720" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  diproses tanpa memacetkan jalur P1</text>
+<text x="78" y="737" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Dead-Letter Queue (DLQ) untuk scan rusak</text>
+<rect x="64" y="830" width="304" height="166" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="64" y="830" width="304" height="6" rx="3" fill="#0F2942"/>
+<text x="78" y="854" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#0F2942" text-anchor="start">PEMBARUAN OFFLINE TERKENDALI</text>
+<text x="78" y="873" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Staging Paket Model &amp; Aturan Skema</text>
+<text x="78" y="895" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Bobot model GGUF/OCR/E5 dibawa lewat</text>
+<text x="78" y="912" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  media internal bertanda tangan SHA-256</text>
+<text x="78" y="929" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Versi aturan dicatat (0007) agar akurasi</text>
+<text x="78" y="946" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  sebelum &amp; sesudah update terukur bersih</text>
+<rect x="434" y="182" width="346" height="174" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="434" y="182" width="346" height="6" rx="3" fill="#0F2942"/>
+<text x="448" y="206" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#0F2942" text-anchor="start">INSPEKSI &amp; PEMECAH BUNDEL HALAMAN</text>
+<text x="448" y="225" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Router Halaman Cepat vs Halaman Scan</text>
+<text x="448" y="247" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Tiap halaman PDF diperiksa mandiri:</text>
+<text x="448" y="264" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  lapisan teks asli diekstrak ~5 ms/hal</text>
+<text x="448" y="281" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Hanya halaman gambar/pindaian yang</text>
+<text x="448" y="298" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  dikirim ke Pool OCR (hemat CPU 60-80%)</text>
+<text x="448" y="315" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Checkpoint terenkripsi per halaman</text>
+<rect x="434" y="396" width="346" height="188" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="434" y="396" width="346" height="6" rx="3" fill="#9A4406"/>
+<text x="448" y="420" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#9A4406" text-anchor="start">POOL WORKER OCR HORIZONTAL (32-64 vCPU)</text>
+<text x="448" y="439" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">PP-OCRv5 Paralel &amp; Koreksi Gambar</text>
+<text x="448" y="461" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Skalakan jumlah worker CPU independen</text>
+<text x="448" y="478" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  sesuai target halaman scan per jam</text>
+<text x="448" y="495" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Koreksi rotasi 90/180, kemiringan (skew),</text>
+<text x="448" y="512" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  dan silau sebelum pengenalan teks</text>
+<text x="448" y="529" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Baca ulang crop 2,5x pada angka krusial</text>
+<rect x="434" y="624" width="346" height="180" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="434" y="624" width="346" height="6" rx="3" fill="#14532D"/>
+<text x="448" y="648" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#14532D" text-anchor="start">DETEKTOR PII &amp; 14 SKEMA SERTIFIKAT</text>
+<text x="448" y="667" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Klasifikasi Per Halaman &amp; Penanda PII</text>
+<text x="448" y="689" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Kenali segmen KTP, KK, 14 jenis sertifikat,</text>
+<text x="448" y="706" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  SOP, dan perjanjian di dalam satu bundel</text>
+<text x="448" y="723" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Satu halaman KTP/NPWP otomatis menaikkan</text>
+<text x="448" y="740" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  status berkas menjadi sensitive_pii</text>
+<text x="448" y="757" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Nilai meragukan masuk perlu_verifikasi</text>
+<rect x="434" y="840" width="346" height="156" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="434" y="840" width="346" height="6" rx="3" fill="#0F2942"/>
+<text x="448" y="864" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#0F2942" text-anchor="start">EMBEDDING &amp; PENYEGARAN INDEKS</text>
+<text x="448" y="883" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Chunker 384/48 + E5 Multi-Worker</text>
+<text x="448" y="905" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Potong klausa naratif beserta judul bab</text>
+<text x="448" y="922" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Vektor 384-dim dibuat di pool CPU worker</text>
+<text x="448" y="939" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  tanpa mengganggu kartu GPU untuk Chat</text>
+<rect x="848" y="182" width="376" height="178" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="848" y="182" width="376" height="6" rx="3" fill="#9A4406"/>
+<text x="862" y="206" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#9A4406" text-anchor="start">PENYIMPANAN OBJEK TERENKRIPSI (SAN / MINIO)</text>
+<text x="862" y="225" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Brankas Berkas Scan Ratusan GB - TB</text>
+<text x="862" y="247" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- PDF scan besar &amp; crop PNG disimpan di</text>
+<text x="862" y="264" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  luar tabel DB agar backup DB tetap cepat</text>
+<text x="862" y="281" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Enkripsi AES/Fernet per objek; kunci</text>
+<text x="862" y="298" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  dikelola lewat KMS/HSM internal bank</text>
+<text x="862" y="315" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Hapus permanen menimpa nol berkas fisik</text>
+<rect x="848" y="398" width="376" height="214" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="848" y="398" width="376" height="6" rx="3" fill="#0F2942"/>
+<text x="862" y="422" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#0F2942" text-anchor="start">SIKLUS HIDUP VERSI DINAMIS (POSTGRESQL HA)</text>
+<text x="862" y="441" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Publikasi Atomik v1 -&gt; v2 &amp; Supersede</text>
+<text x="862" y="463" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Saat dokumen revisi selesai di-OCR:</text>
+<text x="862" y="480" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  v2 langsung aktif, v1 menjadi superseded</text>
+<text x="862" y="497" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  (is_active = false) dalam 1 transaksi</text>
+<text x="862" y="514" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Chat hanya mengutip versi aktif terbaru;</text>
+<text x="862" y="531" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  versi lama tetap tersimpan untuk audit</text>
+<text x="862" y="548" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- RLS NOBYPASSRLS mengisolasi antar-unit</text>
+<rect x="848" y="648" width="376" height="182" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="848" y="648" width="376" height="6" rx="3" fill="#14532D"/>
+<text x="862" y="672" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#14532D" text-anchor="start">INDEKS SKALA JUTAAN POTONGAN</text>
+<text x="862" y="691" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Partial HNSW + GIN FTS + Partisi</text>
+<text x="862" y="713" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Indeks HNSW pgvector &amp; GIN tsvector</text>
+<text x="862" y="730" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  dipasang parsial (WHERE is_active = true)</text>
+<text x="862" y="747" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  agar revisi lama tidak memperlambat cari</text>
+<text x="862" y="764" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Iterative HNSW scan menjaga hasil top-k</text>
+<text x="862" y="781" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  tetap utuh setelah disaring izin RLS</text>
+<rect x="848" y="864" width="376" height="132" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="848" y="864" width="376" height="6" rx="3" fill="#9A4406"/>
+<text x="862" y="888" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#9A4406" text-anchor="start">AUDIT LOG, RETENSI, &amp; SAMPEL BETA</text>
+<text x="862" y="907" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Jejak Kepatuhan OJK &amp; UU PDP</text>
+<text x="862" y="929" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Catat siapa membuka dokumen/crop PII</text>
+<text x="862" y="946" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Pantau batas bawah 95% Beta dari sampel</text>
+<text x="862" y="963" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  audit acak pada dokumen asli nasabah</text>
+<rect x="1292" y="182" width="322" height="182" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="1292" y="182" width="322" height="6" rx="3" fill="#0F2942"/>
+<text x="1306" y="206" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#0F2942" text-anchor="start">RETRIEVAL HYBRID CEPAT (&lt; 50 MS)</text>
+<text x="1306" y="225" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Lookup Terstruktur + RRF + Reranker</text>
+<text x="1306" y="247" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Pertanyaan nomor/tanggal/plafon dijawab</text>
+<text x="1306" y="264" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  langsung dari tabel field terverifikasi</text>
+<text x="1306" y="281" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Pertanyaan isi polis/SOP menggabungkan</text>
+<text x="1306" y="298" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  vektor HNSW + kata kunci eksak (RRF)</text>
+<text x="1306" y="315" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Kebal dari antrean OCR yang sedang padat</text>
+<rect x="1292" y="402" width="322" height="196" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="1292" y="402" width="322" height="6" rx="3" fill="#9A4406"/>
+<text x="1306" y="426" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#9A4406" text-anchor="start">POOL GPU CHAT DEDIKASI (L40S / H100)</text>
+<text x="1306" y="445" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Runtime vLLM / SGLang Konkuren</text>
+<text x="1306" y="467" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Kartu GPU khusus melayani pertanyaan</text>
+<text x="1306" y="484" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  analis secara paralel (PagedAttention)</text>
+<text x="1306" y="501" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Prefix caching menghemat waktu baca</text>
+<text x="1306" y="518" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  instruksi sistem berulang</text>
+<text x="1306" y="535" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Tetap responsif walau ribuan scan masuk</text>
+<rect x="1292" y="636" width="322" height="188" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="1292" y="636" width="322" height="6" rx="3" fill="#14532D"/>
+<text x="1306" y="660" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#14532D" text-anchor="start">PELINDUNG PII &amp; GERBANG ANTI-TEBAK</text>
+<text x="1306" y="679" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Masking Otomatis &amp; Kutipan Wajib</text>
+<text x="1306" y="701" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Petugas biasa melihat NIK/NPWP disamar</text>
+<text x="1306" y="718" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  (************0007) &amp; crop KTP dikunci</text>
+<text x="1306" y="735" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Hanya peran pii:read_unmasked (KYC)</text>
+<text x="1306" y="752" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  yang diizinkan membuka halaman PII asli</text>
+<text x="1306" y="769" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Tolak jawab bila bukti tidak mendukung</text>
+<rect x="1292" y="860" width="322" height="136" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+<rect x="1292" y="860" width="322" height="6" rx="3" fill="#0F2942"/>
+<text x="1306" y="884" font-family="Consolas, 'Courier New', monospace" font-size="10.5" font-weight="700" fill="#0F2942" text-anchor="start">PENGGUNA INTERNAL EXIMBANK</text>
+<text x="1306" y="903" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#0F2942" text-anchor="start">Analis Kredit, Reviewer KYC, &amp; Risiko</text>
+<text x="1306" y="925" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Klik kutipan langsung membuka halaman</text>
+<text x="1306" y="942" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">  dan kotak sumber sesuai hak akses</text>
+<text x="1306" y="959" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="12" font-weight="400" fill="#334155" text-anchor="start">- Pencabutan izin berlaku seketika</text>
+<polyline points="216,350 216,388" fill="none" stroke="#0F2942" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="216.0,388.0 211.4,378.5 220.6,378.5" fill="#0F2942"/>
+<polyline points="216,564 216,602" fill="none" stroke="#9A4406" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="216.0,602.0 211.4,592.5 220.6,592.5" fill="#9A4406"/>
+<polyline points="368,680 400,680 400,260 432,260" fill="none" stroke="#0F2942" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="432.0,260.0 422.5,264.6 422.5,255.4" fill="#0F2942"/>
+<polyline points="607,356 607,394" fill="none" stroke="#9A4406" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="607.0,394.0 602.4,384.5 611.6,384.5" fill="#9A4406"/>
+<polyline points="607,584 607,622" fill="none" stroke="#14532D" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="607.0,622.0 602.4,612.5 611.6,612.5" fill="#14532D"/>
+<polyline points="607,804 607,838" fill="none" stroke="#0F2942" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="607.0,838.0 602.4,828.5 611.6,828.5" fill="#0F2942"/>
+<polyline points="780,260 846,260" fill="none" stroke="#9A4406" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="846.0,260.0 836.5,264.6 836.5,255.4" fill="#9A4406"/>
+<polyline points="780,710 814,710 814,505 846,505" fill="none" stroke="#0F2942" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="846.0,505.0 836.5,509.6 836.5,500.4" fill="#0F2942"/>
+<polyline points="780,918 814,918 814,740 846,740" fill="none" stroke="#14532D" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="846.0,740.0 836.5,744.6 836.5,735.4" fill="#14532D"/>
+<polyline points="1036,612 1036,646" fill="none" stroke="#0F2942" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1036.0,646.0 1031.4,636.5 1040.6,636.5" fill="#0F2942"/>
+<polyline points="1224,730 1258,730 1258,270 1290,270" fill="none" stroke="#0F2942" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1290.0,270.0 1280.5,274.6 1280.5,265.4" fill="#0F2942"/>
+<polyline points="1453,364 1453,400" fill="none" stroke="#0F2942" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1453.0,400.0 1448.4,390.5 1457.6,390.5" fill="#0F2942"/>
+<polyline points="1453,598 1453,634" fill="none" stroke="#9A4406" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1453.0,634.0 1448.4,624.5 1457.6,624.5" fill="#9A4406"/>
+<polyline points="1453,824 1453,858" fill="none" stroke="#14532D" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1453.0,858.0 1448.4,848.5 1457.6,848.5" fill="#14532D"/>
+<polyline points="1292,930 1264,930 1264,1004 1036,1004 1036,998" fill="none" stroke="#9A4406" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6,4"/>
+<polygon points="1036.0,998.0 1040.6,1007.5 1031.4,1007.5" fill="#9A4406"/>
+<rect x="168.4" y="356" width="95.2" height="20" rx="4" fill="#FDFCFA" stroke="#0F2942" stroke-width="1.2"/>
+<text x="216" y="370" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="11" font-weight="700" fill="#0F2942" text-anchor="middle">Berkas baru</text>
+<rect x="161.2" y="570" width="109.60000000000001" height="20" rx="4" fill="#FDFCFA" stroke="#9A4406" stroke-width="1.2"/>
+<text x="216" y="584" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="11" font-weight="700" fill="#9A4406" text-anchor="middle">SHA-256 lolos</text>
+<rect x="361.0" y="447" width="78" height="20" rx="4" fill="#FDFCFA" stroke="#0F2942" stroke-width="1.2"/>
+<text x="400" y="461" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="11" font-weight="700" fill="#0F2942" text-anchor="middle">P1 / P2</text>
+<rect x="555.8" y="362" width="102.4" height="20" rx="4" fill="#FDFCFA" stroke="#9A4406" stroke-width="1.2"/>
+<text x="607" y="376" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="11" font-weight="700" fill="#9A4406" text-anchor="middle">Halaman scan</text>
+<rect x="774.0" y="247" width="78" height="20" rx="4" fill="#FDFCFA" stroke="#9A4406" stroke-width="1.2"/>
+<text x="813" y="261" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="11" font-weight="700" fill="#9A4406" text-anchor="middle">.enc</text>
+<rect x="775.0" y="592" width="78" height="20" rx="4" fill="#FDFCFA" stroke="#0F2942" stroke-width="1.2"/>
+<text x="814" y="606" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="11" font-weight="700" fill="#0F2942" text-anchor="middle">v2 aktif</text>
+<rect x="1210.4" y="487" width="95.2" height="20" rx="4" fill="#FDFCFA" stroke="#0F2942" stroke-width="1.2"/>
+<text x="1258" y="501" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="11" font-weight="700" fill="#0F2942" text-anchor="middle">Aktif + RLS</text>
+<rect x="1070.0" y="991" width="160.0" height="20" rx="4" fill="#FDFCFA" stroke="#9A4406" stroke-width="1.2"/>
+<text x="1150" y="1005" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="11" font-weight="700" fill="#9A4406" text-anchor="middle">Audit akses &amp; review</text>
+<rect x="28" y="1054" width="1624" height="44" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+<text x="48" y="1081" font-family="'Segoe UI', Calibri, Arial, sans-serif" font-size="11.8" font-weight="600" fill="#1E293B" text-anchor="start">Prinsip Kunci:  (1) Pool CPU OCR terpisah dari GPU Chat agar banjir scan tidak memperlambat tanya-jawab   |   (2) Indeks parsial is_active=true menjaga kecepatan saat revisi dinamis   |   (3) PII terkunci berlapis</text>
+</svg>

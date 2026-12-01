@@ -15,7 +15,6 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-import fitz
 from sqlalchemy import text
 
 from app.config import REPO_ROOT
@@ -41,7 +40,7 @@ def _score(doc: dict[str, Any], row: dict[str, Any]) -> dict[str, bool]:
     if "page_types" in expected:
         checks["page_types"] = row["page_types"] == {int(k): v for k, v in expected["page_types"].items()}
     if "must_contain" in expected:
-        checks["text_searchable"] = expected["must_contain"] in row["chunk_text"]
+        checks["text_read"] = expected["must_contain"] in row["page_text"]
 
     truth = doc.get("ground_truth") or {}
     category = doc["category"]
@@ -64,6 +63,14 @@ def _score(doc: dict[str, Any], row: dict[str, Any]) -> dict[str, bool]:
         if number:
             checks["nomor_sertifikat_benar"] = _norm(row["fields"].get("nomor_sertifikat")) == _norm(number)
     return checks
+
+
+def _page_text(session: Any, store: Any, document_id: str) -> str:
+    """The text every page yielded, from the encrypted per-page cache the worker keeps."""
+    keys = session.execute(
+        text("SELECT encrypted_ocr_key FROM document_pages WHERE document_id = :i AND encrypted_ocr_key IS NOT NULL ORDER BY page_num"), {"i": document_id}
+    ).scalars().all()
+    return " ".join(json.loads(store.read_bytes(key).decode("utf-8"))["full_text"] for key in keys)
 
 
 def evaluate() -> dict[str, Any]:
@@ -112,14 +119,8 @@ def evaluate() -> dict[str, Any]:
                         ).all()
                     ],
                     "page_types": {p.page_num: p.page_doc_type for p in pages},
-                    "chunk_text": " ".join(
-                        s.execute(text("SELECT content FROM document_chunks WHERE document_id = :i AND is_active"), {"i": did}).scalars().all()
-                    ),
+                    "page_text": _page_text(s, store, did),
                 }
-                if doc.get("expected", {}).get("must_contain") and not row["chunk_text"]:
-                    # needs_review documents are not indexed; fall back to the stored page text layer
-                    with fitz.open(stream=store.read_bytes(f"messy/{did}/v1/original.enc"), filetype="pdf") as pdf:
-                        row["chunk_text"] = " ".join(page.get_text() for page in pdf)
                 per_file.append(
                     {
                         "file": doc["file"],

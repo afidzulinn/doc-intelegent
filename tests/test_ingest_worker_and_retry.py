@@ -49,7 +49,7 @@ def test_per_page_retry_is_idempotent_and_uses_checkpoint(pg_db: DatabaseManager
         ).scalar_one()
         assert p1_status == "completed"
 
-    # Second run retries from checkpoint and succeeds with exactly one active chunk/field set
+    # Second run retries from checkpoint and succeeds with exactly one active field set
     worker_clean = IngestWorker(db=pg_db, store=store, worker_id="w-2")
     assert worker_clean.process_next_job() is True
 
@@ -109,14 +109,14 @@ def test_parallel_or_duplicate_publish_produces_single_active_set_and_replaces_o
         ).scalars().all()
         assert active_vals == ["CERT/V2/999"]
 
-        old_active_chunks = s.execute(
-            text("SELECT count(*) FROM document_chunks WHERE version_id = :v1 AND is_active = true"),
+        old_active_fields = s.execute(
+            text("SELECT count(*) FROM extracted_fields WHERE version_id = :v1 AND is_active = true"),
             {"v1": q1.version_id},
         ).scalar_one()
-        assert old_active_chunks == 0
+        assert old_active_fields == 0
 
 
-def test_unknown_upload_is_indexed_as_confidential_general_document_and_blank_scan_is_quarantined(
+def test_unknown_upload_is_kept_as_confidential_general_document_and_blank_scan_is_quarantined(
     pg_db: DatabaseManager, tmp_path: Path
 ) -> None:
     import fitz
@@ -125,7 +125,7 @@ def test_unknown_upload_is_indexed_as_confidential_general_document_and_blank_sc
     service = IngestService(db=pg_db, store=store)
     worker = IngestWorker(db=pg_db, store=store, worker_id="w-1")
 
-    # A canteen note matches no known document type, but a client may upload anything and ask about it
+    # A canteen note matches no known document type, but a client may upload anything and keep it
     memo = service.enqueue_upload("unknown_receipt.pdf", generate_unrecognized_memo_pdf(), tenant_id="corp-a", owner_id="u-hr")
     scrap_pdf = fitz.open()
     scrap_pdf.new_page().insert_text((72, 100), "xx 12 ok", fontsize=11)
@@ -133,17 +133,11 @@ def test_unknown_upload_is_indexed_as_confidential_general_document_and_blank_sc
     while worker.process_next_job():
         pass
 
-    def state(document_id: str) -> tuple[str, str, str, int]:
+    def state(document_id: str) -> tuple[str, str, str]:
         with pg_db.owner_session() as s:
             row = s.execute(text("SELECT status, doc_type, sensitivity FROM documents WHERE id = :d"), {"d": document_id}).one()
-            chunks = s.execute(
-                text("SELECT count(*) FROM document_chunks WHERE document_id = :d AND is_active = true"), {"d": document_id}
-            ).scalar_one()
-        return row.status, row.doc_type, row.sensitivity, int(chunks)
+        return row.status, row.doc_type, row.sensitivity
 
-    status, doc_type, sensitivity, chunks = state(memo.document_id)
-    assert (status, doc_type, sensitivity) == ("ready", "dokumen_umum", "confidential")
-    assert chunks >= 1
-
-    # Too little readable text to answer from: stays quarantined and unindexed
-    assert state(scrap.document_id) == ("needs_review", "unrecognized", "confidential", 0)
+    assert state(memo.document_id) == ("ready", "dokumen_umum", "confidential")
+    # Too little readable text to be a document: stays quarantined for a person
+    assert state(scrap.document_id) == ("needs_review", "unrecognized", "confidential")

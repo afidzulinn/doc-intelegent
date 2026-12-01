@@ -1,0 +1,93 @@
+/* Design tokens. Layout concept: a dark side rail holds navigation; the work happens on a quiet
+   cool-grey desk with white sheets. One ink colour (stamp indigo) marks what can be pressed;
+   green, amber and red are reserved for the state of a document. */
+:root,
+[data-theme="light"] {
+  --desk: #f1f3f6;
+  --sheet: #ffffff;
+  --sheet-2: #f6f7f9;
+  --line: #e2e6ec;
+  --line-strong: #c5ccd6;
+  --ink: #141a23;
+  --ink-2: #4b5565;
+  --ink-3: #667085;
+
+  --brand: #3538a5;
+  --brand-hover: #2a2d86;
+  --brand-soft: #ecedfb;
+  --on-brand: #ffffff;
+
+  --rail: #15172b;
+  --rail-ink: #c7cae3;
+  --rail-ink-strong: #ffffff;
+  --rail-active: rgba(255, 255, 255, 0.11);
+  --rail-line: rgba(255, 255, 255, 0.12);
+
+  --ok: #17663a;
+  --ok-soft: #e7f5ec;
+  --warn: #8a4b00;
+  --warn-soft: #fdf1dc;
+  --bad: #a32020;
+  --bad-soft: #fdecec;
+  --quiet: #4b5565;
+  --quiet-soft: #eceff3;
+
+  --shadow-float: 0 12px 32px rgba(20, 26, 35, 0.14);
+  --radius: 10px;
+  --radius-sm: 8px;
+
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  /* Names the page components already use inline */
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--ink-3);
+  --border-color: var(--line);
+  --border-subtle: var(--line);
+  --border-strong: var(--line-strong);
+  --bg-page: var(--desk);
+  --bg-panel: var(--sheet);
+  --bg-subtle: var(--sheet-2);
+  --primary: var(--brand);
+  --accent: var(--brand);
+  --font-serif: var(--font-display);
+  --chart-measured: var(--brand);
+  --chart-projected-fill: var(--warn-soft);
+  --chart-projected-stroke: var(--warn);
+  --focus-ring: var(--brand);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --desk: #0e1118;
+  --sheet: #171b25;
+  --sheet-2: #1d222e;
+  --line: #2a3140;
+  --line-strong: #3d4658;
+  --ink: #eceff5;
+  --ink-2: #aab3c3;
+  --ink-3: #8f99ab;
+
+  --brand: #9da0f6;
+  --brand-hover: #b5b7f9;
+  --brand-soft: #24264a;
+  --on-brand: #12142e;
+
+  --rail: #0a0c14;
+  --rail-ink: #b3b8cf;
+  --rail-active: rgba(255, 255, 255, 0.1);
+
+  --ok: #7ddc9f;
+  --ok-soft: #12301f;
+  --warn: #f5c56b;
+  --warn-soft: #3a2a0c;
+  --bad: #ff9c9c;
+  --bad-soft: #3a1518;
+  --quiet: #aab3c3;
+  --quiet-soft: #232936;
+
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}

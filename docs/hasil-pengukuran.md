@@ -63,6 +63,95 @@ Perbaikannya:
 
 Yang belum: NPWP belum punya pembaca field sendiri dan disimpan sebagai teks biasa. Satu KTP masih tidak terbaca NIK-nya. Waktu OCR berubah-ubah sampai dua kali lipat antar-percobaan pada laptop yang sama.
 
+## Mesin pembaca gambar: PP-OCRv5, PP-OCRv6, dan model penglihatan (27 November 2026)
+
+### PP-OCRv5 dibanding PP-OCRv6
+
+Diukur dengan `python -m scripts.compare_ocr_engines` pada 56 pindaian sertifikat buatan (14 jenis, dua bahasa, dua tata letak; 150 DPI, diputar sedikit, diburamkan, JPEG), 488 nilai. Hasil lengkap di `benchmarks/results/ocr-engines.json`.
+
+| Mesin | Nilai benar dan diterima | Nilai salah yang lolos diam-diam | Nilai hilang atau salah yang tertahan | Detik per halaman |
+| --- | --- | --- | --- | --- |
+| PP-OCRv5 mobile, cara lama (Paddle) | 487 dari 488 | 0 | 0 | 6 sampai 7 |
+| PP-OCRv5 mobile, ONNX Runtime | 487 dari 488 | 0 | 0 | 3 |
+| PP-OCRv6 small, ONNX Runtime | 465 dari 488 | 4 | 19 | 2 |
+| PP-OCRv6 medium, ONNX Runtime | 475 dari 488 | 1 | 11 | 25 |
+
+Satu nilai sisanya pada PP-OCRv5 terbaca benar tetapi ditahan untuk dicek. Kolom detik diukur pada satu halaman saat laptop tidak mengerjakan hal lain; waktu di berkas hasil lebih besar karena uji lain berjalan bersamaan.
+
+Kesimpulan:
+
+- **PP-OCRv6 tidak lebih baik untuk dokumen berbahasa Indonesia di sistem ini.** Ia sering menghilangkan spasi: "SNI 7188.7:2016" terbaca "SNI7188.7:2016", dan titik dua menempel ke label ("Nomor SNI:"). PP-OCRv5 yang dipakai adalah model khusus huruf Latin, sedangkan PP-OCRv6 satu model untuk 50 bahasa. Halaman resmi PP-OCRv6 sendiri menyebut angka keunggulannya diukur pada kumpulan uji yang berbeda dari PP-OCRv5, jadi tidak bisa dibandingkan langsung.
+- **Yang benar-benar membantu adalah mengganti cara menjalankannya.** PP-OCRv5 yang sama, dijalankan dengan ONNX Runtime, menghasilkan teks yang persis sama dalam separuh waktu. Ini sekarang bawaan bila berkas `inference.onnx` ada.
+- PP-OCRv5 mobile tetap bawaan. PP-OCRv6 bisa dipilih di **Pengaturan sistem** bagi yang ingin mencobanya pada dokumen berhuruf Cina atau Jepang.
+
+Tiga pindaian asli di `dataset/raw_google` diulang dengan ONNX Runtime: hasilnya sama (3 dari 3 selesai, 2 dari 3 NIK KTP berformat sah, 12 baris KK, semuanya masuk review) dan waktu per berkas turun dari 35 sampai 105 detik menjadi 22 sampai 84 detik.
+
+### Model penglihatan (membaca gambar langsung)
+
+Ini uji coba kecil, belum dipasang di alur ingest. Kartu grafis sedang dipakai model penjawab, jadi semuanya dijalankan di CPU lewat `llama-server` yang sudah ada. Catatan: uji ini dijalankan sebelum diketahui bahwa `llama-server` tetap meminjam kartu grafis untuk sebagian pekerjaan kecuali diberi `--device none`, jadi waktu di tabel ini bukan CPU murni. Angka yang benar-benar terpisah antara CPU dan kartu grafis, pada pindaian asli, ada di bagian berikutnya.
+
+| Model | Yang diuji | Hasil | Waktu di CPU |
+| --- | --- | --- | --- |
+| Qwen3-VL-2B (model penglihatan umum) | 1 pindaian, diminta mengisi 5 field sebagai JSON | 3 dari 5 benar, dua tanggal salah | 88 detik |
+| PaddleOCR-VL-1.5 (arXiv 2601.21957, 0,9 miliar parameter, khusus dokumen) | 3 pindaian, menyalin seluruh halaman | 21 dari 21 nilai tercetak tersalin persis, spasi utuh | 36 sampai 42 detik per halaman |
+| PaddleOCR-VL-1.5 | 6 potongan kecil berisi satu nilai | Terbaca sesuai isi potongan | 3,1 sampai 3,5 detik per potongan |
+
+Yang perlu diketahui sebelum memakainya:
+
+- Jumlah contohnya sangat sedikit dan semuanya dokumen buatan. Ini menunjukkan arah, bukan angka ketepatan.
+- Dalam mode salin teks, model ini tidak memberi letak tiap kata. Pembacaan field, potongan bukti, dan fitur tandai di gambar di sistem ini bergantung pada letak kata, jadi model ini belum bisa langsung menggantikan PP-OCRv5 sebagai pembaca utama.
+- Kecepatan di kartu grafis belum diukur. Paper melaporkan 0,53 halaman per detik pada RTX 3060 12 GB; kartu 4 GB tidak ada di tabel mereka.
+- Model penglihatan bisa menulis kata yang masuk akal tetapi tidak ada di gambar. Halaman PP-OCRv6 menyebut risiko ini. Karena itu hasilnya tetap harus dicocokkan dengan pembaca lain atau dicek orang.
+
+## Pemakaian CPU, RAM, dan kartu grafis tiap model (27 November 2026)
+
+Diukur dengan `python -m scripts.measure_resources` pada laptop acuan (Intel i5-12500H 12 inti 16 thread, RAM 16 GB, RTX 3050 4 GB) dengan kartu grafis kosong. Bahan OCR dan pembaca penglihatan adalah isi `dataset/raw_google`: 4 berkas, 8 halaman pindaian KTP, KK, dan NPWP asli. Tidak ada kunci jawaban untuk berkas itu, jadi yang dihitung adalah waktu, pemakaian mesin, dan seberapa sering dua pembaca sepakat. Hasil lengkap di `benchmarks/results/resource-usage.json`; berkas itu hanya berisi hitungan dan waktu.
+
+"Inti CPU" berarti jumlah inti yang sibuk penuh; laptop ini punya 16.
+
+### Model yang selalu berjalan di CPU
+
+| Model | Kecepatan | Inti CPU sibuk | Tambahan RAM |
+| --- | --- | --- | --- |
+| PP-OCRv5 mobile (membaca gambar) | 2,6 sampai 9,2 detik per halaman, tengah 4,4; sekitar 13 halaman per menit | 7,4 rata-rata, 9 puncak | 2,4 GB |
+| multilingual-e5-small (mencari) | 58 bagian per detik saat mengindeks; 27 milidetik per pertanyaan | 8 rata-rata | 0,5 GB |
+
+Dua model ini tidak memakai kartu grafis sama sekali. Waktu OCR pada halaman yang sama pernah terukur 2 sampai 3 kali lebih lama saat laptop sedang sibuk atau panas, jadi angka di atas adalah keadaan lancar.
+
+### Model penjawab (Qwen3)
+
+| Model | Di mana | Memori kartu grafis | Kartu grafis sibuk | Inti CPU sibuk | RAM | Satu jawaban | Kata pertama | Kecepatan menulis |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Qwen3-1.7B | Kartu grafis | 1,5 GB | 89% | 6,6 | 1,6 GB | 0,4 detik | 0,12 detik | 103 token per detik |
+| Qwen3-4B | Kartu grafis | 3,0 GB | 95% | 3,2 | 2,9 GB | 0,8 detik | 0,29 detik | 51 token per detik |
+| Qwen3-1.7B | CPU saja | 0 | 0 | 11,8 | 2,4 GB | 4,5 detik | 3,5 detik | 25 token per detik |
+| Qwen3-4B | CPU saja | 0 | 0 | 11,8 | 4,8 GB | 10,3 detik | 8,1 detik | 12 token per detik |
+
+Ini waktu model saja, dengan prompt aplikasi (522 token: aturan, tiga potongan bukti, satu pertanyaan) dan jawaban pendek. Di aplikasi, waktu mencari dan memeriksa kutipan ditambahkan di atasnya. Memuat model butuh 2 sampai 6 detik.
+
+### PaddleOCR-VL-1.5 (pembaca penglihatan dari arXiv 2601.21957)
+
+| Pemakaian | Di mana | Memori kartu grafis | Inti CPU sibuk | RAM | Waktu |
+| --- | --- | --- | --- | --- | --- |
+| Membaca potongan kecil berisi satu nomor | Kartu grafis | 1,9 GB dimuat, 2,0 GB puncak | 0,9 | 1,4 GB | 0,25 detik per potongan |
+| Membaca potongan kecil berisi satu nomor | CPU saja | 0 | 11,8 | 1,9 GB | 2,9 detik per potongan |
+| Menyalin satu halaman penuh | Kartu grafis | 2,1 GB puncak | 1,2 | 1,8 GB | 2,0 sampai 20,9 detik, tengah 5,6; 154 token per detik |
+
+Yang terlihat pada halaman asli:
+
+- **Sebagai pembaca halaman penuh, ia belum bisa diandalkan untuk halaman padat.** Pada 3 dari 8 halaman, keluarannya berulang-ulang sampai batas 3.000 token dan berhenti di situ (inilah yang 20 detik). Dari 16 nomor 16 digit yang ditemukan PP-OCRv5, pembacaan halaman penuh hanya memberi nomor yang sama untuk 8.
+- **Sebagai pembaca kedua untuk potongan kecil, hasilnya bagus.** Ke-16 potongan nomor terbaca sebagai nomor berformat NIK yang sah, sedangkan bacaan PP-OCRv5 hanya sah untuk 14. Keduanya sepakat pada 12 dari 16. Dari 4 yang berbeda, 2 adalah nomor yang oleh PP-OCRv5 dibaca dengan format tidak sah. Format sah bukan bukti nomornya benar, jadi 4 nomor itu tetap harus dicek orang; yang penting, perbedaannya tertangkap.
+
+### Dua model sekaligus di kartu 4 GB
+
+| Dimuat bersamaan | Memori kartu grafis terpakai | Muat? | Akibat |
+| --- | --- | --- | --- |
+| Qwen3-1.7B + PaddleOCR-VL-1.5 | 3,4 GB dimuat, 3,6 GB puncak, ditambah 0,26 GB untuk layar | Ya, sisa sekitar 0,25 GB | Kecepatan keduanya tidak berubah |
+| Qwen3-4B + PaddleOCR-VL-1.5 | Butuh 4,9 GB bila dijumlah; kartu penuh dan kelebihannya dipinjam dari RAM oleh Windows | Tidak benar-benar muat | Jawaban melambat dari 0,8 ke 1,1 detik, kata pertama dari 0,29 ke 0,55 detik, sesekali sampai 2,5 detik. Jangan dipakai begini di produksi |
+| Qwen3-4B sendirian | 3,0 GB | Ya | Tidak ada ruang untuk model lain di kartu |
+
+Artinya di laptop 4 GB ada tiga susunan yang masuk akal: Qwen3-1.7B dan pembaca penglihatan bersama di kartu; Qwen3-4B di kartu dan pembaca penglihatan di CPU (2,9 detik per potongan, tetapi memakai hampir 12 inti selama itu dan berebut dengan OCR); atau bergantian memuat model di kartu (2 sampai 5 detik tiap ganti).
+
 ## Cara mengulang pengukuran
 
 Siapkan dependensi dan artefak saat jaringan tersedia. Gunakan virtualenv Python 3.10 atau lebih baru yang terpisah dari paket global. Runtime inferensi sepenuhnya Python; Node.js tidak diperlukan. Setup tersedia melalui Windows PowerShell.

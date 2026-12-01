@@ -15,9 +15,8 @@ from app.security import hash_password
 
 DOCS_ROLES = {"viewer": DOCS_VIEW, "editor": DOCS_EDIT}
 API_PERMISSIONS = (
-    "doc:upload", "doc:read", "doc:review", "doc:delete", "search:query",
+    "doc:upload", "doc:read", "doc:review", "doc:delete",
     "pii:read_sensitive", "pii:read_unmasked", "confidential:read",
-    "eval:run", "dataset:export",
 )
 
 

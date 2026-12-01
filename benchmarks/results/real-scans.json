@@ -1,0 +1,125 @@
+{
+  "suite": "real-scans",
+  "has_answer_key": false,
+  "summary": {
+    "files": 3,
+    "pages": 7,
+    "files_finished": 3,
+    "files_failed": 0,
+    "files_ready_without_review": 0,
+    "files_needs_review": 3,
+    "ktp_nik_format_valid": 2,
+    "ktp_pages": 3,
+    "kk_pages": 3,
+    "kk_rows": 12,
+    "kk_rows_nik_format_valid": 10,
+    "seconds_per_file_min": 21.5,
+    "seconds_per_file_max": 83.8,
+    "ocr_seconds_per_page_min": 6.5,
+    "ocr_seconds_per_page_max": 29.0
+  },
+  "files": [
+    {
+      "file": 1,
+      "size_kb": 640,
+      "seconds": 83.8,
+      "doc_type": "kk",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "pages": [
+        {
+          "page": 1,
+          "type": "kk",
+          "ocr": true,
+          "seconds": 29.0
+        },
+        {
+          "page": 2,
+          "type": "ktp",
+          "ocr": true,
+          "seconds": 12.1
+        },
+        {
+          "page": 3,
+          "type": "dokumen_umum",
+          "ocr": true,
+          "seconds": 9.6
+        }
+      ],
+      "fields_filled": 1,
+      "fields_auto_accepted": 1,
+      "fields_for_review": 1,
+      "ktp_nik_read": false,
+      "ktp_nik_format_valid": false,
+      "kk_rows": 5,
+      "kk_rows_nik_format_valid": 3,
+      "kk_rows_consistent": 2,
+      "kk_rows_for_review": 4,
+      "indexed_chunks": 1
+    },
+    {
+      "file": 2,
+      "size_kb": 968,
+      "seconds": 21.5,
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "pages": [
+        {
+          "page": 1,
+          "type": "ktp",
+          "ocr": true,
+          "seconds": 6.5
+        },
+        {
+          "page": 2,
+          "type": "kk",
+          "ocr": true,
+          "seconds": 14.8
+        }
+      ],
+      "fields_filled": 4,
+      "fields_auto_accepted": 4,
+      "fields_for_review": 0,
+      "ktp_nik_read": true,
+      "ktp_nik_format_valid": true,
+      "kk_rows": 4,
+      "kk_rows_nik_format_valid": 4,
+      "kk_rows_consistent": 2,
+      "kk_rows_for_review": 4,
+      "indexed_chunks": 0
+    },
+    {
+      "file": 3,
+      "size_kb": 742,
+      "seconds": 26.9,
+      "doc_type": "ktp",
+      "sensitivity": "sensitive_pii",
+      "status": "needs_review",
+      "pages": [
+        {
+          "page": 1,
+          "type": "ktp",
+          "ocr": true,
+          "seconds": 7.8
+        },
+        {
+          "page": 2,
+          "type": "kk",
+          "ocr": true,
+          "seconds": 18.8
+        }
+      ],
+      "fields_filled": 8,
+      "fields_auto_accepted": 7,
+      "fields_for_review": 1,
+      "ktp_nik_read": true,
+      "ktp_nik_format_valid": true,
+      "kk_rows": 3,
+      "kk_rows_nik_format_valid": 3,
+      "kk_rows_consistent": 3,
+      "kk_rows_for_review": 0,
+      "indexed_chunks": 0
+    }
+  ]
+}

@@ -55,17 +55,6 @@ def test_alembic_migrations_and_rls_enforce_tenant_and_sensitivity_isolation(pg_
             ),
             {"f1": str(uuid.uuid4()), "f2": str(uuid.uuid4()), "d1": doc_hr_id, "v1": ver_hr_id, "d2": doc_general_id, "v2": ver_general_id},
         )
-        session.execute(
-            text(
-                """
-                INSERT INTO document_chunks (id, document_id, version_id, tenant_id, is_active, page_num, section_title, chunk_index, content, content_tsv)
-                VALUES
-                  (:c2, :d2, :v2, 'corp-a', true, 1, 'Body', 0, 'Sertifikat kompetensi cloud internal', to_tsvector('simple', 'Sertifikat kompetensi cloud internal'))
-                """
-            ),
-            {"c2": str(uuid.uuid4()), "d2": doc_general_id, "v2": ver_general_id},
-        )
-
     with pg_db.app_session(
         user_id="u-other",
         tenant_id="corp-b",

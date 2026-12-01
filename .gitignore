@@ -18,3 +18,5 @@ bin/
 *.sqlite3
 benchmarks/results/*.tmp.json
 benchmarks/docintel-bench-*/
+# Laporan yang memuat dokumen pribadi asli: jangan masuk git
+docs/report/*-dengan-data-asli.pdf

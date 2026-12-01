@@ -52,6 +52,21 @@ def upsert_account(
     return str(user_id)
 
 
+def retire_accounts(db: DatabaseManager, usernames: tuple[str, ...], new_owner_id: str) -> int:
+    """Remove accounts that are no longer offered and hand their documents to `new_owner_id`.
+
+    History rows (reviews, audit events) keep the old account id; only document ownership, which
+    decides who may open an unrecognised upload, is moved.
+    """
+    with db.owner_session() as session:
+        ids = [row.id for row in session.execute(text("SELECT id FROM users WHERE username = ANY(:names)"), {"names": list(usernames)}).all()]
+        if not ids:
+            return 0
+        session.execute(text("UPDATE documents SET owner_id = :owner WHERE owner_id = ANY(:ids)"), {"owner": new_owner_id, "ids": ids})
+        session.execute(text("DELETE FROM users WHERE id = ANY(:ids)"), {"ids": ids})
+    return len(ids)
+
+
 def resolve_username(db: DatabaseManager, user_id: str) -> str | None:
     with db.owner_session() as session:
         return session.execute(

@@ -17,7 +17,7 @@ if (-not (Test-Path -LiteralPath .env)) {
 }
 ```
 
-Gunakan PostgreSQL dengan ekstensi pgvector. Pilih salah satu cara berikut.
+Gunakan PostgreSQL 16. Server perlu memiliki ekstensi pgvector hanya karena migrasi lama `0001` masih membuatnya pada basis data baru; migrasi `0009` menghapusnya lagi. Pilih salah satu cara berikut.
 
 **Docker Compose** menjalankan layanan PostgreSQL dari berkas proyek.
 
@@ -84,11 +84,7 @@ Buka terminal terpisah untuk FastAPI dan worker. Gunakan direktori repositori ya
 .\.venv\Scripts\python.exe -m app.worker_main
 ```
 
-Untuk mencoba jawaban naratif, jalankan llama.cpp di terminal lain. Contoh ini mengikuti model Qwen3 1.7B dari `.env.example` dan memakai satu slot di CPU. Samakan nama alias dan nilai `LLM_MODEL_NAME` di `.env` jika memakai model lain.
-
-```powershell
-.\bin\llama-cpp\llama-server.exe --model .\models\llm\Qwen3-1.7B-Q4_K_M.gguf --alias Qwen3-1.7B-Q4_K_M.gguf --host 127.0.0.1 --port 8081 --ctx-size 3072 --parallel 1 --reasoning off --n-gpu-layers 0
-```
+Worker membaca halaman pindaian di CPU secara bawaan. Untuk membaca di kartu grafis, set `OCR_DEVICE=gpu` di `.env` (butuh `onnxruntime-gpu`, lihat README).
 
 ## 4. Gunakan Swagger UI dan Editor
 
@@ -122,11 +118,8 @@ Jika perlu PDF sintetis untuk percobaan, buat satu melalui generator repositori.
 1. Buka **Dokumen → POST /api/v1/documents/batch**, pilih PDF atau foto, lalu jalankan. Simpan `document_id` dari respons `202`. File sudah berada dalam antrean.
 2. Buka **GET /api/v1/documents/{document_id}** dengan ID tersebut. `queued` dan `processing` menunjukkan proses masih berjalan. `ready` berarti dokumen siap. Untuk `needs_review`, lihat `fields`, `kk_members`, dan bukti sumber. `failed` menandai kegagalan pemrosesan.
 3. Untuk review field, salin ID dari array `fields`. Jika tersedia, buka bukti melalui **GET /api/v1/documents/{document_id}/evidence/{target_id}**. Kirim nilai yang sudah diverifikasi dan alasannya melalui **PATCH /api/v1/documents/{document_id}/review**.
-4. Buka **POST /api/v1/query**. Pertanyaan *Apa nomor sertifikat?* menjalankan lookup. Pertanyaan *Berapa bulan durasi siklus audit?* menjalankan pencarian naratif. Isi `document_id` untuk membatasi pencarian. Saat respons berstatus `pilihan_dokumen`, ulangi dengan ID yang dipilih. Saat `bukti_tidak_cukup`, periksa kesiapan dokumen, izin, atau cakupan pertanyaan.
-5. Pakai `document_id` dan `evidence_id` dari `citations` untuk membuka bukti. Unduhan sumber dan crop sensitif tunduk pada izin akun.
-6. Nilai jawaban melalui **Evaluasi & Pelatihan → POST /api/v1/feedback**. Isi `verdict` (`approved`, `corrected`, atau `rejected`), `verified_chunk_ids` dari `evidence_id` kutipan yang benar, dan `rejected_chunk_ids` untuk chunk pengecoh. Verdict `corrected` memerlukan `corrected_answer`.
-7. Ekspor dataset kurasi melalui **POST /api/v1/datasets/export** dengan `format` `ragas_eval`, `embedding_triplets`, `sft_qwen`, atau `ocr_crops`. Simpan respons `embedding_triplets` sebagai file JSON untuk `scripts.finetune_embeddings`.
-8. Ukur kualitas melalui **POST /api/v1/eval/ragas** dengan maksimal 10 sampel. Kosongkan `ground_truth` untuk pertanyaan yang seharusnya dijawab `bukti_tidak_cukup`. Periksa `judge_mode`: `ragas_local_llm` berarti Qwen3 lokal menjadi juri, `deterministic_offline` berarti llama-server tidak dipakai atau `use_llm_judge=false`.
+4. Buka **GET /api/v1/documents/{document_id}/flow** untuk melihat langkah yang dilalui dokumen dan lamanya.
+5. Buka **Katalog → GET /api/v1/certificate-schemas** untuk melihat field yang dibaca dari tiap jenis sertifikat.
 
 ### Ringkasan endpoint
 
@@ -138,17 +131,13 @@ Jika perlu PDF sintetis untuk percobaan, buat satu melalui generator repositori.
 | `POST /api/v1/documents/{document_id}/versions` | `doc:upload` | `202` dengan ID dan nomor versi baru. Isi multipart `file` untuk satu file pengganti. |
 | `GET /api/v1/documents` | `doc:read` | `200` berisi daftar dokumen yang terlihat oleh akun. |
 | `GET /api/v1/documents/{document_id}` | `doc:read` | `200` berisi status, halaman, field, dan anggota KK. |
-| `GET /api/v1/documents/{document_id}/evidence/{target_id}` | `doc:read` | `200` berisi field dan crop jika tersedia, atau teks chunk. |
+| `GET /api/v1/documents/{document_id}/evidence/{target_id}` | `doc:read` | `200` berisi field atau baris KK dan potongan gambar sumber bila tersedia. |
 | `GET /api/v1/documents/{document_id}/file` | `doc:read` dan izin tambahan untuk PII | `200` berisi file biner versi aktif yang sudah dipublikasikan. |
 | `PATCH /api/v1/documents/{document_id}/review` | `doc:review` | `200` setelah mengubah nilai field, memvalidasi baris KK, atau mengubah klasifikasi dokumen. |
-| `POST /api/v1/query` | `search:query` | `200` berisi jawaban dan kutipan, pilihan dokumen, atau status bukti tidak cukup. |
-| `POST /api/v1/feedback` | `search:query` | `201` berisi `feedback_id`, `sensitivity`, dan `verdict`. Semua chunk harus terlihat oleh akun; jika tidak, `404`. |
-| `POST /api/v1/datasets/export` | `dataset:export` | `200` berisi `format`, `count`, dan `records`. `redact_pii=false` memerlukan `pii:read_sensitive` dan `pii:read_unmasked`. |
-| `POST /api/v1/eval/ragas` | `eval:run` | `200` berisi skor per sampel dan agregat. Lebih dari 10 sampel menghasilkan `422`; perubahan izin selama evaluasi menghasilkan `403`. |
-| `DELETE /api/v1/documents/{document_id}` | `doc:delete` | `200` setelah menghapus data, blob aktif, dan feedback yang merujuk dokumen tersebut secara permanen. |
+| `DELETE /api/v1/documents/{document_id}` | `doc:delete` | `200` setelah menghapus data dan blob dokumen tersebut secara permanen. |
 | `POST /api/v1/admin/revoke-access` | `doc:delete` | `200` setelah mencabut akun atau izin tertentu dalam workspace yang sama. Kirim `{"user_id":"ID_AKUN","revoked_permissions":["docs:edit"]}` untuk mencabut editor. Akun tetap bisa membuka viewer jika juga memiliki `docs:view`. |
 
-Respons `401` berarti kredensial atau token tidak sah. `403` berarti akses ditolak. `404` juga dapat berarti resource berada di luar cakupan akun. `422` berarti format input atau file gagal validasi. `503` pada query berarti inferensi lokal belum tersedia. Respons `200` dengan `bukti_tidak_cukup` berarti aplikasi selesai memeriksa sumber yang diizinkan.
+Respons `401` berarti kredensial atau token tidak sah. `403` berarti akses ditolak. `404` juga dapat berarti resource berada di luar cakupan akun. `422` berarti format input atau file gagal validasi.
 
 Akses dokumen PII memerlukan `pii:read_sensitive`. NIK penuh serta unduhan asli KTP/KK memerlukan `pii:read_unmasked`. Dokumen rahasia memerlukan `confidential:read`. Semua izin tetap dibatasi workspace.
 

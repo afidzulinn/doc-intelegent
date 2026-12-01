@@ -15,7 +15,7 @@ from app import api_reference
 from app.config import settings
 from app.routes.auth import CurrentPrincipal, require_perm
 from app.routes.dependencies import Database, FileStore, Ingest
-from app.security import ValidationError, mask_nik
+from app.security import ValidationError, mask_nik, mask_sensitive_field
 
 router = APIRouter()
 
@@ -28,7 +28,7 @@ def _describe_stage(status_val: str, processed_pages: int, page_count: int, erro
     if status_val == "needs_review":
         return "Perlu review field"
     if status_val == "ready":
-        return "Siap dicari"
+        return "Selesai dibaca"
     if status_val == "failed":
         return error_message or "Gagal diproses"
     return status_val
@@ -133,7 +133,7 @@ def list_documents(principal: CurrentPrincipal, db_mgr: Database) -> dict[str, A
                   (SELECT count(*) FROM document_pages p
                    WHERE p.version_id = COALESCE(d.active_version_id,
                      (SELECT v2.id FROM document_versions v2 WHERE v2.document_id = d.id ORDER BY v2.version_num DESC LIMIT 1))
-                     AND p.status = 'done') AS processed_pages_count,
+                     AND p.status IN ('completed', 'done')) AS processed_pages_count,
                   (SELECT COALESCE(sum(p.processing_ms), 0) FROM document_pages p
                    WHERE p.version_id = COALESCE(d.active_version_id,
                      (SELECT v2.id FROM document_versions v2 WHERE v2.document_id = d.id ORDER BY v2.version_num DESC LIMIT 1))
@@ -193,7 +193,7 @@ def get_document_detail(
         fields = s.execute(
             text(
                 """
-                SELECT id, field_name, field_value, status, confidence, page_num, bbox_json, reviewed_by
+                SELECT id, field_name, field_value, is_sensitive, status, confidence, page_num, bbox_json, reviewed_by, schema_version, ocr_engine
                 FROM extracted_fields
                 WHERE document_id = :did AND is_active = true
                 ORDER BY field_name ASC
@@ -235,7 +235,7 @@ def get_document_detail(
 
     page_count = max(len(pages), 1)
     ocr_pages_count = sum(1 for p in pages if p.extraction_method == "paddleocr_ppocrv5")
-    processed_pages_count = sum(1 for p in pages if p.status == "done")
+    processed_pages_count = sum(1 for p in pages if p.status in ("completed", "done"))
 
     return {
         "document_id": doc.id,
@@ -267,16 +267,19 @@ def get_document_detail(
             {
                 "id": f.id,
                 "field_name": f.field_name,
-                "field_value": (
-                    mask_nik(f.field_value, allow_unmasked=principal.allow_unmasked_nik)
-                    if f.field_name == "nik"
-                    else f.field_value
+                "field_value": mask_sensitive_field(
+                    f.field_name,
+                    f.field_value,
+                    is_sensitive=bool(f.is_sensitive),
+                    allow_unmasked=principal.allow_unmasked_nik,
                 ),
                 "status": f.status,
                 "confidence": f.confidence,
                 "page_num": f.page_num,
                 "bbox": f.bbox_json,
                 "reviewed_by": f.reviewed_by,
+                "schema_version": f.schema_version,
+                "ocr_engine": f.ocr_engine,
             }
             for f in fields
         ],
@@ -315,7 +318,7 @@ def get_source_evidence(
         field_row = s.execute(
             text(
                 """
-                SELECT ef.id, ef.field_name, ef.field_value, ef.page_num, ef.bbox_json,
+                SELECT ef.id, ef.field_name, ef.field_value, ef.is_sensitive, ef.page_num, ef.bbox_json,
                        ef.crop_storage_key, d.sensitivity
                 FROM extracted_fields ef
                 JOIN documents d ON d.id = ef.document_id
@@ -325,20 +328,22 @@ def get_source_evidence(
             {"tid": target_id, "did": document_id},
         ).one_or_none()
 
-        chunk_row = None
+        member_row = None
         if field_row is None:
-            chunk_row = s.execute(
+            member_row = s.execute(
                 text(
                     """
-                    SELECT id, page_num, section_title, content, bbox_json
-                    FROM document_chunks
-                    WHERE id = :tid AND document_id = :did AND is_active = true
+                    SELECT km.id, km.row_index, km.nama_lengkap, km.nik, km.page_num, km.bbox_json,
+                           km.crop_storage_key, d.sensitivity
+                    FROM kk_members km
+                    JOIN documents d ON d.id = km.document_id
+                    WHERE km.id = :tid AND km.document_id = :did AND km.is_active = true
                     """
                 ),
                 {"tid": target_id, "did": document_id},
             ).one_or_none()
 
-    if field_row is None and chunk_row is None:
+    if field_row is None and member_row is None:
         raise HTTPException(status_code=404, detail="Bukti sumber tidak ditemukan atau akses ditolak")
 
     db_mgr.record_audit_event(
@@ -351,13 +356,14 @@ def get_source_evidence(
 
     if field_row is not None:
         crop_b64 = None
-        may_view_crop = field_row.sensitivity != "sensitive_pii" or principal.allow_unmasked_nik
+        may_view_crop = (field_row.sensitivity != "sensitive_pii" and not bool(field_row.is_sensitive)) or principal.allow_unmasked_nik
         if may_view_crop and field_row.crop_storage_key and file_store.exists(field_row.crop_storage_key):
             crop_b64 = base64.b64encode(file_store.read_bytes(field_row.crop_storage_key)).decode("ascii")
-        val = (
-            mask_nik(field_row.field_value, allow_unmasked=principal.allow_unmasked_nik)
-            if field_row.field_name == "nik"
-            else field_row.field_value
+        val = mask_sensitive_field(
+            field_row.field_name,
+            field_row.field_value,
+            is_sensitive=bool(field_row.is_sensitive),
+            allow_unmasked=principal.allow_unmasked_nik,
         )
         return {
             "type": "field",
@@ -370,16 +376,21 @@ def get_source_evidence(
             "crop_png_base64": crop_b64,
         }
 
-    assert chunk_row is not None
+    assert member_row is not None
+    crop_b64 = None
+    if principal.allow_unmasked_nik and member_row.crop_storage_key and file_store.exists(member_row.crop_storage_key):
+        crop_b64 = base64.b64encode(file_store.read_bytes(member_row.crop_storage_key)).decode("ascii")
     return {
-        "type": "chunk",
-        "evidence_id": chunk_row.id,
+        "type": "kk_member",
+        "evidence_id": member_row.id,
         "document_id": document_id,
-        "page_num": chunk_row.page_num,
-        "section_title": chunk_row.section_title,
-        "bbox": chunk_row.bbox_json,
-        "content": chunk_row.content,
+        "field_name": f"kk_baris_{member_row.row_index}",
+        "field_value": mask_nik(member_row.nik, allow_unmasked=principal.allow_unmasked_nik),
+        "page_num": member_row.page_num,
+        "bbox": member_row.bbox_json,
+        "crop_png_base64": crop_b64,
     }
+
 
 @router.get("/{document_id}/file", response_class=Response, **api_reference.DOWNLOAD)
 def download_original_file(

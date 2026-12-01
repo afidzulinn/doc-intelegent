@@ -1,12 +1,12 @@
 # DocIntel Lokal
 
-DocIntel Lokal membaca dokumen internal berbahasa Indonesia dan menjawab pertanyaan tentang isinya, seluruhnya di satu mesin tanpa koneksi internet. Anda mengunggah berkas, lalu bertanya lewat halaman chat. Setiap jawaban menyertakan halaman sumbernya, dan sistem menolak menjawab bila buktinya tidak ada di dokumen.
+DocIntel Lokal mengambil data dari dokumen fisik yang sudah dipindai maupun dari berkas digital, seluruhnya di satu mesin tanpa koneksi internet. Berkas diunggah, setiap halaman dibaca (teks asli bila ada, OCR bila berupa gambar), jenis dokumennya dikenali, nilai pentingnya diambil beserta letaknya di halaman, lalu nilai yang meragukan diserahkan ke petugas untuk dicek sebelum dipakai.
 
-Sistem ini dibuat sebagai demo untuk dokumen rahasia perbankan: KTP, KK, sertifikat, kebijakan, SOP, dan berkas lain yang tidak boleh keluar dari jaringan internal.
+Proyek ini adalah Intelligent Document Processing untuk Indonesia Eximbank: KTP, KK, NPWP, sertifikat, polis, dan dokumen lain yang tidak boleh keluar dari jaringan internal. **Tidak ada chatbot, tanya jawab, RAG, atau pencarian vektor** (lihat [ADR 0001](docs/architecture-decisions/0001-ruang-lingkup-idp.md)).
 
 ## Mulai dalam lima menit
 
-Yang dibutuhkan: Windows dengan PowerShell, Python 3.10 atau lebih baru, dan Node.js untuk membangun tampilan web. GPU NVIDIA 4 GB dipakai bila ada; tanpa GPU, pakai `--no-llm`.
+Yang dibutuhkan: Windows dengan PowerShell, Python 3.10 atau lebih baru, dan Node.js untuk membangun tampilan web. Kartu grafis NVIDIA tidak wajib; bila ada, OCR bisa dijalankan di sana (lihat [Membaca di kartu grafis](#membaca-di-kartu-grafis)).
 
 **1. Pasang sekali saja** (butuh internet untuk mengunduh paket dan model):
 
@@ -22,141 +22,150 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m scripts.run_demo
 ```
 
-Perintah ini menyalakan database lokal, mengisi akun dan dokumen contoh, memuat model Qwen3-4B ke GPU, lalu membuka layanan di `http://127.0.0.1:8000`. Tunggu sampai muncul baris `[4/4]`.
+Perintah ini menyalakan database lokal, mengisi akun dan dokumen contoh, lalu membuka layanan di `http://127.0.0.1:8000`. Tunggu sampai muncul baris `[3/3]`.
 
-**3. Masuk** dengan salah satu akun demo. Sandinya `EximDemo2026!`.
+**3. Masuk** dengan akun `admin`, sandi `EximDemo2026!`. Hanya ada satu akun: ia membuka semua halaman, mengunggah, mengecek hasil baca satu per satu, dan membetulkannya. Pemeriksaan izin tetap berjalan di server, jadi akun yang lebih sempit bisa ditambahkan nanti tanpa mengubah kode.
 
-| Akun | Untuk siapa | Halaman |
-| --- | --- | --- |
-| `klien-demo` | Petugas yang mengunggah dan bertanya | Dokumen, Chat |
-| `reviewer-demo` | Petugas yang memeriksa hasil baca KTP dan KK | Dokumen, Chat |
-| `evaluator-admin` | Tim yang membandingkan model dan menghitung kapasitas | Dokumen, Chat, Evaluasi, Sizing |
+Pilihan berikut diatur di halaman masuk, bagian **Pengaturan sistem**, bukan di terminal:
 
-Pilihan saat menjalankan:
-
-| Perintah | Kegunaan |
+| Pilihan | Isi |
 | --- | --- |
-| `-m scripts.run_demo --no-llm` | Tanpa GPU. Jawaban diambil langsung dari kalimat dokumen. |
-| `-m scripts.run_demo --model Qwen3-1.7B-Q4_K_M.gguf` | Memakai model yang lebih kecil. |
-| `-m scripts.run_demo --check-only` | Menyiapkan database dan dokumen contoh, lalu keluar. |
-| `-m scripts.run_demo --database-url "postgresql+psycopg://postgres:postgres_owner_password@127.0.0.1:5432/docintel"` | Memakai PostgreSQL + pgvector yang sudah berjalan, misalnya kontainer dari `docker compose up -d postgres`, alih-alih database bawaan skrip. |
+| Tempat menyimpan data | **Bawaan** (di folder proyek) atau **PostgreSQL di Docker** (kontainer `docintel-postgres`; nyalakan dulu dengan `docker compose up -d postgres`) |
+| Pembaca tulisan pada gambar (OCR) | **PP-OCRv5 mobile** (bawaan), **PP-OCRv6 small**, atau **PP-OCRv6 medium**. Yang berkas modelnya belum ada tidak bisa dipilih. |
+| Tempat membaca | **Kartu grafis (GPU)** bila paket `onnxruntime-gpu` terpasang, atau **Prosesor (CPU)** |
 
-Bila terminal ditutup paksa, `llama-server.exe` bisa tertinggal dan menahan memori GPU. Periksa dengan `Get-Process llama-server` dan hentikan dengan `Stop-Process -Name llama-server` sebelum menjalankan ulang.
+Klik **Terapkan dan mulai ulang**. Server memulai ulang sendiri di terminal yang sama dan pilihan itu diingat untuk kali berikutnya. Pengaturan ini hanya bisa diubah dari komputer tempat server berjalan.
 
-## Mencoba dengan dokumen Anda sendiri
+## Yang terjadi pada berkas yang diunggah
 
-Anda tidak terikat pada dokumen contoh. Unggah berkas apa pun, lalu tanyakan isinya.
+| Isi berkas | Perlakuan |
+| --- | --- |
+| KTP | NIK, nama, dan tanggal lahir dibaca. NIK diperiksa formatnya dan dicocokkan dengan tanggal lahir. Hasil yang meragukan masuk pengecekan. |
+| KK | Setiap baris anggota keluarga dibaca sebagai pasangan nama dan NIK. |
+| Sertifikat | Jenisnya dikenali dari 14 jenis, lalu field khusus jenis itu dibaca. Lihat [Jenis sertifikat](#jenis-sertifikat). |
+| Dokumen lain yang tidak dikenali | Disimpan sebagai dokumen umum selama memuat minimal 8 kata yang terbaca, dengan tingkat akses rahasia. Nilai yang dibutuhkan bisa ditandai petugas di gambar halaman; dokumen sejenis berikutnya dibaca di posisi itu. Pengambilan otomatis pasangan label dan nilai serta tabel sedang dikerjakan ([rencana](docs/implementation-plan.md), fase 2). |
+| Bundel campuran dalam satu PDF | Setiap halaman dikenali sendiri. Satu halaman KTP atau KK membuat seluruh berkas menjadi data pribadi. |
+| Berkas kosong atau tidak terbaca | Ditahan dengan status perlu dicek. |
 
-1. Buka halaman **Tanya Jawab RAG**.
-2. Klik tombol **+** di kotak pertanyaan dan pilih satu atau beberapa berkas. Format yang diterima: PDF, PNG, JPEG, DOCX, dan XLSX.
-3. Tunggu kartu berkas berubah menjadi **Siap ditanya**. Dokumen teks satu halaman siap dalam sekitar satu detik; halaman pindaian butuh beberapa detik karena dibaca dengan OCR.
-4. Tulis pertanyaan dan tekan Enter. Jawaban muncul kata demi kata.
-5. Klik chip **Sumber** di bawah jawaban untuk melihat halaman aslinya.
+Format yang diterima: PDF (berteks maupun hasil pindai), PNG, JPEG, DOCX, dan XLSX.
 
-Klik **Tanya dokumen ini saja** pada kartu berkas bila ingin membatasi pertanyaan ke satu dokumen.
+### Mengukur ketepatan pada dokumen Anda sendiri
 
-### Memilih model
+Dokumen nyata tidak punya kunci jawaban, jadi ketepatannya diukur dari pengecekan petugas. Setiap nilai yang dicek dan disimpan di halaman **Dokumen** menjadi satu contoh. Tombol **Seberapa tepat?** di halaman itu membuka ringkasannya per jenis dokumen, dengan perkiraan hati-hati (batas bawah 95%) dan bukan hanya persentase mentah. Supaya angkanya jujur, petugas perlu mengecek juga sebagian dokumen yang sudah **Siap**, dipilih acak.
 
-Di kotak pertanyaan ada dua pilihan:
+## Benchmark baca per jumlah sampel
 
-- **Model** menentukan model bahasa yang menjawab. Daftarnya diambil dari berkas `.gguf` di folder `models/llm`, jadi model baru muncul begitu berkasnya ditaruh di sana. Mengganti model butuh 1 sampai 6 detik pada pertanyaan pertama setelah diganti, dan berlaku untuk semua pengguna karena kartu grafis 4 GB hanya memuat satu model.
-- **OCR** menunjukkan mesin pembaca gambar yang dipakai untuk berkas unggahan. Saat ini hanya PP-OCRv5 mobile yang terpasang. Pilihan lain tampil sebagai "belum diunduh" dan belum bisa dipilih.
+Untuk pertanyaan "kalau ada n dokumen, berapa lama membacanya, dengan model apa, dan seberapa tepat":
 
-### Tempat mengunduh model
+```powershell
+.\.venv\Scripts\python.exe -m scripts.benchmark_reading                                    # 60 dokumen buatan berkunci jawaban
+.\.venv\Scripts\python.exe -m scripts.benchmark_reading --dir dataset/raw_data_sample_1    # folder pindaian asli, hanya hitungan dan waktu
+```
+
+Hasilnya per n (3, 5, 7, 10, 15, 20, 30, ... sampai jumlah dokumen) per model, di `benchmarks/results/reading-*.json`. Untuk folder pindaian asli tidak ada kunci jawaban, jadi yang dilaporkan adalah waktu, kesepakatan antar-pembaca, dan apa yang dilakukan aplikasi. Bila ada kunci jawaban, taruh `kunci-jawaban.csv` (kolom `berkas,nama_data,nilai`) di folder itu. Angka terakhir ada di [Hasil pengukuran](docs/hasil-pengukuran.md).
+
+## Membaca di kartu grafis
+
+OCR berjalan di kartu grafis lewat ONNX Runtime CUDA. Pada 60 dokumen uji, satu dokumen rata-rata selesai dalam 0,5 detik di RTX 3050 4 GB, dibanding 4,7 detik di prosesor, dengan hasil baca yang sama persis ([ADR 0005](docs/architecture-decisions/0005-inferensi-cpu-gpu.md)).
+
+Yang dibutuhkan, dipasang di lingkungan terpisah atau menggantikan `onnxruntime` (keduanya memakai nama modul yang sama, jadi tidak boleh terpasang bersamaan):
+
+```powershell
+.\.venv\Scripts\python.exe -m pip uninstall -y onnxruntime
+.\.venv\Scripts\python.exe -m pip install onnxruntime-gpu==1.19.0 "nvidia-cudnn-cu12>=9.1,<9.4" "nvidia-cublas-cu12>=12.4,<12.7" "nvidia-cuda-runtime-cu12>=12.4,<12.7" nvidia-cufft-cu12 nvidia-curand-cu12 "nvidia-cuda-nvrtc-cu12>=12.4,<12.7"
+```
+
+Lalu pilih **Kartu grafis** di Pengaturan sistem, atau jalankan dengan `--ocr-device gpu`. Batas memori kartu untuk OCR diatur `OCR_GPU_MEMORY_MB` (bawaan 3072, dibagi tiga model OCR).
+
+## Tempat mengunduh model
 
 `python -m scripts.prepare_models` mengunduh semuanya sekaligus. Bila ingin mengunduh sendiri:
 
 | Peran | Model | Sumber | Taruh di |
 | --- | --- | --- | --- |
-| Menjawab | Qwen3-4B-Q4_K_M.gguf | <https://huggingface.co/Qwen/Qwen3-4B-GGUF> | `models/llm/` |
-| Menjawab (kecil) | Qwen3-1.7B-Q4_K_M.gguf | <https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF> | `models/llm/` |
-| Server model | llama.cpp (`llama-server.exe`) | <https://github.com/ggml-org/llama.cpp/releases> | `bin/llama-cpp/` |
-| Mencari (embedding) | multilingual-e5-small | <https://huggingface.co/intfloat/multilingual-e5-small> | `models/multilingual-e5-small/` |
-| Membaca gambar (OCR) | PP-OCRv5 mobile: deteksi, pengenalan Latin, orientasi baris | <https://github.com/PaddlePaddle/PaddleOCR> (diunduh otomatis oleh PaddleOCR) | `models/paddleocr/official_models/` |
+| Membaca gambar (OCR), bawaan | PP-OCRv5 mobile: `PP-OCRv5_mobile_det`, `latin_PP-OCRv5_mobile_rec`, `PP-LCNet_x1_0_textline_ori` | <https://github.com/PaddlePaddle/PaddleOCR> (diunduh otomatis oleh PaddleOCR) | `models/paddleocr/official_models/<nama model>/` |
+| Membaca gambar (OCR), generasi baru | PP-OCRv6: `PP-OCRv6_small_det` + `PP-OCRv6_small_rec`, atau `PP-OCRv6_medium_det` + `PP-OCRv6_medium_rec` | `https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/<nama model>_infer.tar`, lalu ekstrak dan beri nama folder sesuai nama model | `models/paddleocr/official_models/<nama model>/` |
+| Percepatan OCR (CPU dan GPU) | `inference.onnx` untuk tiap model OCR di atas | `https://huggingface.co/PaddlePaddle/<nama model>_onnx/resolve/main/inference.onnx` | di dalam folder model yang sama |
+| Pembaca halaman sulit (uji, belum di alur ingest) | PaddleOCR-VL-1.5: `PaddleOCR-VL-1.5.gguf` dan `PaddleOCR-VL-1.5-mmproj.gguf` | <https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.5-GGUF> | `models/vlm/` |
+| Server model penglihatan | llama.cpp (`llama-server.exe`) | <https://github.com/ggml-org/llama.cpp/releases> | `bin/llama-cpp/` |
 
-### Angka yang tampil di chat
+Lisensi dan versi tiap model ada di [Rujukan riset dan model](docs/research-references.md).
 
-Di bawah setiap jawaban:
+## Jenis sertifikat
 
-| Tulisan di layar | Artinya |
-| --- | --- |
-| Mencari dokumen | Berapa lama sistem mencari bagian dokumen yang berkaitan dengan pertanyaan Anda. |
-| Dibaca ... potongan dokumen | Berapa bagian dokumen yang diserahkan ke model untuk dibaca. |
-| Mulai menjawab | Berapa lama Anda menunggu sampai kata pertama muncul. |
-| Model membaca ... token, menulis ... token | Seberapa panjang teks yang dibaca dan ditulis model. |
-| Menulis ... token per detik | Seberapa cepat model menulis. |
-| Selesai dalam | Berapa lama dari pertanyaan dikirim sampai jawaban lengkap. |
-| Model | Nama model yang menjawab. |
+Sistem mengenali 14 jenis sertifikat yang biasa diperiksa lembaga pembiayaan ekspor. Tiap jenis punya daftar field sendiri.
 
-Token adalah potongan kata. Satu kata biasanya terdiri dari 1 sampai 3 token.
+| Kelompok | Jenis | Contoh field khusus |
+| --- | --- | --- |
+| Transaksi dan komoditas | Certificate of Origin / SKA | Eksportir, negara asal, negara tujuan, kode HS |
+| | Certificate of Analysis | Produk, nomor batch, tanggal sampel, kesimpulan |
+| | Inspeksi / kualitas | Komoditas, jumlah, tanggal dan lokasi inspeksi, kapal |
+| | Fitosanitari / kesehatan | Komoditas, negara tujuan, nomor kontainer |
+| | Fumigasi | Bahan fumigan, dosis, lama paparan, tanggal fumigasi |
+| | Asuransi pengiriman | Tertanggung, nilai pertanggungan, kapal, masa berlaku |
+| Legalitas dan standar | NIB / Sertifikat Standar | Nama pelaku usaha, kode KBLI, skala usaha |
+| | Halal, SNI, ISO, SVLK, RSPO | Pemegang sertifikat, produk atau ruang lingkup, berlaku sampai |
+| Agunan dan penjaminan | SHM / SHGB | Jenis hak, pemegang hak, luas tanah, letak tanah |
+| | Polis penjaminan LPEI | Tertanggung, nilai penjaminan, pembeli, masa berlaku |
 
-Di bagian atas halaman ada ringkasan untuk seluruh percakapan:
+Aturan yang menjaga supaya nilai salah tidak lolos diam-diam:
 
-| Tulisan di layar | Artinya |
-| --- | --- |
-| Biasanya selesai dalam | Waktu jawab yang paling umum. Separuh jawaban lebih cepat dari ini, separuh lebih lambat. |
-| Paling lambat sekitar | Dari 20 jawaban, 19 selesai dalam waktu ini atau lebih cepat. Angka ini menunjukkan pengalaman terburuk yang wajar terjadi. |
-| Mulai menjawab setelah | Rata-rata waktu tunggu sampai kata pertama muncul. |
-| Mencari dokumen | Rata-rata waktu pencarian. |
-| Kecepatan menulis | Rata-rata kecepatan model menulis. |
-| Terjawab / tanpa bukti | Berapa pertanyaan yang dijawab, dan berapa yang ditolak karena dokumen tidak memuat jawabannya. |
+- **Field wajib yang tidak terbaca** membuat berkas masuk pengecekan.
+- **Bentuk nilai diperiksa**: tanggal harus tanggal, nilai uang harus punya mata uang, nomor harus memuat angka.
+- **Tanggal yang urutannya janggal** (berakhir sebelum terbit) masuk pengecekan.
+- **Nomor dan nilai uang pada pindaian dibaca dua kali.** Bila dua bacaan berbeda, nilai masuk pengecekan.
+- **Label yang tidak dikenal** membuat field kosong, bukan terisi dengan tebakan.
+- **Sertifikat agunan dan polis penjaminan** otomatis bertingkat akses rahasia.
 
-Pada kartu berkas tampil jenis dokumen, siapa yang boleh mengaksesnya, jumlah halaman, berapa halaman yang berupa pindaian atau foto, waktu membaca isinya, dan berapa lama sampai berkas siap ditanya.
+Daftar field lengkap ada di `GET /api/v1/certificate-schemas`. Skemanya didefinisikan di [app/certificate_schemas.py](app/certificate_schemas.py).
 
-Pertanyaan pertama setelah server menyala lebih lambat (15 sampai 31 detik pada laptop uji) karena model pencarian baru dimuat ke memori.
-
-### Yang terjadi pada berkas yang diunggah
-
-| Isi berkas | Perlakuan |
-| --- | --- |
-| KTP | NIK, nama, dan tanggal lahir dibaca. Hasil yang meragukan masuk review. |
-| KK | Setiap baris anggota keluarga dibaca sebagai pasangan nama dan NIK. |
-| Sertifikat | Nomor, jenis, penerbit, dan tanggal dibaca. Isinya juga bisa ditanya. |
-| Kebijakan, SOP, perjanjian | Isinya bisa ditanya. |
-| Dokumen lain yang tidak dikenali | Tetap bisa ditanya, selama memuat minimal 8 kata yang terbaca. Tingkat aksesnya rahasia. |
-| Bundel campuran dalam satu PDF | Setiap halaman dikenali sendiri. Satu halaman KTP atau KK membuat seluruh berkas menjadi data pribadi. |
-| Berkas kosong atau tidak terbaca | Ditahan dengan status perlu review dan tidak bisa ditanya. |
-
-Dokumen berstatus **Perlu review** baru bisa ditanya setelah petugas memeriksanya di halaman Dokumen & OCR.
-
-## Empat halaman
+## Halaman web
 
 | Halaman | Isi |
 | --- | --- |
-| **Dokumen & OCR** | Daftar berkas, hasil baca per field, potongan gambar sumber, dan meja review. |
-| **Tanya Jawab RAG** | Chat dengan unggah berkas, kutipan halaman, dan angka kinerja. |
-| **Evaluasi Model** | Membandingkan Qwen3-1.7B dan Qwen3-4B pada soal yang sama, dengan penilaian otomatis dan manual. |
-| **Benchmark & Sizing** | Hasil uji kapasitas dan kalkulator kebutuhan server GPU. |
+| **Dokumen** | Daftar berkas, hasil baca per field, potongan gambar sumber, meja pengecekan, dan tombol untuk menandai nilai langsung di gambar halaman. |
+| **Alur Dokumen** | Perjalanan satu berkas: diterima dan dienkripsi, dibaca (teks asli atau OCR), dikenali jenisnya, diambil nilainya, dicek petugas, lalu disimpan. Tiap langkah menampilkan lamanya bila tercatat. |
 
 ## Batasan yang perlu diketahui
 
-- **Chat tidak mengingat pertanyaan sebelumnya.** Setiap pertanyaan dijawab mandiri dari dokumen. Riwayat di layar hilang saat pindah halaman.
-- **Jawaban tampil sebelum pemeriksaan bukti selesai.** Bila pemeriksaan gagal, teksnya ditarik dan diganti "Bukti tidak cukup".
+- **Dokumen jenis baru belum diambil nilainya secara otomatis**, kecuali yang sudah diajarkan dengan menandai kotak di gambar. Pasangan label-nilai generik dan tabel adalah fase berikutnya.
+- **Ekspor JSON, CSV, dan XLSX belum ada.** Hasil saat ini dibaca lewat `GET /api/v1/documents/{id}`.
 - **Angka kinerja berasal dari laptop RTX 3050 4 GB dan data contoh.** Angka itu belum mewakili server dan dokumen produksi.
 - **Dokumen lama tidak diklasifikasi ulang** saat aturan berubah. Unggah ulang berkasnya agar aturan baru berlaku.
 - **Berkas DOCX dan XLSX asli tidak disimpan.** Yang disimpan adalah PDF hasil konversinya.
-- **Email, ZIP, dan gambar di dalam DOCX belum didukung.**
+- **Tulisan tangan, stempel, tanda tangan, dan kode QR** belum dibaca.
 
 ## Perintah lain
 
 ```powershell
 $python = '.\.venv\Scripts\python.exe'
 
-& $python -m pytest -o addopts= -p no:dash        # seluruh tes
+& $python -m pytest                                # seluruh tes
+& $python -m scripts.benchmark_reading            # benchmark baca per jumlah sampel, semua model
 & $python -m scripts.prepare_messy_package        # membuat paket uji dokumen berantakan
-& $python -m scripts.evaluate_messy_package       # menilainya, sekitar 10 menit di CPU
+& $python -m scripts.evaluate_messy_package       # menilainya
+& $python -m scripts.evaluate_certificate_schemas  # menilai 14 jenis sertifikat, digital dan pindaian
+& $python -m scripts.compare_ocr_engines          # membandingkan PP-OCRv5 dan PP-OCRv6 pada pindaian yang sama
+& $python -m scripts.measure_resources            # mengukur CPU, RAM, memori kartu grafis, dan kecepatan pembaca (matikan server dulu)
+& $python -m scripts.prepare_demo_files           # membuat berkas contoh untuk demo
+& $python -m scripts.generate_exim_report         # menulis laporan uji (LaTeX) dari hasil pengukuran
 npm --prefix web run build                        # membangun ulang tampilan web setelah mengubah web/src
 ```
-
-Perintah benchmark lengkap ada di [Hasil pengukuran](docs/hasil-pengukuran.md).
 
 ## Dokumentasi lanjutan
 
 | Dokumen | Untuk siapa | Isi |
 | --- | --- | --- |
-| [Arsitektur](docs/arsitektur.md) | Engineer | Bagian sistem, alur unggah dan tanya jawab, peta kode, siklus evaluasi, rujukan penelitian. |
+| [AGENTS.md](AGENTS.md) | Engineer dan agen kode | Aturan kerja di repo ini, perintah, dan peta folder. |
+| [Analisis kesenjangan](docs/architecture-gap-analysis.md) | Engineer dan arsitek | Apa yang sudah ada dan apa yang belum, dibanding sasaran platform IDP. |
+| [Rencana implementasi](docs/implementation-plan.md) | Engineer dan PM | Fase kerja dan kemajuannya. |
+| [Keputusan arsitektur](docs/architecture-decisions/) | Arsitek | ADR 0001 sampai 0006: ruang lingkup, antrean, web, penyimpanan, CPU/GPU, representasi kanonik. |
+| [Rujukan riset dan model](docs/research-references.md) | Engineer dan kepatuhan | Model yang dipakai, lisensinya, dan sumbernya. |
+| [Registri model](docs/model-registry.md) | Engineer dan operasional | Model terpasang, ukuran, perangkat, dan pemakaian sumber daya terukur. |
+| [Arsitektur](docs/arsitektur.md) | Engineer | Bagian sistem, alur unggah, peta kode. |
+| [Benchmark baca per jumlah sampel](docs/benchmark-baca-per-sampel.md) | PM dan evaluator | Waktu dan ketepatan membaca n dokumen untuk tiap model, CPU dan GPU, dengan contoh hasil. |
 | [Hasil pengukuran](docs/hasil-pengukuran.md) | Engineer dan evaluator | Semua angka yang sudah diukur dan cara mengulanginya. |
 | [Keamanan dan pengelolaan data](docs/keamanan-dan-data.md) | Pemilik sistem dan kepatuhan | Tingkat akses, hak tiap akun, retensi, dan keputusan yang masih terbuka. |
 | [Panduan API dan Swagger](docs/panduan-swagger.md) | Engineer integrasi | Menjalankan layanan tanpa skrip demo dan mencoba seluruh endpoint. |
-| [Laporan sizing](docs/report/laporan-sizing-dan-scaleup.pdf) | Perencana infrastruktur | Perhitungan kapasitas untuk GPU kelas server. |
+| [Panduan demo](docs/panduan-demo-eximbank.md) | Pembawa demo | Urutan demo dan kalimat kunci. |
 | [Sistem desain](DESIGN.md) | Perancang tampilan | Warna, tipografi, dan alasan tiap keputusan visual. |

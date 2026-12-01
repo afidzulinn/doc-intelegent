@@ -1,0 +1,868 @@
+% Dibuat otomatis oleh scripts/generate_exim_report.py dari benchmarks/results/*.json.
+% Jangan sunting angka di sini dengan tangan; jalankan ulang skripnya.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\IfFileExists{indonesian.ldf}{\usepackage[indonesian]{babel}}{%
+  \renewcommand{\contentsname}{Daftar Isi}%
+  \renewcommand{\tablename}{Tabel}%
+  \renewcommand{\figurename}{Gambar}%
+  \renewcommand{\appendixname}{Lampiran}%
+}
+% Indonesian text with English hyphenation patterns breaks words badly; prefer loose lines
+\hyphenpenalty=6000
+\tolerance=3000
+\emergencystretch=3em
+\setlist{itemsep=2pt, topsep=4pt}
+\captionsetup{font=small, labelfont=bf, skip=6pt}
+\renewcommand{\arraystretch}{1.18}
+\newcommand{\wajib}{\textsuperscript{\textbf{W}}}
+\newcommand{\sensitif}{\textsuperscript{\textbf{S}}}
+\newenvironment{catatan}{\par\medskip\noindent\begin{minipage}{\textwidth}\hrule\smallskip\small}{\smallskip\hrule\end{minipage}\par\medskip}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Laporan Uji DocIntel Lokal}
+\fancyhead[R]{\small Disiapkan untuk Indonesia Eximbank}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\begin{document}
+\begin{titlepage}
+\vspace*{4cm}
+{\Huge\bfseries Laporan Uji DocIntel Lokal\par}
+\vspace{0.6cm}
+{\Large Dokumen yang diproses, hasil pengukuran, dan perangkat keras\par}
+\vspace{2.5cm}
+{\large Disiapkan untuk Indonesia Eximbank\par}
+\vspace{0.4cm}
+{\large 26 November 2026\par}
+\vfill
+{\small Semua pengukuran dilakukan di satu laptop tanpa koneksi internet. Dokumen uji adalah data buatan atau templat kecuali disebutkan lain. Tidak ada dokumen Indonesia Eximbank yang dipakai dalam uji ini.\par}
+\end{titlepage}
+\tableofcontents
+\newpage
+
+\section{Ringkasan}
+
+DocIntel Lokal membaca dokumen berbahasa Indonesia dan menjawab pertanyaan tentang isinya di satu mesin tanpa koneksi internet. Laporan ini menjawab tiga pertanyaan: dokumen apa saja yang sudah diproses, seberapa tepat dan cepat hasilnya, dan di perangkat keras apa pengukuran dilakukan.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Yang diukur} & \textbf{Hasil} \\
+\midrule
+KTP (30 gambar) & NIK tepat 96,7\%, tanggal lahir tepat 100,0\%; setiap NIK yang diterima otomatis benar \\
+Kartu Keluarga (10 keluarga) & 50 dari 50 baris anggota terbaca, 0 nama tertukar NIK \\
+Sertifikat, 14 jenis & Berkas digital: 488 dari 488 field tepat. Pindaian: 488 dari 488 tepat, 0 nilai salah lolos tanpa review \\
+Tanya jawab (Qwen3-4B di GPU 4 GB) & Kata pertama muncul dalam 0,8 sampai 0,9 detik, jawaban selesai dalam 1,0 sampai 1,5 detik \\
+Memproses dokumen campuran (25\% pindaian) & 26,7 halaman per menit pada 50 dokumen, 0 gagal \\
+Pindaian nyata tanpa kunci jawaban & 3 dari 3 berkas selesai, semuanya masuk review manusia \\
+\bottomrule
+\end{tabularx}
+\caption{Hasil utama. Rincian dan cara ukurnya ada di bagian berikutnya.}
+\end{table}
+
+\begin{catatan}
+\textbf{Yang perlu dibaca bersama angka di atas.} Hampir semua dokumen uji adalah data buatan atau templat, bukan dokumen Indonesia Eximbank. Angka ini menunjukkan sistem bekerja dari ujung ke ujung dan di mana titik lemahnya. Angka ini belum menunjukkan ketepatan pada dokumen nasabah yang sebenarnya. Untuk itu diperlukan contoh dokumen nyata beserta kunci jawabannya (Bagian~\ref{sec:pilot}).
+\end{catatan}
+
+\section{Dokumen yang sudah diproses}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}p{2.9cm}Xp{1.3cm}p{2.6cm}p{1.2cm}@{}}
+\toprule
+\textbf{Kelompok} & \textbf{Isi} & \textbf{Jumlah berkas} & \textbf{Asal} & \textbf{Kunci jawaban} \\
+\midrule
+Paket uji 1 & 30 KTP, 10 KK, 20 sertifikat templat, 1 PDF standar pelayanan 48 halaman & 61 & Buatan dan templat publik & Ya \\
+Paket uji 2 (berantakan) & KTP terdistorsi, KK hasil pindai, sertifikat ekspor, bundel campuran, DOCX dan XLSX, memo rahasia tanpa cap & 65 & Buatan, diturunkan dari paket 1 & Ya \\
+Sertifikat 14 jenis & Tiap jenis dalam bahasa Indonesia dan Inggris, dua tata letak, versi digital dan versi pindaian & 112 & Buatan & Ya \\
+Pindaian nyata & KTP, KK, dan NPWP hasil pindai, 7 halaman, sebagian miring 90 derajat & 3 & Pindaian dunia nyata & Tidak \\
+Korpus skala & Kebijakan, SOP, perjanjian, dan sertifikat bertema pembiayaan ekspor & 10, 25, 50 & Buatan & Ya \\
+Dokumen contoh demo & SOP trade finance dua edisi, kebijakan pembiayaan dua revisi, sertifikat SKA, KTP, KK & 6 & Buatan & Ya \\
+\bottomrule
+\end{tabularx}
+\caption{Kelompok dokumen uji. ``Kunci jawaban'' berarti nilai yang benar diketahui sehingga ketepatan bisa dihitung.}
+\end{table}
+
+Format berkas yang diterima: PDF berteks, PDF hasil pindai, PNG, JPEG, DOCX, dan XLSX. Berkas Office diubah menjadi PDF berteks saat diunggah. Dokumen yang tidak cocok dengan jenis mana pun tetap bisa ditanya selama memuat minimal delapan kata yang terbaca, dengan tingkat akses rahasia.
+
+\subsection{Jenis dokumen yang dikenali}
+
+\begin{itemize}
+\item \textbf{KTP}: NIK, nama, tanggal lahir, alamat, dan field lain pada kartu.
+\item \textbf{Kartu Keluarga}: setiap baris anggota sebagai pasangan nama dan NIK.
+\item \textbf{Sertifikat}: 14 jenis dengan daftar field masing-masing (Lampiran~\ref{app:skema}).
+\item \textbf{Dokumen naratif}: kebijakan, SOP, perjanjian, memo. Isinya dicari dan dijawab dengan kutipan halaman.
+\item \textbf{Bundel}: beberapa jenis dalam satu PDF. Setiap halaman dikenali sendiri.
+\end{itemize}
+
+\section{Perangkat keras dan perangkat lunak}
+\label{sec:hardware}
+
+Semua pengukuran dilakukan di satu laptop pengembangan. Tidak ada server dan tidak ada layanan awan.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}p{4cm}X@{}}
+\toprule
+\textbf{Komponen} & \textbf{Spesifikasi} \\
+\midrule
+Perangkat & HP Victus 15 (laptop) \\
+Prosesor & Intel Core i5-12500H, 12 inti, 16 thread \\
+Memori (RAM) & 15,7 GB \\
+Kartu grafis (GPU) & NVIDIA GeForce RTX 3050 Laptop, 4 GB VRAM, driver 621.24 \\
+Penyimpanan & SSD NVMe Samsung 990 PRO 2 TB \\
+Sistem operasi & Windows 11 Pro \\
+\bottomrule
+\end{tabularx}
+\caption{Mesin uji.}
+\end{table}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}p{4cm}Xp{2.6cm}@{}}
+\toprule
+\textbf{Pekerjaan} & \textbf{Dikerjakan oleh} & \textbf{Ukuran model} \\
+\midrule
+Membaca gambar dan pindaian & Prosesor (CPU) & 3 model kecil \\
+Mencari bagian dokumen & Prosesor (CPU) & 0,5 GB \\
+Menulis jawaban, model utama & Kartu grafis (GPU), Qwen3-4B & 2,4 GB \\
+Menulis jawaban, model kecil & Kartu grafis (GPU), Qwen3-1.7B & 1,2 GB \\
+Menyimpan dan membatasi akses & PostgreSQL di SSD & - \\
+\bottomrule
+\end{tabularx}
+\caption{Pembagian kerja. Kartu grafis 4 GB hanya memuat satu model bahasa pada satu waktu, jadi OCR dan pencarian sengaja dijalankan di prosesor.}
+\end{table}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}p{4cm}X@{}}
+\toprule
+\textbf{Bagian} & \textbf{Perangkat lunak} \\
+\midrule
+Bahasa dan layanan & Python 3.10.6, FastAPI, antarmuka web React \\
+Basis data & PostgreSQL 16 dengan pgvector (pencarian vektor) dan Row-Level Security \\
+Pembaca gambar (OCR) & PP-OCRv5 mobile lewat PaddleOCR 3.7.0, PaddlePaddle 3.3.1 \\
+Pencarian (embedding) & multilingual-e5-small, 384 dimensi, Sentence Transformers 3.0.1 \\
+Model bahasa & Qwen3-4B dan Qwen3-1.7B, kuantisasi Q4\_K\_M, dijalankan llama.cpp \\
+Pembaca PDF & PyMuPDF 1.28.2 \\
+\bottomrule
+\end{tabularx}
+\caption{Perangkat lunak utama. Semuanya berjalan lokal; koneksi ke luar mesin ditolak saat sistem berjalan.}
+\end{table}
+
+Kartu grafis kelas server (NVIDIA L4, L40, H100) \textbf{belum diuji}. Perkiraan kebutuhan memorinya ada di laporan sizing terpisah, dan angka kecepatannya baru bisa diisi setelah diukur di perangkat pilot.
+
+\section{Hasil: KTP dan Kartu Keluarga}
+
+\subsection{KTP, 30 gambar}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}Xr@{}}
+\toprule
+\textbf{Ukuran} & \textbf{Hasil} \\
+\midrule
+NIK terbaca tepat & 96,7\% \\
+Dari NIK yang diterima otomatis (29 kartu), yang benar & 100,0\% \\
+Tanggal lahir tepat & 100,0\% \\
+Nama tepat termasuk spasi & 86,7\% \\
+Nama tepat bila spasi diabaikan & 100,0\% \\
+Kartu yang dikirim ke review manusia & 3,3\% \\
+Waktu baca per kartu, 19 dari 20 kartu selesai dalam & 6,6 detik \\
+\bottomrule
+\end{tabularx}
+\caption{KTP pada paket uji 1.}
+\end{table}
+
+Selisih pada nama berasal dari spasi yang hilang, misalnya dua kata terbaca menyatu. Nama yang terlihat menyatu kini otomatis masuk review.
+
+\subsection{Kartu Keluarga, 10 keluarga dengan 50 anggota}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}Xrr@{}}
+\toprule
+\textbf{Ukuran} & \textbf{PDF berteks} & \textbf{Hasil pindai} \\
+\midrule
+Baris anggota terbaca & 50 dari 50 & 50 dari 50 \\
+Nama yang terpasang ke NIK orang lain & 0 & 0 \\
+Nama panjang dua baris terbaca utuh & 9 dari 9 & 9 dari 9 \\
+Waktu per kartu, 19 dari 20 selesai dalam & 59 milidetik & 16,3 detik \\
+\bottomrule
+\end{tabularx}
+\caption{Kartu Keluarga pada paket uji 1. Kesalahan paling berbahaya pada KK adalah nama yang terpasang ke NIK baris lain; itu tidak terjadi.}
+\end{table}
+
+\subsection{KTP dalam kondisi buruk, 30 gambar}
+
+KTP dari paket 1 dirusak dengan enam cara yang biasa terjadi pada foto ponsel dan fotokopi.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}Xrrr@{}}
+\toprule
+\textbf{Kondisi} & \textbf{NIK tepat} & \textbf{Nama tepat} & \textbf{Tanggal lahir tepat} \\
+\midrule
+Buram & 5 dari 5 & 5 dari 5 & 5 dari 5 \\
+Foto miring perspektif & 5 dari 5 & 4 dari 5 & 4 dari 5 \\
+Diputar & 5 dari 5 & 5 dari 5 & 5 dari 5 \\
+Resolusi rendah & 4 dari 5 & 3 dari 5 & 0 dari 5 \\
+Silau & 5 dari 5 & 4 dari 5 & 5 dari 5 \\
+Terpotong & 5 dari 5 & 5 dari 5 & 5 dari 5 \\
+\midrule
+\textbf{Semua} & 29 dari 30 & 26 dari 30 & 24 dari 30 \\
+\bottomrule
+\end{tabularx}
+\caption{KTP terdistorsi pada paket uji 2. 10 dari 30 kartu masuk review.}
+\end{table}
+
+Nilai salah yang lolos tanpa review: NIK 0 dari 30, nama 0 dari 30, tanggal lahir 0 dari 30. Gambar dengan sisi pendek di bawah 320 piksel selalu dikirim ke review karena tulisannya terlalu kecil untuk dipercaya.
+
+\section{Hasil: sertifikat}
+\label{sec:sertifikat}
+
+Indonesia Eximbank memeriksa sertifikat milik nasabah, bukan menerbitkannya. Sistem mengenali 14 jenis sertifikat dalam tiga kelompok dan membaca field yang berbeda untuk tiap jenis. Daftar lengkap field ada di Lampiran~\ref{app:skema}.
+
+\subsection{Cara uji}
+
+Setiap jenis dibuat dalam empat versi: bahasa Indonesia dan Inggris, masing-masing dengan label dan nilai sebaris serta label di atas nilai. Setiap versi diproses dua kali: sebagai PDF berteks, dan sebagai pindaian yang dimiringkan, diburamkan, diberi bintik, lalu disimpan sebagai JPEG. Totalnya 56 berkas digital dan 56 pindaian, dengan 488 field yang diperiksa pada tiap kelompok.
+
+Setiap field jatuh ke salah satu dari empat hasil:
+
+\begin{itemize}
+\item \textbf{Benar, diterima otomatis}: nilai tepat dan sistem yakin.
+\item \textbf{Benar, tetapi dikirim ke review}: nilai tepat, sistem ragu. Aman, hanya menambah kerja pemeriksa.
+\item \textbf{Salah, dikirim ke review}: nilai keliru atau kosong, dan sistem tahu harus diperiksa. Aman.
+\item \textbf{Salah, lolos}: nilai keliru tetapi diterima otomatis. Ini satu-satunya hasil yang berbahaya.
+\end{itemize}
+
+\subsection{Hasil per jenis}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}Xr|rrrrr|r@{}}
+\toprule
+ & \textbf{Digital} & \multicolumn{5}{c|}{\textbf{Pindaian (jumlah field)}} & \textbf{Detik} \\
+\textbf{Jenis} & benar & benar & benar, & salah, & salah, & total & per \\
+ & otomatis & otomatis & review & review & \textbf{lolos} & & pindaian \\
+\midrule
+Certificate of Origin / SKA & 44/44 & 44 & 0 & 0 & 0 & 44 & 3,6 \\
+Certificate of Analysis & 40/40 & 40 & 0 & 0 & 0 & 40 & 3,3 \\
+Inspeksi / kualitas & 40/40 & 40 & 0 & 0 & 0 & 40 & 3,3 \\
+Fitosanitari / kesehatan & 40/40 & 40 & 0 & 0 & 0 & 40 & 3,3 \\
+Fumigasi & 36/36 & 36 & 0 & 0 & 0 & 36 & 3,2 \\
+Asuransi pengiriman & 40/40 & 40 & 0 & 0 & 0 & 40 & 3,3 \\
+NIB / Sertifikat Standar & 28/28 & 28 & 0 & 0 & 0 & 28 & 3,1 \\
+Halal & 24/24 & 24 & 0 & 0 & 0 & 24 & 3,0 \\
+SNI & 32/32 & 32 & 0 & 0 & 0 & 32 & 3,2 \\
+ISO & 32/32 & 31 & 1 & 0 & 0 & 32 & 3,2 \\
+SVLK & 28/28 & 28 & 0 & 0 & 0 & 28 & 3,2 \\
+RSPO & 28/28 & 28 & 0 & 0 & 0 & 28 & 3,1 \\
+SHM / SHGB & 36/36 & 36 & 0 & 0 & 0 & 36 & 3,4 \\
+Polis penjaminan LPEI & 40/40 & 40 & 0 & 0 & 0 & 40 & 3,5 \\
+\midrule
+\textbf{Semua} & 488/488 & 487 & 1 & 0 & 0 & 488 & 3,3 \\
+\bottomrule
+\end{tabularx}
+\caption{Ketepatan field sertifikat. Kolom terakhir adalah rata-rata waktu baca satu pindaian satu halaman di prosesor.}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Berkas digital}: 488 dari 488 field tepat (100,0\%), 56 dari 56 berkas langsung siap. Seluruh 56 berkas selesai dalam 13 detik, termasuk membuat indeks pencarian.
+\item \textbf{Pindaian}: 488 dari 488 field tepat (100,0\%). 55 dari 56 berkas siap tanpa review, 1 masuk review.
+\item \textbf{Nilai salah yang lolos pada pindaian}: 0 dari 488 field (0,0\%).
+\item \textbf{Jenis sertifikat dikenali dengan benar}: 56 dari 56 berkas digital, 56 dari 56 pindaian.
+\end{itemize}
+
+\begin{catatan}
+\textbf{Batas uji ini.} Sertifikat contoh dibuat dengan susunan kata yang memang dikenal sistem, dan tata letaknya sederhana. Sertifikat asli memakai kop, stempel, tabel, tanda tangan, dan susunan kata yang jauh lebih beragam. Uji ini membuktikan mekanismenya bekerja untuk tiap jenis dan menunjukkan berapa yang hilang karena OCR. Uji ini tidak membuktikan ketepatan pada sertifikat nasabah.
+\end{catatan}
+
+\subsection{Pengaman supaya nilai yang salah tidak lolos}
+
+\begin{itemize}
+\item Pada pindaian, nomor dan nilai uang yang wajib dibaca dua kali: sekali dari halaman penuh dan sekali dari potongan yang diperbesar. Bila hasilnya berbeda, nilai masuk review. Pemeriksaan bentuk saja tidak bisa menangkap angka yang hilang satu digit.
+\item Field wajib yang tidak terbaca membuat berkas masuk review. Contoh field wajib: nilai pertanggungan pada polis, masa berlaku pada sertifikat halal, pemegang hak dan luas tanah pada SHM.
+\item Tanggal harus berbentuk tanggal, nilai uang harus punya mata uang, nomor harus memuat angka atau tanda baca nomor. Yang tidak memenuhi masuk review.
+\item Tanggal yang urutannya tidak masuk akal (berakhir sebelum terbit) membuat kedua tanggal masuk review.
+\item Jenis sertifikat yang tidak jelas tidak ditebak: halaman yang cocok dengan dua jenis dibiarkan tanpa jenis dan diperiksa manusia.
+\item Sertifikat agunan dan polis penjaminan otomatis bertingkat akses rahasia; nama pemegang hak dan tertanggung ditandai sebagai data sensitif.
+\end{itemize}
+
+\subsection{Sertifikat templat berbahasa Inggris, 20 gambar}
+
+Dua puluh gambar sertifikat dari 10 templat publik (sertifikat penghargaan dan pelatihan). Sertifikat ini tidak termasuk 14 jenis di atas, jadi hanya empat field umum yang dibaca.
+
+\begin{itemize}
+\item Nomor sertifikat tepat: 20 dari 20. Nomor salah yang lolos: 0.
+\item Jenis terbaca pada 12 gambar dan tanggal pada 20 gambar. Keduanya disimpulkan dari kalimat, jadi selalu dikirim ke review.
+\item Penerbit terbaca pada 0 gambar; templatnya memang tidak mencetak penerbit.
+\item Waktu baca, 19 dari 20 gambar selesai dalam 6,5 detik.
+\end{itemize}
+
+Pada paket uji 2, nomor sertifikat ekspor berbahasa Indonesia (SKA, ISO, halal, SVLK) terbaca tepat pada 10 dari 10 berkas.
+
+\section{Hasil: dokumen berantakan}
+
+Paket uji 2 meniru berkas yang biasa diterima bank: beberapa dokumen digabung dalam satu PDF, berkas Office, dan dokumen rahasia yang tidak diberi cap.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}p{5.2cm}rX@{}}
+\toprule
+\textbf{Kelompok} & \textbf{Berkas} & \textbf{Hasil} \\
+\midrule
+Bundel: perjanjian, KTP, dan KK dalam satu PDF & 5 & Jenis tiap halaman benar pada 5 dari 5; tingkat akses benar pada 5 dari 5 \\
+DOCX dan XLSX & 5 & Isi bisa dicari pada 5 dari 5; tingkat akses benar pada 5 dari 5 \\
+Memo rahasia tanpa cap RAHASIA & 5 & Tetap diberi akses rahasia pada 5 dari 5 \\
+KK hasil pindai & 10 & Semua baris tepat pada 10 dari 10; rata-rata 12,3 detik per kartu \\
+\bottomrule
+\end{tabularx}
+\caption{Dokumen berantakan pada paket uji 2. Seluruh paket selesai diproses dalam 6,1 menit di prosesor.}
+\end{table}
+
+Aturan yang dipakai: dokumen tanpa penanda publik dianggap rahasia walau tanpa cap. Satu halaman KTP atau KK di dalam bundel membuat seluruh berkas diperlakukan sebagai data pribadi.
+
+\section{Hasil: pindaian nyata}
+
+Tiga berkas PDF hasil pindai dari dunia nyata (7 halaman) berisi KTP, KK, dan NPWP. Sebagian halaman dipindai miring 90 derajat dan tata letak KK-nya berbeda dari templat. Berkas ini \textbf{tidak punya kunci jawaban}, jadi ketepatan nilainya tidak bisa dihitung. Yang bisa dilihat: apakah berkas selesai diproses, apa yang ditemukan, dan apakah hasil yang meragukan dikirim ke review.
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}Xr@{}}
+\toprule
+\textbf{Ukuran} & \textbf{Hasil} \\
+\midrule
+Berkas selesai diproses & 3 dari 3 \\
+Berkas yang lolos tanpa review & 0 dari 3 \\
+Halaman dikenali sebagai KTP / sebagai KK & 3 / 3 \\
+Berkas dengan NIK KTP berformat sah & 2 dari 3 \\
+Baris anggota KK terbaca, dengan NIK berformat sah & 12 baris, 10 sah \\
+Waktu per berkas & 17 sampai 59 detik \\
+Waktu OCR per halaman & 6 sampai 22 detik \\
+\bottomrule
+\end{tabularx}
+\caption{Pindaian nyata. ``Format sah'' berarti 16 digit dengan kode wilayah dan tanggal yang masuk akal; itu belum berarti nilainya benar.}
+\end{table}
+
+Uji inilah yang paling banyak mengubah sistem. Pada percobaan pertama hanya satu dari tiga berkas yang selesai; dua lainnya melewati batas waktu, dan tidak ada NIK maupun baris KK yang terbaca. Perbaikannya: pengenalan teks dipercepat, halaman miring diputar otomatis, KK tanpa judul tetap dikenali, dan KK dengan tata letak berbeda dibaca dari posisi NIK lalu dikirim ke review.
+
+Yang masih kurang: NPWP belum punya pembaca field sendiri dan disimpan sebagai teks biasa, dan tidak semua KTP terbaca NIK-nya.
+
+\section{Hasil: tanya jawab}
+
+Pengguna mengunggah dokumen, lalu bertanya. Jawaban hanya diambil dari dokumen yang boleh dilihat akun penanya dan selalu menyertakan halaman sumber. Bila dokumen tidak memuat jawabannya, sistem menolak menjawab.
+
+\subsection{Pengukuran langsung lewat halaman chat, 26 November 2026}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}Xr@{}}
+\toprule
+\textbf{Ukuran} & \textbf{Hasil} \\
+\midrule
+Lima soal contoh, Qwen3-4B & 4 dari 4 benar, 1 dari 1 penolakan benar \\
+Lima soal contoh, Qwen3-1.7B & 4 dari 4 benar, 1 dari 1 penolakan benar \\
+Waktu sampai kata pertama muncul (4B) & 0,8 sampai 0,9 detik \\
+Waktu sampai jawaban selesai (4B) & 1,0 sampai 1,5 detik \\
+Kecepatan menulis, 4B / 1.7B & sekitar 52 / sekitar 105 token per detik \\
+Mengganti model dari halaman chat & 1,3 sampai 3 detik \\
+Pertanyaan pertama setelah server menyala & 15 sampai 31 detik \\
+Mengunggah DOCX satu halaman sampai bisa ditanya & sekitar 1 detik \\
+Memori kartu grafis terpakai saat 4B dimuat & sekitar 3,5 dari 4 GB \\
+\bottomrule
+\end{tabularx}
+\caption{Diukur dengan tangan lewat server demo. Sampelnya kecil: lima soal contoh dan dua dokumen baru yang bukan bagian dari paket uji.}
+\end{table}
+
+Pertanyaan pertama lambat karena model pencarian baru dimuat ke memori; setelah itu tidak lagi.
+
+\subsection{Dua model bahasa pada kartu grafis 4 GB}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}Xrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Waktu muat} & \textbf{Memori GPU} & \textbf{Waktu jawab,} & \textbf{Waktu jawab saat} \\
+ & \textbf{(detik)} & \textbf{puncak (GB)} & \textbf{normal (detik)} & \textbf{OCR berjalan (detik)} \\
+\midrule
+Qwen3-1.7B & 2,8 & 1,7 & 1,0 & 18,1 \\
+Qwen3-4B & 11,6 & 3,1 & 2,0 & 10,0 \\
+\bottomrule
+\end{tabularx}
+\caption{Waktu jawab adalah waktu yang cukup untuk 19 dari 20 pertanyaan. Kedua model muat seluruhnya di kartu grafis. Diukur sebelum OCR dipercepat dan sebelum format kutipan diperbaiki, dan belum diulang.}
+\end{table}
+
+Saat OCR sedang memproses banyak pindaian di prosesor yang sama, jawaban melambat tajam. Pada pemakaian nyata, pembacaan dokumen dan tanya jawab sebaiknya berjalan di mesin atau jadwal yang terpisah.
+
+\subsection{Berapa pertanyaan per menit yang sanggup dilayani}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{@{}Xrrr@{}}
+\toprule
+\textbf{Pertanyaan masuk} & \textbf{Waktu jawab} & \textbf{Kata pertama} & \textbf{Di bawah} \\
+\textbf{per menit} & \textbf{(detik)} & \textbf{(detik)} & \textbf{3 detik?} \\
+\midrule
+12 & 2,0 & 0,8 & ya \\
+27 & 1,8 & 0,6 & ya \\
+45 & 2,9 & 0,6 & ya \\
+66 & 3,6 & 0,6 & tidak \\
+\bottomrule
+\end{tabularx}
+\caption{Qwen3-4B, satu pertanyaan dilayani pada satu waktu. Tiap baris hanya empat pertanyaan, jadi angka ini petunjuk awal, bukan uji beban.}
+\end{table}
+
+Laptop ini sanggup melayani sekitar 35 pertanyaan per menit dengan waktu jawab di bawah 3 detik. Di atas itu pertanyaan mulai mengantre.
+
+\subsection{Dokumen panjang: standar pelayanan 48 halaman}
+
+PDF 48 halaman dibaca dan diindeks dalam 20,1 detik menjadi 96 potongan teks. Pada dua pertanyaan uji (satu terjawab, satu tanpa bukti), kutipan menunjuk ke dokumen yang benar pada 100,0\% jawaban dan penolakan tepat pada 100,0\% pertanyaan tanpa bukti. Uji ini memakai penjawab sederhana tanpa model bahasa dan penilai otomatis, jadi yang diukur adalah pencarian dan kutipannya, bukan mutu kalimat jawaban. Empat puluh pertanyaan berlabel untuk dokumen ini sudah disiapkan tetapi belum dijalankan.
+
+\section{Kecepatan memproses dokumen}
+
+Kecepatan sangat bergantung pada jenis halaman. Halaman berteks hampir seketika. Halaman pindaian harus dibaca dengan OCR di prosesor, dan itulah yang menentukan kapasitas.
+
+\subsection{Dokumen berteks saja}
+
+Pada 50 dokumen berteks (84 halaman), sistem memproses 715 halaman per menit, termasuk membuat indeks pencarian. Batch pertama setelah server menyala lebih lambat karena model pencarian baru dimuat.
+
+\subsection{Dokumen campuran: seperempatnya pindaian}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}Xrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Halaman per menit}} & \multicolumn{2}{c}{\textbf{Dokumen gagal}} & \multicolumn{2}{c}{\textbf{Total menit}} \\
+\textbf{Jumlah dokumen} & sebelum & sesudah & sebelum & sesudah & sebelum & sesudah \\
+\midrule
+10 (2 pindaian) & 3,4 & 13,9 & 0 & 0 & 5,1 & 1,2 \\
+25 (6 pindaian) & 5,7 & 20,9 & 2 & 0 & 7,4 & 2,0 \\
+50 (16 pindaian) & 5,8 & 26,7 & 3 & 0 & 14,6 & 3,1 \\
+\bottomrule
+\end{tabularx}
+\caption{``Sebelum'' dan ``sesudah'' merujuk pada percepatan OCR yang dipasang 26 November 2026. Dokumen yang dulu gagal semuanya melewati batas waktu per halaman.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[anchor=east, font=\small] at (-0.15,0.00) {Sebelum};
+\fill[black!35] (0,-0.25) rectangle (1.84,0.25);
+\node[anchor=west, font=\small] at (1.94,0.00) {5,8 halaman/menit};
+\node[anchor=east, font=\small] at (-0.15,-0.80) {Sesudah};
+\fill[black!75] (0,-1.05) rectangle (8.50,-0.55);
+\node[anchor=west, font=\small] at (8.60,-0.80) {26,7 halaman/menit};
+\end{tikzpicture}
+\caption{Halaman per menit pada 50 dokumen dengan seperempat pindaian, sebelum dan sesudah OCR dipercepat.}
+\end{figure}
+
+Khusus halaman pindaian, kecepatannya 9,8 halaman per menit, atau sekitar 586 halaman pindaian per jam, dengan satu pekerja di laptop ini.
+
+\subsection{Ke mana waktunya habis}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{0.75\textwidth}{@{}Xrr@{}}
+\toprule
+\textbf{Tahap} & \textbf{Detik} & \textbf{Porsi} \\
+\midrule
+Menggambar halaman & 0,1 & 0,1\% \\
+OCR & 26,9 & 51,1\% \\
+Mengenali jenis dan membaca field & 0,0 & 0,1\% \\
+Membuat indeks pencarian & 25,4 & 48,4\% \\
+Menyimpan ke basis data & 0,2 & 0,3\% \\
+\bottomrule
+\end{tabularx}
+\caption{Satu batch 6 dokumen, 10 halaman, 1 di antaranya pindaian. Diukur sebelum OCR dipercepat; angka OCR dan indeks pencarian mencakup waktu memuat model untuk pertama kali.}
+\end{table}
+
+OCR dan pembuatan indeks pencarian memakan hampir seluruh waktu. Keduanya berjalan di prosesor, jadi menambah kartu grafis untuk model bahasa tidak mempercepat pembacaan dokumen.
+
+\section{Keamanan akses}
+
+\begin{itemize}
+\item Berkas asli, hasil OCR, dan potongan gambar disimpan terenkripsi di mesin lokal.
+\item Pembatasan akses dijalankan oleh basis data, bukan hanya oleh aplikasi. Dokumen rahasia dan dokumen berisi data pribadi hanya muncul untuk akun yang punya izinnya, termasuk dalam pencarian dan jawaban chat.
+\item NIK ditampilkan tersamar kecuali untuk akun yang berizin melihat NIK lengkap.
+\item Koneksi ke luar mesin ditolak selama sistem berjalan.
+\item NIK lengkap, teks OCR, dan isi pertanyaan tidak ditulis ke log.
+\end{itemize}
+
+Uji akses memakai dokumen penanda: dokumen milik satu unit kerja tidak boleh muncul bagi unit lain lewat pencarian, jawaban, kutipan, pratinjau, maupun unduhan, termasuk setelah izin dicabut di tengah jawaban. Semua uji akses itu lulus.  Pada korpus skala, jumlah dokumen yang bocor antar-unit adalah nol.
+
+Yang belum dilakukan: uji penetrasi oleh pihak ketiga, dan uji akses di bawah beban banyak pengguna sekaligus.
+
+\section{Batasan dan yang belum dibuktikan}
+\label{sec:batasan}
+
+\begin{itemize}
+\item \textbf{Belum diuji dengan dokumen Indonesia Eximbank.} Semua kunci jawaban berasal dari data buatan atau templat.
+\item \textbf{Sertifikat asli lebih beragam} daripada contoh uji. Susunan kata yang tidak dikenal akan membuat field kosong dan berkas masuk review, bukan terisi salah, tetapi itu berarti lebih banyak kerja pemeriksa sampai daftar susunan kata dilengkapi.
+\item \textbf{Field berbentuk tabel belum dibaca}: hasil uji laboratorium per parameter pada COA dan daftar barang berbaris-baris pada SKA.
+\item \textbf{Stempel, tanda tangan, dan kode QR tidak diperiksa.} Sistem membaca isi dokumen; ia tidak memeriksa keaslian.
+\item \textbf{Belum ada pencocokan ke sumber resmi} seperti OSS, BPJPH, atau BPN untuk memastikan nomor sertifikat masih berlaku.
+\item \textbf{Tulisan tangan} tidak didukung.
+\item \textbf{Semua angka kecepatan berasal dari satu laptop.} Server pilot belum diukur.
+\item \textbf{Tanya jawab tidak mengingat pertanyaan sebelumnya.} Setiap pertanyaan dijawab mandiri.
+\item \textbf{Model bahasa 4B} cukup untuk pertanyaan fakta singkat. Pertanyaan yang membandingkan banyak dokumen panjang belum diuji dan kemungkinan butuh model lebih besar.
+\item \textbf{Waktu OCR berubah-ubah} sampai dua kali lipat antar-percobaan pada laptop yang sama, terutama saat pekerjaan lain berjalan.
+\end{itemize}
+
+\section{Yang dibutuhkan untuk pilot}
+\label{sec:pilot}
+
+Untuk mengganti angka ``pada data buatan'' dengan angka ``pada dokumen Indonesia Eximbank'', diperlukan:
+
+\begin{enumerate}
+\item \textbf{Contoh dokumen nyata}: 20 sampai 30 berkas per jenis sertifikat yang paling sering diperiksa, dalam bentuk yang biasa diterima (pindaian, foto, PDF).
+\item \textbf{Kunci jawaban} untuk contoh itu: nilai yang benar tiap field, diisi oleh petugas yang biasa memeriksanya.
+\item \textbf{Daftar field yang benar-benar dipakai} dalam keputusan pembiayaan, supaya field wajib di tiap skema sesuai kebutuhan.
+\item \textbf{Perkiraan volume}: dokumen per hari, porsi pindaian, dan jumlah pengguna pada jam sibuk.
+\item \textbf{Batas yang bisa diterima}: berapa persen berkas boleh masuk review, dan berapa lama pengguna boleh menunggu.
+\item \textbf{Perangkat pilot} di lingkungan Indonesia Eximbank untuk mengukur ulang kecepatan.
+\end{enumerate}
+
+Dengan contoh berlabel, laporan ini bisa dibuat ulang dengan perintah yang sama dan hasilnya langsung menunjukkan ketepatan pada dokumen sebenarnya.
+
+\appendix
+\section{Field yang dibaca untuk tiap jenis sertifikat}
+\label{app:skema}
+
+Field bertanda \wajib{} wajib ada; bila tidak terbaca, berkas masuk review. Field bertanda \sensitif{} diperlakukan sebagai data sensitif.
+
+\subsection{Transaksi dan komoditas ekspor-impor}
+
+\paragraph{Certificate of Origin / Surat Keterangan Asal (SKA)} Tingkat akses bawaan: umum, kecuali bercap rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor sertifikat\wajib{} & nomor & Reference No, Reference Number, Nomor Referensi \\
+Tanggal terbit\wajib{} & tanggal & Place And Date Of Issue \\
+Penerbit & teks & Issuing Authority, Certifying Authority, Instansi Penerbit \\
+Eksportir\wajib{} & teks & Exporter, Eksportir, Consignor \\
+Penerima barang & teks & Consignee, Penerima Barang, Importir \\
+Negara asal\wajib{} & teks & Country Of Origin, Negara Asal \\
+Negara tujuan & teks & Country Of Destination, Negara Tujuan, Destination Country \\
+Deskripsi barang & teks & Description Of Goods, Deskripsi Barang, Uraian Barang \\
+Kode HS & nomor & Hs Code, H.S. Code, Kode Hs \\
+Jumlah & teks & Quantity, Jumlah Barang \\
+Berat & teks & Gross Weight, Net Weight, Berat Kotor \\
+Nomor invoice & nomor & Invoice No, Invoice Number, Nomor Invoice \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Certificate of Analysis (hasil uji laboratorium)} Tingkat akses bawaan: umum, kecuali bercap rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor sertifikat\wajib{} & nomor & Report No, Report Number, Nomor Laporan \\
+Tanggal terbit\wajib{} & tanggal & Date Of Report, Report Date, Tanggal Laporan \\
+Laboratorium & teks & Laboratory, Laboratorium, Analyzed By \\
+Produk\wajib{} & teks & Sample Description, Deskripsi Sampel, Nama Produk \\
+Nomor batch / lot & nomor & Batch No, Batch Number, Lot No \\
+Pelanggan & teks & Customer, Client, Pelanggan \\
+Tanggal sampel & tanggal & Sampling Date, Date Of Sampling, Tanggal Pengambilan Sampel \\
+Tanggal analisis & tanggal & Analysis Date, Date Of Analysis, Tanggal Analisis \\
+Kesimpulan & teks & Conclusion, Kesimpulan \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Certificate of Inspection / Quality (surveyor independen)} Tingkat akses bawaan: umum, kecuali bercap rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor sertifikat\wajib{} & nomor & Inspection No, Inspection Number, Report No \\
+Tanggal terbit\wajib{} & tanggal & Date Of Report, Report Date, Tanggal Laporan \\
+Surveyor & teks & Surveyor, Inspection Body, Inspected By \\
+Komoditas\wajib{} & teks & Commodity, Komoditas, Goods \\
+Jumlah & teks & Quantity, Jumlah, Weight \\
+Pemohon & teks & Applicant, Client, Pemohon \\
+Tanggal inspeksi & tanggal & Date Of Inspection, Inspection Date, Tanggal Inspeksi \\
+Lokasi inspeksi & teks & Place Of Inspection, Inspection Location, Lokasi Inspeksi \\
+Kapal & teks & Vessel, Nama Kapal \\
+Hasil & teks & Findings, Hasil Pemeriksaan, Hasil \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Phytosanitary / Health Certificate (karantina)} Tingkat akses bawaan: umum, kecuali bercap rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor sertifikat\wajib{} & nomor & Phytosanitary Certificate No, Nomor Sertifikat Fitosaniter, Nomor Sertifikat Fitosanitari \\
+Tanggal terbit\wajib{} & tanggal & Date Of Issue, Place And Date Of Issue \\
+Otoritas karantina & teks & Plant Protection Organization, Organisasi Perlindungan Tumbuhan, Balai Karantina \\
+Komoditas\wajib{} & teks & Description Of Consignment, Name Of Produce, Nama Komoditas \\
+Eksportir & teks & Name And Address Of Exporter, Exporter, Eksportir \\
+Penerima barang & teks & Declared Name And Address Of Consignee, Consignee, Penerima \\
+Negara asal & teks & Country Of Origin, Negara Asal \\
+Negara tujuan\wajib{} & teks & Country Of Destination, Negara Tujuan, Destination Country \\
+Jumlah & teks & Quantity, Jumlah, Net Weight \\
+Nomor kontainer & nomor & Container No, Container Number, Nomor Kontainer \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Fumigation Certificate (fumigasi kemasan dan kontainer)} Tingkat akses bawaan: umum, kecuali bercap rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor sertifikat\wajib{} & nomor & Fumigation Certificate No, Nomor Sertifikat Fumigasi, Nomor Fumigasi \\
+Tanggal terbit\wajib{} & tanggal & Date Of Issue \\
+Perusahaan fumigasi & teks & Fumigation Company, Perusahaan Fumigasi, Fumigator \\
+Bahan fumigan\wajib{} & teks & Fumigant, Bahan Fumigan, Fumigan \\
+Dosis & teks & Dosage, Dosis, DOSE \\
+Lama paparan & teks & Exposure Period, Duration, Durasi \\
+Suhu & teks & Temperature, SUHU \\
+Tanggal fumigasi\wajib{} & tanggal & Date Of Fumigation, Fumigation Date, Tanggal Fumigasi \\
+Barang difumigasi & teks & Goods Fumigated, Commodity, Komoditas \\
+Lokasi fumigasi & teks & Place Of Fumigation, Lokasi Fumigasi \\
+Nomor kontainer & nomor & Container No, Container Number, Nomor Kontainer \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Certificate of Insurance / polis asuransi pengiriman (marine cargo)} Tingkat akses bawaan: rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor polis\wajib{} & nomor & Policy No, Policy Number, Nomor Polis \\
+Tanggal terbit\wajib{} & tanggal & Date Of Issue, Date Of Policy, Tanggal Polis \\
+Penanggung & teks & Insurer, Penanggung, Asuradur \\
+Tertanggung\wajib{}\sensitif{} & teks & Insured, Assured, Tertanggung \\
+Nilai pertanggungan\wajib{} & nilai uang & Sum Insured, Amount Insured, Insured Value \\
+Barang dipertanggungkan & teks & Subject Matter Insured, Interest Insured, Objek Pertanggungan \\
+Kapal & teks & Vessel, Nama Kapal, Conveyance \\
+Rute pelayaran & teks & Voyage, Rute Pelayaran, Route \\
+Nomor B/L & nomor & B/L No, Bl No, Bill Of Lading No \\
+Jenis pertanggungan & teks & Conditions, Coverage, Jenis Pertanggungan \\
+Berlaku dari & tanggal & Period From, Effective Date, Tanggal Mulai \\
+Berlaku sampai & tanggal & Period To, Expiry Date, Tanggal Berakhir \\
+\bottomrule
+\end{longtable}
+
+\subsection{Legalitas dan standar usaha nasabah}
+
+\paragraph{Nomor Induk Berusaha / Sertifikat Standar (OSS)} Tingkat akses bawaan: umum, kecuali bercap rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor NIB\wajib{} & nomor & Nomor Induk Berusaha, NIB \\
+Tanggal terbit\wajib{} & tanggal & Tanggal Penerbitan, Diterbitkan Tanggal \\
+Penerbit & teks & Lembaga Oss \\
+Nama pelaku usaha\wajib{} & teks & Nama Pelaku Usaha, Nama Perusahaan, Nama Usaha \\
+Kode KBLI & nomor & Kode Kbli, KBLI \\
+Alamat usaha & teks & Alamat Usaha, Alamat Perusahaan, Business Address \\
+Skala usaha & teks & Skala Usaha, Business Scale \\
+NPWP\sensitif{} & nomor & NPWP \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Sertifikat Halal} Tingkat akses bawaan: umum, kecuali bercap rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor sertifikat\wajib{} & nomor & Nomor Sertifikat Halal, No. Sertifikat Halal, Nomor Registrasi \\
+Tanggal terbit\wajib{} & tanggal & Tanggal Penetapan, Ditetapkan Tanggal, Tanggal Penerbitan \\
+Penerbit & teks & Badan Penyelenggara Jaminan Produk Halal, Lembaga Pemeriksa Halal, Ditetapkan Oleh \\
+Pemegang sertifikat\wajib{} & teks & Nama Pelaku Usaha, Pelaku Usaha, Pemegang Sertifikat \\
+Produk & teks & Nama Produk, Jenis Produk, Product Name \\
+Alamat & teks & Alamat, Address \\
+Berlaku sampai\wajib{} & tanggal & Berlaku Sampai, Masa Berlaku Sampai, Berlaku Hingga \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Sertifikat Produk Penggunaan Tanda SNI (SPPT SNI)} Tingkat akses bawaan: umum, kecuali bercap rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor sertifikat\wajib{} & nomor & Nomor Sppt, No. Sppt, Nomor Sertifikat Sni \\
+Tanggal terbit\wajib{} & tanggal & Tanggal Penerbitan, Ditetapkan Tanggal \\
+Lembaga sertifikasi & teks & Lembaga Sertifikasi Produk, Lspro, Certification Body \\
+Pemegang sertifikat\wajib{} & teks & Nama Perusahaan, Nama Pemegang, Pemegang Sertifikat \\
+Produk\wajib{} & teks & Nama Produk, Jenis Produk, Product \\
+Nomor SNI & nomor & Nomor Sni, No. Sni, Sni No \\
+Merek & teks & Merek, Brand \\
+Alamat pabrik & teks & Alamat Pabrik, Factory Address, Alamat \\
+Berlaku sampai\wajib{} & tanggal & Berlaku Sampai, Masa Berlaku Sampai, Berlaku Hingga \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Sertifikat Sistem Manajemen ISO} Tingkat akses bawaan: umum, kecuali bercap rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor sertifikat\wajib{} & nomor & Certificate Registration No, Registration Number, Nomor Registrasi \\
+Tanggal terbit\wajib{} & tanggal & Issue Date, Date Of Issue, Current Certificate Issue Date \\
+Lembaga sertifikasi & teks & Certification Body, Lembaga Sertifikasi, Certified By \\
+Pemegang sertifikat\wajib{} & teks & This Is To Certify That, Certified Company, Organization \\
+Standar\wajib{} & nomor & Iso Standard, Standard, Standar \\
+Ruang lingkup & teks & Scope Of Certification, Scope, Ruang Lingkup \\
+Sertifikasi pertama & tanggal & Original Certification Date, Initial Certification Date, First Certification \\
+Berlaku sampai\wajib{} & tanggal & Expiry Date, Date Of Expiry, Expiration Date \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Sertifikat Legalitas Kayu (SVLK) / PHPL} Tingkat akses bawaan: umum, kecuali bercap rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor sertifikat\wajib{} & nomor & Nomor Sertifikat Svlk, Nomor Sertifikat Legalitas Kayu, Nomor Sertifikat Phpl \\
+Tanggal terbit\wajib{} & tanggal & Tanggal Penerbitan, Ditetapkan Tanggal \\
+Lembaga verifikasi & teks & Lembaga Verifikasi Legalitas, Lembaga Verifikasi, LVLK \\
+Pemegang sertifikat\wajib{} & teks & Nama Perusahaan, Pemegang Sertifikat, Nama Pemegang \\
+Produk & teks & Jenis Produk, Produk, Products \\
+Alamat & teks & Alamat, Address \\
+Berlaku sampai\wajib{} & tanggal & Berlaku Sampai, Masa Berlaku Sampai, Berlaku Hingga \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Sertifikat RSPO (kelapa sawit berkelanjutan)} Tingkat akses bawaan: umum, kecuali bercap rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor sertifikat\wajib{} & nomor & Rspo Certificate No, Rspo License Number, Licence Number \\
+Tanggal terbit\wajib{} & tanggal & Certificate Issue Date, Issue Date, Date Of Issue \\
+Lembaga sertifikasi & teks & Certification Body, Lembaga Sertifikasi \\
+Pemegang sertifikat\wajib{} & teks & Certificate Holder, Pemegang Sertifikat, Holder \\
+Model rantai pasok & teks & Supply Chain Model, Supply Chain Option, Model Rantai Pasok \\
+Produk & teks & Certified Products, Products, Produk \\
+Berlaku sampai\wajib{} & tanggal & Expiry Date, Date Of Expiry, Valid Until \\
+\bottomrule
+\end{longtable}
+
+\subsection{Jaminan, agunan, dan penjaminan}
+
+\paragraph{Sertipikat Hak Atas Tanah (SHM / SHGB), agunan fisik} Tingkat akses bawaan: rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor hak\wajib{} & nomor & Nomor Hak Milik, Nomor Hak Guna Bangunan, Nomor Hak \\
+Tanggal terbit\wajib{} & tanggal & Tanggal Penerbitan Sertipikat, Tanggal Penerbitan Sertifikat, Tanggal Penerbitan \\
+Penerbit & teks & Kantor Pertanahan, Kantor Badan Pertanahan \\
+Jenis hak\wajib{} & teks & Jenis Hak, Hak Atas Tanah, Type Of Right \\
+Pemegang hak\wajib{}\sensitif{} & teks & Nama Pemegang Hak, Pemegang Hak, Atas Nama \\
+Luas tanah\wajib{} & luas & Luas Tanah, LUAS \\
+Letak tanah\wajib{} & teks & Letak Tanah, Lokasi Tanah, Alamat Tanah \\
+NIB bidang tanah & nomor & Nomor Identifikasi Bidang Tanah, Nomor Identifikasi Bidang, NIB \\
+Nomor surat ukur & nomor & Nomor Surat Ukur, No. Surat Ukur, Surat Ukur \\
+Hak berakhir & tanggal & Berakhirnya Hak, Berakhir Tanggal, Jangka Waktu Berakhir \\
+\bottomrule
+\end{longtable}
+
+\paragraph{Polis / Sertifikat Penjaminan dan Asuransi Kredit Ekspor (LPEI)} Tingkat akses bawaan: rahasia.
+
+\begin{longtable}{@{}p{4.6cm}p{1.7cm}p{8.2cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Bentuk} & \textbf{Contoh label yang dikenali} \\
+\midrule
+\endhead
+Nomor polis\wajib{} & nomor & Nomor Polis, No. Polis, Policy No \\
+Tanggal terbit\wajib{} & tanggal & Tanggal Polis, Date Of Issue, Tanggal Penerbitan \\
+Penanggung & teks & Penanggung, Penjamin, Insurer \\
+Tertanggung\wajib{}\sensitif{} & teks & Tertanggung, Insured, Debitur \\
+Nilai pertanggungan / penjaminan\wajib{} & nilai uang & Nilai Pertanggungan, Nilai Penjaminan, Plafon Penjaminan \\
+Pembeli luar negeri & teks & Pembeli, Buyer, Obligor \\
+Negara pembeli & teks & Negara Pembeli, Buyer Country \\
+Risiko yang dijamin & teks & Risiko Yang Dijamin, Jenis Risiko, Risk Covered \\
+Persentase pertanggungan & teks & Persentase Pertanggungan, Percentage Of Cover, Indemnity Percentage \\
+Berlaku dari & tanggal & Periode Mulai, Tanggal Mulai, Period From \\
+Berlaku sampai\wajib{} & tanggal & Periode Berakhir, Tanggal Berakhir, Period To \\
+\bottomrule
+\end{longtable}
+
+\section{Kamus istilah}
+
+\begin{longtable}{@{}p{3.4cm}p{11.2cm}@{}}
+\toprule
+\textbf{Istilah} & \textbf{Arti} \\
+\midrule
+\endhead
+OCR & Membaca tulisan dari gambar, pindaian, atau foto. \\
+Field & Satu butir data pada dokumen, misalnya nomor sertifikat atau tanggal terbit. \\
+Review & Pemeriksaan oleh manusia terhadap nilai yang diragukan sistem. \\
+Diterima otomatis & Nilai yang dianggap cukup yakin sehingga tidak dikirim ke review. \\
+Salah yang lolos & Nilai keliru yang diterima otomatis. Ini yang paling perlu ditekan. \\
+Kunci jawaban & Nilai yang benar, dipakai untuk menghitung ketepatan. \\
+Token & Potongan kata. Satu kata biasanya satu sampai tiga token. \\
+VRAM & Memori kartu grafis. Model bahasa harus muat di sini. \\
+19 dari 20 & Cara menyatakan waktu tunggu yang hampir selalu dipenuhi; satu dari dua puluh permintaan boleh lebih lambat. Istilah teknisnya p95. \\
+Tingkat akses & Umum, rahasia, atau data pribadi. Menentukan akun mana yang boleh melihat dokumen. \\
+\bottomrule
+\end{longtable}
+
+\section{Cara mengulang pengukuran}
+
+Semua angka di laporan ini dihasilkan oleh perintah berikut, dijalankan dari folder proyek tanpa koneksi internet. Hasilnya disimpan di \texttt{benchmarks/results/}.
+
+\begin{verbatim}
+python -m scripts.evaluate_baseline_61          paket uji 1
+python -m scripts.prepare_messy_package         membuat paket uji 2
+python -m scripts.evaluate_messy_package        menilai paket uji 2
+python -m scripts.evaluate_certificate_schemas  sertifikat 14 jenis
+python -m scripts.evaluate_real_scans           pindaian nyata
+python -m scripts.benchmark scale --counts 10,25,50 --scan-ratio 0.25
+python -m scripts.benchmark gpu                 dua model bahasa
+python -m pytest                                uji otomatis
+python -m scripts.generate_exim_report          membuat laporan ini
+\end{verbatim}
+
+\end{document}

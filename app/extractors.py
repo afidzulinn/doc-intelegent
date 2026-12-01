@@ -12,7 +12,10 @@ from app.ocr import OCRWord, reocr_field_crop
 
 DATE_DMY_RE = re.compile(r"\b(\d{2})[-/](\d{2})[-/](\d{4})\b")
 DATE_YMD_RE = re.compile(r"\b(\d{4})[-/](\d{2})[-/](\d{2})\b")
+from app.certificate_schemas import MIN_LABELLED_FIELDS, classify_as_certificate, detect_certificate_schema, labelled_field_count
+
 PURE_16_DIGITS_RE = re.compile(r"^\d{16}$")
+EXTRACTOR_SCHEMA_VERSION = "extractor-2026.11-v2"
 MONTHS = {
     "jan": 1, "feb": 2, "mar": 3, "apr": 4, "mei": 5, "may": 5, "jun": 6, "jul": 7,
     "agu": 8, "aug": 8, "sep": 9, "okt": 10, "oct": 10, "nov": 11, "des": 12, "dec": 12,
@@ -47,6 +50,8 @@ class ExtractedFieldCandidate:
     bbox: list[float] | None = None
     evidence_snippet: str | None = None
     is_sensitive: bool = False
+    schema_version: str | None = None
+    ocr_engine: str | None = None
 
 
 @dataclass
@@ -67,14 +72,8 @@ class KKMemberCandidate:
     page_num: int
     bbox: list[float] | None = None
     validation_notes: str | None = None
-
-
-@dataclass
-class NarrativeSection:
-    page_num: int
-    section_title: str
-    content: str
-    bbox: list[float] | None = None
+    schema_version: str | None = None
+    ocr_engine: str | None = None
 
 
 PUBLIC_MARKERS = (
@@ -139,6 +138,16 @@ def _classify_by_rules(full_text: str) -> ClassificationResult:
     kk_columns = sum(1 for k in ("KEPALA KELUARGA", "STATUS HUBUNGAN", "NAMA LENGKAP", "PENDIDIKAN", "NAMA ORANG TUA") if k in up)
     if kk_columns >= 2 and len(set(re.findall(r"(?<!\d)\d{16}(?!\d)", up))) >= 2:
         return ClassificationResult(doc_type="kk", sensitivity="sensitive_pii", confidence=0.85)
+
+    # A land title or insurance policy also prints "Provinsi" and sometimes "NIK", so a clearly
+    # recognised certificate type is decided before the KTP signals are counted.
+    schema = classify_as_certificate(full_text)
+    if schema is not None:
+        return ClassificationResult(
+            doc_type="sertifikat",
+            sensitivity="confidential" if is_conf else schema.default_sensitivity,
+            confidence=0.9,
+        )
 
     ktp_signals = sum(
         1
@@ -730,46 +739,6 @@ def extract_kk_members_by_nik_anchor(words: list[OCRWord], page_num: int = 1) ->
     return members
 
 
-def extract_narrative_sections(words: list[OCRWord], full_text: str, page_num: int = 1) -> list[NarrativeSection]:
-    """Split approved narrative content into section-aligned passages (3-5 chunks per document typical)."""
-    lines = [ln.strip() for ln in full_text.splitlines() if ln.strip()]
-    if not lines:
-        lines = [" ".join(w.text for w in ln) for ln in _group_words_into_lines(words)]
-
-    sections: list[NarrativeSection] = []
-    cur_title = f"Halaman {page_num}"
-    cur_buf: list[str] = []
-    heading_re = re.compile(r"^(\d+\.\s+.+|Kotak\s+[A-Z]:.+|Tabel\s+.+)$")
-
-    for ln in lines:
-        # Skip raw metadata label lines already stored in structured fields if short, or keep narrative headings
-        if heading_re.match(ln):
-            if cur_buf:
-                sections.append(
-                    NarrativeSection(
-                        page_num=page_num,
-                        section_title=cur_title,
-                        content=" ".join(cur_buf).strip(),
-                        bbox=_union_bbox(words),
-                    )
-                )
-                cur_buf = []
-            cur_title = ln
-        else:
-            cur_buf.append(ln)
-
-    if cur_buf:
-        sections.append(
-            NarrativeSection(
-                page_num=page_num,
-                section_title=cur_title,
-                content=" ".join(cur_buf).strip(),
-                bbox=_union_bbox(words),
-            )
-        )
-    return [s for s in sections if len(s.content) >= 20]
-
-
 def _fill_unlabelled_certificate_fields(
     found: dict[str, ExtractedFieldCandidate],
     lines: list[list[OCRWord]],
@@ -819,8 +788,8 @@ def extract_certificate_fields(
     review_threshold: float = 0.80,
     page_image: np.ndarray | None = None,
     enable_crop_reocr: bool = True,
-) -> tuple[list[ExtractedFieldCandidate], list[NarrativeSection]]:
-    """Extract certificate metadata when label+value exist, plus approved narrative sections for search."""
+) -> list[ExtractedFieldCandidate]:
+    """Extract certificate metadata when label and value exist."""
     lines = _group_words_into_lines(words, y_tol=10.0)
     spec_map = [
         ("jenis_sertifikat", ("JENIS SERTIFIKAT", "CERTIFICATE TYPE")),
@@ -831,23 +800,74 @@ def extract_certificate_fields(
         ("penerbit", ("PENERBIT", "DITERBITKAN OLEH", "ISSUED BY", "ISSUING BODY")),
         ("tanggal_terbit", ("TANGGAL TERBIT", "TANGGAL DITERBITKAN", "DATE OF ISSUE", "ISSUE DATE", "ISSUED ON")),
     ]
+    from app.certificate_fields import apply_certificate_schema, extra_base_patterns
+
+    schema, schema_score = detect_certificate_schema(full_text)
+    if schema is not None and labelled_field_count(schema, full_text) < MIN_LABELLED_FIELDS:
+        # The title names a type ("SKA", "Halal") but the page does not carry that type's labelled
+        # fields: read it as a generic certificate instead of demanding fields it never prints.
+        schema = None
+    if schema is not None:
+        extras = extra_base_patterns(schema)
+        spec_map = [(name, tuple(dict.fromkeys((*patterns, *extras.get(name, ()))))) for name, patterns in spec_map]
     found: dict[str, ExtractedFieldCandidate] = {}
 
-    for line in lines:
+    label_patterns = [pat for _, patterns in spec_map for pat in patterns]
+    if schema is not None:
+        label_patterns += [alias for spec in schema.fields for alias in spec.aliases]
+    label_res = [(None, re.compile(rf"(?<![A-Z0-9]){re.escape(pat)}(?![A-Z0-9])")) for pat in dict.fromkeys(label_patterns)]
+    own_label_res = {
+        name: [re.compile(rf"(?<![A-Z0-9]){re.escape(pat)}(?![A-Z0-9])") for pat in patterns] for name, patterns in spec_map
+    }
+
+    def _line_has_other_label(line_words: list[OCRWord], own_field: str) -> bool:
+        # A label starts the line or is followed by a colon; the same word inside a value does not count,
+        # and a value may begin with its own field's label word ("Laboratorium Uji Mutu ...").
+        up = " ".join(w.text.upper() for w in line_words)
+        own = own_label_res[own_field]
+        def _blocks(m: re.Match[str]) -> bool:
+            colon_follows = up[m.end() :].lstrip().startswith(":")
+            at_line_start = not any(ch.isalnum() for ch in up[: m.start()])
+            is_own = any(o.fullmatch(up[m.start() : m.end()]) for o in own)
+            # An own-field wording only blocks when a colon shows it is the label line itself
+            return (at_line_start or colon_follows) and (not is_own or colon_follows)
+
+        return any(_blocks(m) for _, r in label_res for m in r.finditer(up))
+
+    for line_index, line in enumerate(lines):
         up_line = " ".join(w.text.upper() for w in line)
         for fname, patterns in spec_map:
             if fname in found:
                 continue
-            if any(pat in up_line for pat in patterns):
+            matches = [
+                m
+                for pat in patterns
+                if (m := re.search(rf"(?<![A-Z0-9]){re.escape(pat)}(?![A-Z0-9])", up_line)) is not None
+            ]
+            # The longest wording wins: "NOMOR SERTIFIKAT HALAL" over "NOMOR SERTIFIKAT"
+            match = max(matches, key=lambda m: m.end() - m.start(), default=None)
+            if match is not None:
                 colon_pos = next((i for i, w in enumerate(line) if ":" in w.text), None)
                 if colon_pos is not None:
                     after_first = line[colon_pos].text.split(":", 1)[1].strip()
                     val_words = ([line[colon_pos]] if after_first else []) + line[colon_pos + 1 :]
                     raw_val = (after_first + " " + " ".join(w.text for w in line[colon_pos + 1 :])).strip()
                 else:
-                    val_words = line[2:]
+                    # No colon: the value is whatever follows the label wording, however many words it has
+                    offset, val_words = 0, []
+                    for w in line:
+                        if offset >= match.end():
+                            val_words.append(w)
+                        offset += len(w.text) + 1
                     raw_val = " ".join(w.text for w in val_words).strip()
 
+                if not raw_val and line_index + 1 < len(lines) and not _line_has_other_label(lines[line_index + 1], fname):
+                    # Label on one line and its value on the next (common on stacked certificate layouts)
+                    val_words = lines[line_index + 1]
+                    raw_val = " ".join(w.text for w in val_words).strip()
+
+                if fname == "nomor_sertifikat" and not any(ch.isdigit() or ch in "-/." for ch in raw_val):
+                    continue  # a bare word such as "(NIB)" in a title is not a number; keep looking
                 if fname == "tanggal_terbit" and raw_val:
                     raw_val = _normalize_date_iso(raw_val) or raw_val
                 conf = round(sum(w.confidence for w in (val_words or line)) / max(len(val_words or line), 1), 4)
@@ -877,6 +897,12 @@ def extract_certificate_fields(
                 )
 
     _fill_unlabelled_certificate_fields(found, lines, full_text, page_num)
+    if schema is not None:
+        stop_aliases = tuple(pat for _, patterns in spec_map for pat in patterns)
+        apply_certificate_schema(
+            schema, schema_score, found, lines, full_text, page_num, stop_aliases, review_threshold,
+            page_image if enable_crop_reocr else None,
+        )
 
     for fname, _ in spec_map:
         if fname not in found:
@@ -890,5 +916,4 @@ def extract_certificate_fields(
                 is_sensitive=False,
             )
 
-    narrative = extract_narrative_sections(words, full_text, page_num=page_num)
-    return list(found.values()), narrative
+    return list(found.values())

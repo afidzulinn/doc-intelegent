@@ -1,5 +1,6 @@
 services:
   postgres:
+    # pgvector image only because migration 0001 still creates the extension on a fresh database; 0009 drops it
     image: pgvector/pgvector:pg16
     container_name: docintel-postgres
     restart: unless-stopped

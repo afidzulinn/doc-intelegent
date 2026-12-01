@@ -4,4 +4,4 @@ import os
 
 os.environ.setdefault("USE_TF", "0")
 
-PIPELINE_VERSION = "1.1.0-ppocrv5-e5small-split"
+PIPELINE_VERSION = "2.0.0-idp"
