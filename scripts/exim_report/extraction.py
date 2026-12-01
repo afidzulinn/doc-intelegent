@@ -152,7 +152,7 @@ Setiap field jatuh ke salah satu dari empat hasil:
 \\end{{table}}
 
 \\begin{{itemize}}
-\\item \\textbf{{Berkas digital}}: {d['benar_otomatis']} dari {d['fields']} field tepat ({pct(d['benar_otomatis'], d['fields'])}), {d['docs_ready']} dari {d['samples']} berkas langsung siap. Seluruh {d['samples']} berkas selesai dalam {num(d['batch_wall_seconds'], 0)} detik, termasuk membuat indeks pencarian.
+\\item \\textbf{{Berkas digital}}: {d['benar_otomatis']} dari {d['fields']} field tepat ({pct(d['benar_otomatis'], d['fields'])}), {d['docs_ready']} dari {d['samples']} berkas langsung siap. Seluruh {d['samples']} berkas selesai dalam {num(d['batch_wall_seconds'], 0)} detik.
 \\item \\textbf{{Pindaian}}: {s['benar_otomatis'] + s['benar_tapi_review']} dari {s['fields']} field tepat ({pct(s['benar_otomatis'] + s['benar_tapi_review'], s['fields'])}). {s['docs_ready']} dari {s['samples']} berkas siap tanpa review, {s['docs_needs_review']} masuk review.
 \\item \\textbf{{Nilai salah yang lolos pada pindaian}}: {s['salah_lolos']} dari {s['fields']} field ({pct(s['salah_lolos'], s['fields'])}).
 \\item \\textbf{{Jenis sertifikat dikenali dengan benar}}: {d['type_field_ok']} dari {d['samples']} berkas digital, {s['type_field_ok']} dari {s['samples']} pindaian.

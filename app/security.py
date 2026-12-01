@@ -28,7 +28,7 @@ from app.config import settings
 NIK_PATTERN = re.compile(r"\b\d{16}\b")
 NPWP_PATTERN = re.compile(r"\b\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}\b")
 FORBIDDEN_LOG_EXTRA_KEYS = frozenset(
-    {"ocr_text", "raw_ocr", "prompt", "llm_prompt", "image_bytes", "raw_bytes", "nik", "full_nik", "npwp"}
+    {"ocr_text", "raw_ocr", "prompt", "image_bytes", "raw_bytes", "nik", "full_nik", "npwp"}
 )
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost", "0.0.0.0"})
 _OFFLINE_GUARD_LOCK = threading.Lock()

@@ -22,7 +22,7 @@ import numpy as np
 
 from app.config import settings
 from app.ocr_gpu import expose_cuda_libraries, gpu_engine_config, require_gpu
-from app.ocr_engines import LINE_ORIENTATION_MODEL, OcrEngine, active_engine, model_path
+from app.ocr_engines import LINE_ORIENTATION_MODEL, OcrEngine, active_engine, is_installed, model_path, ocria_nano_dir
 
 COMPONENTS = ("text_detection", "text_recognition", "textline_orientation")
 CPU_THREADS = min(os.cpu_count() or 4, 8)
@@ -38,6 +38,8 @@ class LoadedOcr:
 
 
 def onnx_available(engine: OcrEngine) -> bool:
+    if engine.kind == "ocria_nano":
+        return is_installed(engine)
     return all((model_path(name) / "inference.onnx").is_file() for name in engine.models)
 
 
@@ -45,6 +47,12 @@ def choose_backend(engine: OcrEngine) -> str:
     wanted = settings.ocr_backend
     if wanted not in ("auto", "onnxruntime", "paddle"):
         raise ValueError(f"OCR_BACKEND tidak dikenal: {wanted}")
+    if engine.kind == "ocria_nano":
+        if wanted == "paddle":
+            raise ValueError("OCRia-nano-1 hanya berjalan lewat ONNX Runtime")
+        if not onnx_available(engine):
+            raise FileNotFoundError(f"Berkas ONNX OCRia-nano-1 belum lengkap di {ocria_nano_dir()}")
+        return "onnxruntime"
     if wanted == "onnxruntime" and not onnx_available(engine):
         raise FileNotFoundError(f"Berkas inference.onnx untuk {engine.label} belum lengkap di {model_path(engine.detection).parent}")
     if wanted == "paddle":
@@ -128,6 +136,16 @@ def load_cpu_copy(loaded: LoadedOcr) -> Any:
 
 
 def _build_pipeline(engine: OcrEngine, backend: str, device: str) -> Any:
+    if engine.kind == "ocria_nano":
+        from app.ocria_nano import OcriaNanoPipeline
+
+        return OcriaNanoPipeline(
+            ocria_nano_dir(),
+            device=device,
+            threads=CPU_THREADS,
+            gpu_memory_mb=settings.ocr_gpu_memory_mb,
+        )
+
     os.environ["PADDLE_PDX_CACHE_HOME"] = str(settings.paddle_cache_dir.resolve())
     os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
     from paddleocr import PaddleOCR

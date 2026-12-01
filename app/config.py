@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -35,21 +34,10 @@ class Settings(BaseSettings):
     ocr_engine: str = "ppocrv5_mobile"
     # "auto" uses ONNX Runtime when the engine has inference.onnx files, otherwise Paddle.
     ocr_backend: str = "auto"
-    # "cpu" or "gpu". The card is reached through onnxruntime-gpu (see app.ocr_gpu for what it needs).
-    ocr_device: str = "cpu"
+    # "cpu" or "gpu". Defaults to "gpu" (via onnxruntime-gpu CUDAExecutionProvider; see app.ocr_gpu).
+    ocr_device: str = "gpu"
     # The most graphics memory the OCR may take when it reads on the card, shared by its three models.
     ocr_gpu_memory_mb: int = 3072
-    # TEMPORARY until the RAG modules are deleted (a benchmark still imports them)
-    embedding_model_path: Path = REPO_ROOT / "models" / "multilingual-e5-small"
-    llm_transport: Literal["langchain", "httpx", "ai_sdk"] = "langchain"
-    llm_server_url: str = "http://127.0.0.1:8081"
-    llm_model_name: str = "Qwen3-1.7B-Q4_K_M.gguf"
-    llm_context_tokens: int = 3072
-    llm_max_tokens: int = 256
-    langfuse_enabled: bool = False
-    langfuse_host: str = "http://127.0.0.1:3000"
-    langfuse_public_key: str = ""
-    langfuse_secret_key: str = ""
 
     # A dense scanned page read sideways needs up to about 40 s of CPU OCR on the reference laptop
     worker_page_timeout_seconds: int = 120

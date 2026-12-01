@@ -18,6 +18,20 @@ from PIL import Image
 from app.config import settings
 from app.ocr_gpu import is_gpu_memory_error
 from app.ocr_runtime import LoadedOcr, load_cpu_copy, load_ocr
+from app.page_quality import (
+    DESKEW_MAX_DEG,
+    DESKEW_MIN_DEG,
+    DESKEW_MIN_INLIER_RATIO,
+    LOW_RESOLUTION_MIN_SIDE,
+    PageQualityMetrics,
+    affine_to_homography,
+    estimate_skew_irls,
+    identity_transform,
+    measure_page_quality,
+    quarter_turn_transform,
+    scale_transform,
+    validate_quad_homography,
+)
 from app.security import get_safe_logger
 
 _OCR_LOCK = threading.Lock()
@@ -42,6 +56,9 @@ class PreprocessResult:
     perspective_corrected: bool = False
     blur_score: float = 0.0
     low_resolution: bool = False
+    quality: PageQualityMetrics | None = None
+    applied_steps: tuple[str, ...] = ()
+    transform_matrix: list[list[float]] = field(default_factory=lambda: identity_transform().tolist())
 
 
 @dataclass
@@ -60,6 +77,9 @@ class PageInspectionResult:
     # Width and height of the space the word boxes live in: pixels of the reading image for a
     # scan, PDF points for a text layer. None for pages cached before this was recorded.
     page_size: tuple[float, float] | None = None
+    quality_metrics: dict[str, Any] | None = None
+    applied_preprocess: tuple[str, ...] = ()
+    transform_matrix: list[list[float]] | None = None
 
 
 def _ocr_page_text(words: list[OCRWord]) -> str:
@@ -85,24 +105,24 @@ def _order_quad_points(pts: np.ndarray) -> np.ndarray:
     return rect
 
 
-def _try_perspective_warp(img: np.ndarray) -> tuple[np.ndarray, bool]:
+def _try_perspective_warp(img: np.ndarray) -> tuple[np.ndarray, bool, np.ndarray]:
     h, w = img.shape[:2]
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     blurred = cv2.GaussianBlur(gray, (5, 5), 0)
     edges = cv2.Canny(blurred, 50, 150)
     contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contours:
-        return img, False
+        return img, False, identity_transform()
 
     largest = max(contours, key=cv2.contourArea)
     area_ratio = cv2.contourArea(largest) / float(w * h)
     if area_ratio < 0.35 or area_ratio > 0.96:
-        return img, False
+        return img, False, identity_transform()
 
     peri = cv2.arcLength(largest, True)
     approx = cv2.approxPolyDP(largest, 0.02 * peri, True)
     if len(approx) != 4:
-        return img, False
+        return img, False, identity_transform()
 
     rect = _order_quad_points(approx.reshape(4, 2).astype("float32"))
     (tl, tr, br, bl) = rect
@@ -113,18 +133,20 @@ def _try_perspective_warp(img: np.ndarray) -> tuple[np.ndarray, bool]:
     height_b = float(np.linalg.norm(tl - bl))
     max_h = max(int(height_a), int(height_b))
     if max_w < 120 or max_h < 80:
-        return img, False
+        return img, False, identity_transform()
 
     dst = np.array(
         [[0, 0], [max_w - 1, 0], [max_w - 1, max_h - 1], [0, max_h - 1]],
         dtype="float32",
     )
     matrix = cv2.getPerspectiveTransform(rect, dst)
+    if not validate_quad_homography(rect, dst, matrix):
+        return img, False, identity_transform()
     warped = cv2.warpPerspective(img, matrix, (max_w, max_h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    return warped, True
+    return warped, True, np.asarray(matrix, dtype=np.float64)
 
 
-def _estimate_and_deskew(img: np.ndarray) -> tuple[np.ndarray, float]:
+def _estimate_and_deskew(img: np.ndarray) -> tuple[np.ndarray, float, np.ndarray]:
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     inv = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 25, 15)
     kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (25, 3))
@@ -132,6 +154,7 @@ def _estimate_and_deskew(img: np.ndarray) -> tuple[np.ndarray, float]:
 
     lines = cv2.HoughLinesP(connected, 1, np.pi / 180.0, threshold=80, minLineLength=max(60, img.shape[1] // 6), maxLineGap=20)
     angles: list[float] = []
+    lengths: list[float] = []
     if lines is not None:
         for ln in lines[:, 0]:
             x1, y1, x2, y2 = ln
@@ -140,51 +163,71 @@ def _estimate_and_deskew(img: np.ndarray) -> tuple[np.ndarray, float]:
             if abs(dx) < 10:
                 continue
             ang = float(np.degrees(np.arctan2(dy, dx)))
-            if -20.0 <= ang <= 20.0:
+            if -DESKEW_MAX_DEG <= ang <= DESKEW_MAX_DEG:
                 angles.append(ang)
+                lengths.append(float(np.hypot(dx, dy)))
 
     if not angles:
-        return img, 0.0
+        return img, 0.0, identity_transform()
 
-    median_angle = float(np.median(angles))
-    if abs(median_angle) < 0.35:
-        return img, 0.0
+    # Robust length-weighted Huber IRLS when enough line segments exist, else median fallback
+    if len(angles) >= 3:
+        angle_est, inlier_ratio = estimate_skew_irls(angles, lengths)
+        if inlier_ratio < DESKEW_MIN_INLIER_RATIO:
+            return img, 0.0, identity_transform()
+    else:
+        angle_est = float(np.median(angles))
+
+    if abs(angle_est) < DESKEW_MIN_DEG:
+        return img, 0.0, identity_transform()
 
     h, w = img.shape[:2]
     center = (w / 2.0, h / 2.0)
-    rot_mat = cv2.getRotationMatrix2D(center, median_angle, 1.0)
+    rot_mat = cv2.getRotationMatrix2D(center, angle_est, 1.0)
     deskewed = cv2.warpAffine(img, rot_mat, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-    return deskewed, round(median_angle, 2)
-
-
-# Below this short side, characters are a few pixels tall and OCR returns confident but wrong text.
-LOW_RESOLUTION_MIN_SIDE = 320
+    return deskewed, round(angle_est, 2), affine_to_homography(rot_mat)
 
 
 def preprocess_document_image(bgr_image: np.ndarray) -> PreprocessResult:
-    """Correct perspective, rotation/skew, specular glare (CLAHE), and mild defocus blur."""
+    """Adaptive quality-gated restoration (upscale, well-posed perspective, IRLS deskew, gated CLAHE/sharpen)."""
     work = bgr_image.copy()
     rotation_deg = 0
+    transform = identity_transform()
+    steps: list[str] = []
 
     h0, w0 = work.shape[:2]
     if min(h0, w0) < 520 and max(h0, w0) < 900:
         work = cv2.resize(work, None, fx=1.6, fy=1.6, interpolation=cv2.INTER_CUBIC)
+        transform = scale_transform(work.shape[1] / float(max(w0, 1)), work.shape[0] / float(max(h0, 1))) @ transform
+        steps.append("upscale_1.6x")
 
-    work, persp = _try_perspective_warp(work)
-    work, skew_deg = _estimate_and_deskew(work)
+    work, persp, persp_mat = _try_perspective_warp(work)
+    if persp:
+        transform = persp_mat @ transform
+        steps.append("perspective_warp")
 
-    # Normalize uneven illumination and glare via LAB L-channel CLAHE
-    lab = cv2.cvtColor(work, cv2.COLOR_BGR2LAB)
-    l_chan, a_chan, b_chan = cv2.split(lab)
-    clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
-    l_eq = clahe.apply(l_chan)
-    restored = cv2.cvtColor(cv2.merge((l_eq, a_chan, b_chan)), cv2.COLOR_LAB2BGR)
+    work, skew_deg, skew_mat = _estimate_and_deskew(work)
+    if abs(skew_deg) > 0.0:
+        transform = skew_mat @ transform
+        steps.append(f"deskew_{skew_deg:+.2f}deg")
 
-    gray_check = cv2.cvtColor(restored, cv2.COLOR_BGR2GRAY)
-    blur_var = float(cv2.Laplacian(gray_check, cv2.CV_64F).var())
-    if blur_var < 220.0:
+    quality = measure_page_quality(work)
+    restored = work
+
+    # Apply LAB L-channel CLAHE only when illumination unevenness, glare, or low contrast demands it
+    if quality.needs_clahe:
+        lab = cv2.cvtColor(restored, cv2.COLOR_BGR2LAB)
+        l_chan, a_chan, b_chan = cv2.split(lab)
+        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+        l_eq = clahe.apply(l_chan)
+        restored = cv2.cvtColor(cv2.merge((l_eq, a_chan, b_chan)), cv2.COLOR_LAB2BGR)
+        steps.append("clahe_lab")
+
+    blur_var = quality.blur_laplacian
+    if quality.needs_sharpen:
         gaussian = cv2.GaussianBlur(restored, (0, 0), sigmaX=1.2)
         restored = cv2.addWeighted(restored, 1.55, gaussian, -0.55, 0)
+        steps.append("unsharp_mask")
 
     return PreprocessResult(
         image=restored,
@@ -193,6 +236,9 @@ def preprocess_document_image(bgr_image: np.ndarray) -> PreprocessResult:
         perspective_corrected=persp,
         blur_score=round(blur_var, 2),
         low_resolution=min(h0, w0) < LOW_RESOLUTION_MIN_SIDE,
+        quality=quality,
+        applied_steps=tuple(steps),
+        transform_matrix=np.round(transform, 6).tolist(),
     )
 
 
@@ -273,7 +319,12 @@ def run_paddle_ocr_on_image(bgr_image: np.ndarray, enable_preprocess: bool = Tru
             if best is None or quality > best[0]:
                 best = (quality, turned_words, turned, degrees)
         assert best is not None
+        pre_h, pre_w = prep.image.shape[:2]
         _, words, prep.image, prep.rotation_deg = best
+        rot_h = quarter_turn_transform(pre_w, pre_h, prep.rotation_deg)
+        composed = rot_h @ np.asarray(prep.transform_matrix, dtype=np.float64)
+        prep.transform_matrix = np.round(composed, 6).tolist()
+        prep.applied_steps = (*prep.applied_steps, f"rotate_{prep.rotation_deg}deg")
         return words, prep
     words, _, _ = _ocr_words(prep.image)
     return words, prep
@@ -283,10 +334,13 @@ def _detect_sideways_share(image: np.ndarray) -> float:
     """Share of text boxes that stand upright, from text detection alone on a small copy (about 1 s)."""
     try:
         ocr = _get_paddle_ocr()
-        inner = getattr(ocr.paddlex_pipeline, "_pipeline", ocr.paddlex_pipeline)
         scale = min(1.0, 900.0 / max(image.shape[:2]))
         small = image if scale >= 1.0 else cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-        polys = list(inner.text_det_model.predict(small))[0]["dt_polys"]
+        if hasattr(ocr, "detect_polys"):
+            polys = ocr.detect_polys(small)
+        else:
+            inner = getattr(ocr.paddlex_pipeline, "_pipeline", ocr.paddlex_pipeline)
+            polys = list(inner.text_det_model.predict(small))[0]["dt_polys"]
     except Exception:  # noqa: BLE001 - orientation is a best-effort improvement
         return 0.0
     if len(polys) < SIDEWAYS_MIN_BOXES:
@@ -316,6 +370,7 @@ def _ocr_words(image: np.ndarray) -> tuple[list[OCRWord], float, float]:
             data = res.get("res", res)
         rec_texts = data.get("rec_texts", [])
         rec_scores = data.get("rec_scores", [])
+        rec_word_spans = data.get("rec_word_spans", [])
         dt_polys = data.get("rec_polys")
         if dt_polys is None:
             dt_polys = data.get("dt_polys", [])
@@ -337,11 +392,24 @@ def _ocr_words(image: np.ndarray) -> tuple[list[OCRWord], float, float]:
             if sum(ch.isalpha() for ch in txt) >= 3:
                 quality += score
 
-            # Split multi-word OCR line boxes proportionally into word-level tokens when needed,
-            # while keeping full line bbox precision for single tokens
+            # Split multi-word OCR line boxes using exact CTC word spans when available,
+            # otherwise proportionally by token character length
             parts = txt.split()
+            spans = rec_word_spans[idx] if idx < len(rec_word_spans) else []
             if len(parts) <= 1:
                 words.append(OCRWord(text=txt, bbox=[round(x1, 1), round(y1, 1), round(x2, 1), round(y2, 1)], confidence=round(score, 4)))
+            elif len(spans) == len(parts):
+                span_w = max(x2 - x1, 1.0)
+                for p, (s0, s1) in zip(parts, spans):
+                    wx1 = x1 + span_w * float(s0)
+                    wx2 = max(wx1 + 1.0, x1 + span_w * float(s1))
+                    words.append(
+                        OCRWord(
+                            text=p,
+                            bbox=[round(wx1, 1), round(y1, 1), round(wx2, 1), round(y2, 1)],
+                            confidence=round(score, 4),
+                        )
+                    )
             else:
                 total_chars = max(sum(len(p) for p in parts), 1)
                 cur_x = x1
@@ -481,6 +549,9 @@ def inspect_pdf_page_or_ocr(
             low_resolution=prep.low_resolution,
             page_size=_size_of(prep.image),
             processing_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+            quality_metrics=prep.quality.to_dict() if prep.quality is not None else None,
+            applied_preprocess=prep.applied_steps,
+            transform_matrix=prep.transform_matrix,
         )
 
     doc = fitz.open(stream=file_bytes, filetype="pdf")
@@ -526,8 +597,12 @@ def inspect_pdf_page_or_ocr(
         skew_deg=prep.skew_deg,
         perspective_corrected=prep.perspective_corrected,
         rendered_image=prep.image,
+        low_resolution=prep.low_resolution,
         page_size=_size_of(prep.image),
         processing_ms=round((time.perf_counter() - t0) * 1000.0, 2),
+        quality_metrics=prep.quality.to_dict() if prep.quality is not None else None,
+        applied_preprocess=prep.applied_steps,
+        transform_matrix=prep.transform_matrix,
     )
 
 

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from scripts.exim_report.data import HOST, REPORT_DATE
 from scripts.exim_report.latex import num, pct, tex
+from scripts.exim_report.runtime import fastest_application_run
 
 
-def section_summary(cert: dict | None, base: dict | None, real: dict | None, scan_new: dict | None) -> str:
+def section_summary(cert: dict | None, base: dict | None, real: dict | None, reading: dict | None) -> str:
     rows = []
     if base:
         k = base["ktp_30"]
@@ -20,9 +21,14 @@ def section_summary(cert: dict | None, base: dict | None, real: dict | None, sca
             f"Berkas digital: {d['benar_otomatis']} dari {d['fields']} field tepat. Pindaian: {s['benar_otomatis'] + s['benar_tapi_review']} dari {s['fields']} tepat, "
             f"{s['salah_lolos']} nilai salah lolos tanpa review",
         ))
-    if scan_new:
-        last = scan_new["scale"]["results"][-1]
-        rows.append(("Memproses dokumen campuran (25% pindaian)",f"{num(last['pages_per_min'], 1)} halaman per menit pada {last['documents']} dokumen, {last['documents_failed']} gagal"))
+    fastest = fastest_application_run(reading)
+    if fastest:
+        full = fastest["by_sample_size"][-1]
+        rows.append((
+            f"Kecepatan, {full['documents']} dokumen pindaian",
+            f"{num(full['seconds_total'], 1)} detik lewat aplikasi utuh dengan {tex(fastest['model'].split(' + ')[0])} di {tex(fastest['device'])}, "
+            f"{num(full['ms_per_document'] / 1000, 2)} detik per dokumen",
+        ))
     if real:
         r = real["summary"]
         rows.append(("Pindaian nyata tanpa kunci jawaban", f"{r['files_finished']} dari {r['files']} berkas selesai, semuanya masuk review manusia"))

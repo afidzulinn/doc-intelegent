@@ -25,9 +25,12 @@ class OcrEngine:
     note: str
     detection: str
     recognition: str
+    kind: str = "paddle"  # "paddle" | "ocria_nano"
 
     @property
-    def models(self) -> tuple[str, str, str]:
+    def models(self) -> tuple[str, ...]:
+        if self.kind == "ocria_nano":
+            return (self.detection, "router.onnx", self.recognition)
         return (self.detection, self.recognition, LINE_ORIENTATION_MODEL)
 
 
@@ -55,6 +58,14 @@ ENGINES: dict[str, OcrEngine] = {
             "PP-OCRv6_medium_det",
             "PP-OCRv6_medium_rec",
         ),
+        OcrEngine(
+            "ocria_nano",
+            "OCRia-nano-1",
+            "LlamaIndex 8,1M param (ONNX, ringan di CPU). Gratis untuk riset/benchmark; produksi komersial > USD 2 juta butuh lisensi.",
+            "det.onnx",
+            "rec_latin.onnx",
+            kind="ocria_nano",
+        ),
     )
 }
 DEFAULT_ENGINE = "ppocrv5_mobile"
@@ -64,11 +75,19 @@ def models_dir() -> Path:
     return settings.paddle_cache_dir.resolve() / "official_models"
 
 
+def ocria_nano_dir() -> Path:
+    return settings.paddle_cache_dir.resolve().parent / "ocria-nano-1"
+
+
 def model_path(name: str) -> Path:
     return models_dir() / name
 
 
 def is_installed(engine: OcrEngine) -> bool:
+    if engine.kind == "ocria_nano":
+        from app.ocria_nano import ocria_files_present
+
+        return ocria_files_present(ocria_nano_dir())
     return all((model_path(name) / "inference.pdiparams").is_file() for name in engine.models)
 
 

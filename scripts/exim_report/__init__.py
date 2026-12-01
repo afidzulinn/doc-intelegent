@@ -23,7 +23,7 @@ from scripts.exim_report.overview import (
     section_security,
     section_summary,
 )
-from scripts.exim_report.runtime import section_speed
+from scripts.exim_report.runtime import RESULT_FILE, section_speed
 
 
 def build_report(tests_passed: int | None = None, tests_total: int | None = None) -> str:
@@ -31,10 +31,7 @@ def build_report(tests_passed: int | None = None, tests_total: int | None = None
     messy = load("messy-package.json")
     cert = load("certificate-schemas.json")
     real = load("real-scans.json")
-    scale = load("eximbank-scale.json")
-    scan_old = load("eximbank-scale-scan25.json")
-    scan_new = load("eximbank-scale-scan25-ocr-accel.json")
-    stages = load("ingest-stages.json")
+    reading = load(RESULT_FILE)
 
     title = f"""\\begin{{document}}
 \\begin{{titlepage}}
@@ -55,14 +52,14 @@ def build_report(tests_passed: int | None = None, tests_total: int | None = None
     parts = [
         PREAMBLE,
         title,
-        section_summary(cert, base, real, scan_new),
+        section_summary(cert, base, real, reading),
         section_documents(cert, messy, real, base),
-        section_hardware(scan_new or scale or stages),
+        section_hardware(None),
         section_identity(base, messy),
         section_certificates(cert, base, messy),
         section_messy(messy),
         section_real(real),
-        section_speed(scale, scan_old, scan_new, stages),
+        section_speed(reading),
         section_security(tests_passed, tests_total),
         section_limits(),
         section_pilot(),

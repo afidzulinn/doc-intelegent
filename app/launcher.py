@@ -41,11 +41,16 @@ SAVED_KEYS = ("database", "ocr_engine", "ocr_device")
 class LaunchConfig:
     database: DatabaseChoice = "builtin"
     ocr_engine: str = DEFAULT_ENGINE
-    ocr_device: ReadingDevice = "cpu"
+    ocr_device: ReadingDevice = "gpu"
 
     def database_url(self) -> str | None:
         """External database URL, or None for the database the launcher runs itself."""
         return DOCKER_DATABASE_URL if self.database == "docker" else None
+
+
+def _default_config() -> LaunchConfig:
+    preferred = LaunchConfig(ocr_device="gpu" if gpu_runtime_available() else "cpu")
+    return preferred if not validation_error(preferred) else LaunchConfig(ocr_device="cpu")
 
 
 def load_config(path: Path | None = None) -> LaunchConfig:
@@ -54,8 +59,8 @@ def load_config(path: Path | None = None) -> LaunchConfig:
         raw = json.loads(path.read_text(encoding="utf-8"))
         config = LaunchConfig(**{k: raw[k] for k in SAVED_KEYS if k in raw})
     except (OSError, ValueError, TypeError):
-        return LaunchConfig()
-    return config if not validation_error(config) else LaunchConfig()
+        return _default_config()
+    return config if not validation_error(config) else _default_config()
 
 
 def save_config(config: LaunchConfig, path: Path | None = None) -> None:

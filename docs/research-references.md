@@ -25,6 +25,7 @@ Dicek dari halaman resmi pada 27 November 2026. "Belum terverifikasi" berarti su
 | Nama | Alasan |
 | --- | --- |
 | LayoutLMv3 (`microsoft/layoutlmv3-base`) | CC-BY-NC-SA-4.0, non-komersial. Hanya rujukan riset KIE multimodal (arXiv 2204.08387). |
+| OCRia-nano-1 (`llamaindex/OCRia-nano-1`) | Lisensi `ocria-nano-1-license` (AI Pubs Open RAIL-M termodifikasi): gratis untuk riset, benchmark, dan R&D internal, tetapi melarang pemakaian komersial untuk organisasi dengan pendapatan tahunan atau total pendanaan di atas USD 2 juta (termasuk LPEI / Indonesia Eximbank) maupun layanan OCR/parsing yang bersaing dengan LlamaParse/LlamaCloud tanpa lisensi komersial LlamaIndex. LiteParse (penggeraknya) berlisensi Apache-2.0. |
 | MinerU | "MinerU Open Source License": Apache-2.0 ditambah syarat lisensi komersial terpisah di atas 100 juta pengguna aktif bulanan atau pendapatan USD 20 juta per bulan. Grup perbankan kemungkinan melewati batas pendapatan, jadi perlu lisensi yang dinegosiasikan. |
 | Data OmniDocBench | Kode Apache-2.0, data hanya untuk riset. Metriknya (jarak edit ternormalisasi, TEDS, TEDS-S, urutan baca) ditulis ulang dan dihitung pada dokumen kita sendiri. |
 

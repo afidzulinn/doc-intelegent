@@ -37,7 +37,7 @@ def image_part(image: np.ndarray) -> dict[str, Any]:
 
 
 def read_image(server: RunningModel, image: np.ndarray, max_tokens: int, prompt: str = "OCR:") -> dict[str, Any]:
-    return server.chat([image_part(image), {"type": "text", "text": prompt}], max_tokens=max_tokens)
+    return server.read([image_part(image), {"type": "text", "text": prompt}], max_tokens=max_tokens)
 
 
 def repeated_share(text: str) -> float:

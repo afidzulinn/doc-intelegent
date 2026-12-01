@@ -167,9 +167,23 @@ def prepare_docling() -> None:
         print(f"[ok] Saved {repo_id} ({revision}) -> {target}")
 
 
+def prepare_ocria_nano() -> None:
+    """Download LlamaIndex OCRia-nano-1 ONNX weights for local benchmarking and R&D.
+
+    License note: free for research, evaluation, benchmarking, and internal R&D; commercial
+    production use by organizations above USD 2M annual revenue/funding requires a commercial
+    license from LlamaIndex.
+    """
+    from huggingface_hub import snapshot_download
+
+    target = MODELS_DIR / "ocria-nano-1"
+    snapshot_download("llamaindex/OCRia-nano-1", local_dir=target)
+    print(f"[ok] Saved llamaindex/OCRia-nano-1 -> {target}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Prepare local models and binaries.")
-    parser.add_argument("--only", choices=["llama-cpp", "ocr", "docling"], default=None)
+    parser.add_argument("--only", choices=["llama-cpp", "ocr", "docling", "ocria-nano"], default=None)
     args = parser.parse_args()
 
     ensure_dirs()
@@ -179,6 +193,8 @@ def main() -> None:
         prepare_paddleocr()
     if args.only == "docling":
         prepare_docling()
+    if args.only == "ocria-nano":
+        prepare_ocria_nano()
 
 
 if __name__ == "__main__":

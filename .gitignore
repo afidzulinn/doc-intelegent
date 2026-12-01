@@ -20,3 +20,12 @@ benchmarks/results/*.tmp.json
 benchmarks/docintel-bench-*/
 # Laporan yang memuat dokumen pribadi asli: jangan masuk git
 docs/report/*-dengan-data-asli.pdf
+# Berkas sisa kompilasi LaTeX
+docs/report/*.aux
+docs/report/*.fdb_latexmk
+docs/report/*.fls
+docs/report/*.log
+docs/report/*.out
+docs/report/*.toc
+docs/report/*.lof
+docs/report/*.lot

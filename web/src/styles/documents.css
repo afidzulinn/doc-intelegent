@@ -18,6 +18,163 @@
   cursor: pointer;
 }
 
+.upload-dropzone {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--sheet-2);
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.upload-dropzone-active {
+  background: var(--brand-soft);
+  border-bottom-color: var(--brand);
+}
+
+.upload-dropzone-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.upload-dropzone-copy strong {
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.upload-dropzone-copy span {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.upload-dropzone-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.upload-demo-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.79rem;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.upload-demo-check input {
+  width: 15px;
+  height: 15px;
+}
+
+.doc-row-speed {
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.speed-banner {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px 18px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--sheet-2);
+}
+
+.speed-metric {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+
+.speed-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.speed-main {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.speed-ms {
+  font-size: 0.84rem;
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.speed-sub {
+  font-size: 0.78rem;
+  color: var(--ink-2);
+}
+
+.device-pill {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--quiet-soft);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.device-pill-gpu {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.extracted-page-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--sheet);
+  overflow: hidden;
+}
+
+.extracted-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--sheet-2);
+  font-size: 0.85rem;
+}
+
+.extracted-text-pre {
+  margin: 0;
+  padding: 12px 14px;
+  max-height: 460px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--sheet);
+}
+
+.extracted-text-pre-compact {
+  max-height: 280px;
+}
+
+.extracted-text-empty {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
 .doc-list-toolbar {
   display: grid;
   gap: 8px;

@@ -69,7 +69,7 @@ def test_system_routes_apply_a_valid_choice_and_refuse_the_rest(
     monkeypatch.setattr("app.routes.system.docker_database_reachable", lambda: False)
 
     options = client.get("/api/v1/system/config").json()
-    assert options["managed"] is True and options["current"]["ocr_device"] == "cpu"
+    assert options["managed"] is True and options["current"]["ocr_device"] == "gpu"
     assert options["gpu_available"] is True
     assert [db["id"] for db in options["databases"]] == ["builtin", "docker"]
     assert {e["id"] for e in options["ocr_engines"]} >= {"ppocrv5_mobile", "ppocrv6_small"}
