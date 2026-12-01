@@ -1,0 +1,210 @@
+{
+  "suite": "ocr-fp16-vs-fp32-gpu",
+  "documents": 60,
+  "runs": [
+    {
+      "engine": "ppocrv5_mobile",
+      "requested_precision": "fp32",
+      "loaded_precision": "fp32",
+      "loaded_device": "gpu",
+      "warmup_seconds": 27.6,
+      "seconds_total": 38.62,
+      "ms_per_document": 644,
+      "terbaca": 396,
+      "values": 400,
+      "by_kind": {
+        "ktp": {
+          "documents": 30,
+          "seconds": 14.55,
+          "ms_per_doc": 485,
+          "terbaca": 87,
+          "values": 90
+        },
+        "kk": {
+          "documents": 10,
+          "seconds": 13.08,
+          "ms_per_doc": 1308,
+          "terbaca": 150,
+          "values": 150
+        },
+        "sertifikat": {
+          "documents": 20,
+          "seconds": 10.99,
+          "ms_per_doc": 550,
+          "terbaca": 159,
+          "values": 160
+        }
+      }
+    },
+    {
+      "engine": "ppocrv5_mobile",
+      "requested_precision": "fp16",
+      "loaded_precision": "fp16",
+      "loaded_device": "gpu",
+      "warmup_seconds": 21.0,
+      "seconds_total": 17.91,
+      "ms_per_document": 298,
+      "terbaca": 396,
+      "values": 400,
+      "by_kind": {
+        "ktp": {
+          "documents": 30,
+          "seconds": 6.71,
+          "ms_per_doc": 224,
+          "terbaca": 87,
+          "values": 90
+        },
+        "kk": {
+          "documents": 10,
+          "seconds": 5.99,
+          "ms_per_doc": 599,
+          "terbaca": 150,
+          "values": 150
+        },
+        "sertifikat": {
+          "documents": 20,
+          "seconds": 5.22,
+          "ms_per_doc": 261,
+          "terbaca": 159,
+          "values": 160
+        }
+      }
+    },
+    {
+      "engine": "ppocrv6_small",
+      "requested_precision": "fp32",
+      "loaded_precision": "fp32",
+      "loaded_device": "gpu",
+      "warmup_seconds": 11.9,
+      "seconds_total": 24.77,
+      "ms_per_document": 413,
+      "terbaca": 397,
+      "values": 400,
+      "by_kind": {
+        "ktp": {
+          "documents": 30,
+          "seconds": 9.29,
+          "ms_per_doc": 310,
+          "terbaca": 88,
+          "values": 90
+        },
+        "kk": {
+          "documents": 10,
+          "seconds": 8.74,
+          "ms_per_doc": 874,
+          "terbaca": 150,
+          "values": 150
+        },
+        "sertifikat": {
+          "documents": 20,
+          "seconds": 6.74,
+          "ms_per_doc": 337,
+          "terbaca": 159,
+          "values": 160
+        }
+      }
+    },
+    {
+      "engine": "ppocrv6_small",
+      "requested_precision": "fp16",
+      "loaded_precision": "fp16",
+      "loaded_device": "gpu",
+      "warmup_seconds": 10.0,
+      "seconds_total": 23.77,
+      "ms_per_document": 396,
+      "terbaca": 397,
+      "values": 400,
+      "by_kind": {
+        "ktp": {
+          "documents": 30,
+          "seconds": 8.92,
+          "ms_per_doc": 297,
+          "terbaca": 88,
+          "values": 90
+        },
+        "kk": {
+          "documents": 10,
+          "seconds": 8.13,
+          "ms_per_doc": 813,
+          "terbaca": 150,
+          "values": 150
+        },
+        "sertifikat": {
+          "documents": 20,
+          "seconds": 6.73,
+          "ms_per_doc": 336,
+          "terbaca": 159,
+          "values": 160
+        }
+      }
+    },
+    {
+      "engine": "ppocrv6_medium",
+      "requested_precision": "fp32",
+      "loaded_precision": "fp32",
+      "loaded_device": "gpu",
+      "warmup_seconds": 11.7,
+      "seconds_total": 40.19,
+      "ms_per_document": 670,
+      "terbaca": 399,
+      "values": 400,
+      "by_kind": {
+        "ktp": {
+          "documents": 30,
+          "seconds": 15.12,
+          "ms_per_doc": 504,
+          "terbaca": 90,
+          "values": 90
+        },
+        "kk": {
+          "documents": 10,
+          "seconds": 13.85,
+          "ms_per_doc": 1385,
+          "terbaca": 150,
+          "values": 150
+        },
+        "sertifikat": {
+          "documents": 20,
+          "seconds": 11.22,
+          "ms_per_doc": 561,
+          "terbaca": 159,
+          "values": 160
+        }
+      }
+    },
+    {
+      "engine": "ppocrv6_medium",
+      "requested_precision": "fp16",
+      "loaded_precision": "fp16",
+      "loaded_device": "gpu",
+      "warmup_seconds": 13.8,
+      "seconds_total": 34.53,
+      "ms_per_document": 576,
+      "terbaca": 399,
+      "values": 400,
+      "by_kind": {
+        "ktp": {
+          "documents": 30,
+          "seconds": 12.73,
+          "ms_per_doc": 424,
+          "terbaca": 90,
+          "values": 90
+        },
+        "kk": {
+          "documents": 10,
+          "seconds": 11.55,
+          "ms_per_doc": 1155,
+          "terbaca": 150,
+          "values": 150
+        },
+        "sertifikat": {
+          "documents": 20,
+          "seconds": 10.25,
+          "ms_per_doc": 512,
+          "terbaca": 159,
+          "values": 160
+        }
+      }
+    }
+  ]
+}

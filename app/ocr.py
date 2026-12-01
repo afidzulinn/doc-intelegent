@@ -271,6 +271,11 @@ def loaded_ocr_device() -> str | None:
     return _OCR_INSTANCE.device if _OCR_INSTANCE is not None else None
 
 
+def loaded_ocr_precision() -> str | None:
+    """"fp16" or "fp32" once the models are loaded, None before that."""
+    return _OCR_INSTANCE.precision if _OCR_INSTANCE is not None else None
+
+
 _GPU_FALLBACK_PAGES = 0
 
 

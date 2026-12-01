@@ -15,14 +15,17 @@ Two backends are known:
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any
+from pathlib import Path
+from typing import Any, Iterator
 
 import numpy as np
 
 from app.config import settings
-from app.ocr_gpu import expose_cuda_libraries, gpu_engine_config, require_gpu
 from app.ocr_engines import LINE_ORIENTATION_MODEL, OcrEngine, active_engine, is_installed, model_path, ocria_nano_dir
+from app.ocr_fp16 import FP16_FILENAME
+from app.ocr_gpu import expose_cuda_libraries, gpu_engine_config, require_gpu
 
 COMPONENTS = ("text_detection", "text_recognition", "textline_orientation")
 CPU_THREADS = min(os.cpu_count() or 4, 8)
@@ -34,6 +37,7 @@ class LoadedOcr:
     engine: OcrEngine
     backend: str  # "onnxruntime" | "paddle"
     device: str = "cpu"  # "cpu" | "gpu"
+    precision: str = "fp32"  # "fp16" | "fp32"
     cpu_fallback: Any = None  # a processor copy, built the first time a page does not fit on the card
 
 
@@ -41,6 +45,30 @@ def onnx_available(engine: OcrEngine) -> bool:
     if engine.kind == "ocria_nano":
         return is_installed(engine)
     return all((model_path(name) / "inference.onnx").is_file() for name in engine.models)
+
+
+def fp16_available(engine: OcrEngine) -> bool:
+    """True when at least one ONNX component of `engine` has a gated FP16 artifact."""
+    if engine.kind != "paddle":
+        return False
+    return any((model_path(name) / FP16_FILENAME).is_file() for name in engine.models)
+
+
+def choose_precision(engine: OcrEngine, backend: str, device: str) -> str:
+    wanted = settings.ocr_precision
+    if wanted not in ("auto", "fp16", "fp32"):
+        raise ValueError(f"OCR_PRECISION tidak dikenal: {wanted}")
+    if device != "gpu" or backend != "onnxruntime" or engine.kind != "paddle":
+        return "fp32"
+    if wanted == "fp32":
+        return "fp32"
+    if wanted == "fp16":
+        if not fp16_available(engine):
+            raise FileNotFoundError(
+                f"Berkas {FP16_FILENAME} untuk {engine.label} belum tersedia; jalankan python -m scripts.optimize_ocr_fp16"
+            )
+        return "fp16"
+    return "fp16" if fp16_available(engine) else "fp32"
 
 
 def choose_backend(engine: OcrEngine) -> str:
@@ -70,12 +98,42 @@ def choose_device(backend: str) -> str:
 
 
 def _onnx_engine_config(engine: OcrEngine, device: str) -> dict[str, Any]:
-    config: dict[str, Any] = {"intra_op_num_threads": CPU_THREADS, "log_severity_level": 3}
+    config: dict[str, Any] = {
+        "intra_op_num_threads": CPU_THREADS,
+        "graph_optimization_level": 99,  # ORT_ENABLE_ALL: Conv+BN+Act, MatMul+Add, GELU/LayerNorm fusion
+        "enable_mem_pattern": True,
+        "log_severity_level": 3,
+    }
     if device == "gpu":
         expose_cuda_libraries()
-        require_gpu(model_path(engine.detection) / "inference.onnx")
+        det_fp16 = model_path(engine.detection) / FP16_FILENAME
+        probe = det_fp16 if (settings.ocr_precision != "fp32" and det_fp16.is_file()) else (model_path(engine.detection) / "inference.onnx")
+        require_gpu(probe)
         config.update(gpu_engine_config(settings.ocr_gpu_memory_mb))
     return config
+
+
+@contextmanager
+def _prefer_fp16_onnx(enabled: bool) -> Iterator[None]:
+    """Temporarily direct PaddleX's ONNXRuntimeRunner to load `inference_fp16.onnx` where present."""
+    if not enabled:
+        yield
+        return
+    from paddlex.inference.models.runners.onnxruntime_runner import ONNXRuntimeRunner
+
+    original = ONNXRuntimeRunner._get_model_path
+
+    def _get_fp16_or_fp32(self: Any) -> Path:
+        candidate = Path(self.model_dir) / FP16_FILENAME
+        if candidate.is_file():
+            return candidate
+        return original(self)
+
+    ONNXRuntimeRunner._get_model_path = _get_fp16_or_fp32  # type: ignore[method-assign]
+    try:
+        yield
+    finally:
+        ONNXRuntimeRunner._get_model_path = original  # type: ignore[method-assign]
 
 
 def _local_model_dirs(engine: OcrEngine) -> dict[str, str]:
@@ -127,15 +185,16 @@ def load_ocr() -> LoadedOcr:
     engine = active_engine()
     backend = choose_backend(engine)
     device = choose_device(backend)
-    return LoadedOcr(_build_pipeline(engine, backend, device), engine, backend, device)
+    precision = choose_precision(engine, backend, device)
+    return LoadedOcr(_build_pipeline(engine, backend, device, precision), engine, backend, device, precision)
 
 
 def load_cpu_copy(loaded: LoadedOcr) -> Any:
     """The same engine and backend on the processor, for pages that do not fit on the graphics card."""
-    return _build_pipeline(loaded.engine, loaded.backend, "cpu")
+    return _build_pipeline(loaded.engine, loaded.backend, "cpu", "fp32")
 
 
-def _build_pipeline(engine: OcrEngine, backend: str, device: str) -> Any:
+def _build_pipeline(engine: OcrEngine, backend: str, device: str, precision: str = "fp32") -> Any:
     if engine.kind == "ocria_nano":
         from app.ocria_nano import OcriaNanoPipeline
 
@@ -161,7 +220,8 @@ def _build_pipeline(engine: OcrEngine, backend: str, device: str) -> Any:
         **model_dirs,
     }
     if backend == "onnxruntime":
-        return PaddleOCR(engine="onnxruntime", engine_config=_onnx_engine_config(engine, device), **common)
+        with _prefer_fp16_onnx(precision == "fp16"):
+            return PaddleOCR(engine="onnxruntime", engine_config=_onnx_engine_config(engine, device), **common)
     pipeline = PaddleOCR(cpu_threads=4, enable_mkldnn=False, **common)
     _accelerate_recognition(pipeline, model_dirs, engine.recognition)
     return pipeline
