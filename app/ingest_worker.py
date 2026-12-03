@@ -51,6 +51,7 @@ class IngestWorker:
         self.page_timeout_seconds = page_timeout_seconds or float(settings.worker_page_timeout_seconds)
         self.max_memory_mb = max_memory_mb or settings.worker_max_memory_mb
         self.page_hook = page_hook
+        self._page_pool: concurrent.futures.ThreadPoolExecutor | None = None
 
     def _check_memory_guard(self) -> None:
         rss_mb = psutil.Process().memory_info().rss / (1024 * 1024)
@@ -163,9 +164,15 @@ class IngestWorker:
         if self.page_hook is not None:
             self.page_hook(page_idx + 1)
         prepare_ocr_for_page(raw_bytes, page_idx, mime_type)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-            fut = pool.submit(inspect_pdf_page_or_ocr, raw_bytes, page_idx, mime_type, True)
+        if self._page_pool is None:
+            self._page_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        fut = self._page_pool.submit(inspect_pdf_page_or_ocr, raw_bytes, page_idx, mime_type, True)
+        try:
             return fut.result(timeout=self.page_timeout_seconds)
+        except concurrent.futures.TimeoutError:
+            self._page_pool.shutdown(wait=False, cancel_futures=True)
+            self._page_pool = None
+            raise
 
     def _session(self, tenant_id: str) -> AbstractContextManager[Session]:
         return self.db.app_session(

@@ -1,0 +1,216 @@
+{
+  "suite": "ocr-machine-opt-gpu",
+  "documents": 60,
+  "runs": [
+    {
+      "engine": "ppocrv5_mobile",
+      "precision": "fp16",
+      "cascade_rec": "off",
+      "device": "gpu",
+      "warmup_seconds": 2.0,
+      "seconds_total": 11.66,
+      "ms_per_document": 194,
+      "terbaca": 398,
+      "values": 400,
+      "by_kind": {
+        "ktp": {
+          "documents": 30,
+          "seconds": 4.55,
+          "ms_per_doc": 152,
+          "terbaca": 89,
+          "values": 90
+        },
+        "kk": {
+          "documents": 10,
+          "seconds": 3.65,
+          "ms_per_doc": 365,
+          "terbaca": 150,
+          "values": 150
+        },
+        "sertifikat": {
+          "documents": 20,
+          "seconds": 3.46,
+          "ms_per_doc": 173,
+          "terbaca": 159,
+          "values": 160
+        }
+      },
+      "missed": [
+        {
+          "doc": "Sertifikat nib-en-colon",
+          "kind": "sertifikat",
+          "field": "alamat_usaha",
+          "expected": "Jl. Raya Industri No. 12, Bekasi"
+        },
+        {
+          "doc": "KTP resolusi rendah",
+          "kind": "ktp",
+          "field": "tanggal_lahir",
+          "expected": "16-10-2000"
+        }
+      ]
+    },
+    {
+      "engine": "ppocrv5_mobile",
+      "precision": "fp16",
+      "cascade_rec": "auto",
+      "device": "gpu",
+      "warmup_seconds": 1.4,
+      "seconds_total": 12.53,
+      "ms_per_document": 209,
+      "terbaca": 398,
+      "values": 400,
+      "by_kind": {
+        "ktp": {
+          "documents": 30,
+          "seconds": 5.32,
+          "ms_per_doc": 177,
+          "terbaca": 89,
+          "values": 90
+        },
+        "kk": {
+          "documents": 10,
+          "seconds": 3.72,
+          "ms_per_doc": 372,
+          "terbaca": 150,
+          "values": 150
+        },
+        "sertifikat": {
+          "documents": 20,
+          "seconds": 3.49,
+          "ms_per_doc": 175,
+          "terbaca": 159,
+          "values": 160
+        }
+      },
+      "missed": [
+        {
+          "doc": "Sertifikat nib-en-colon",
+          "kind": "sertifikat",
+          "field": "alamat_usaha",
+          "expected": "Jl. Raya Industri No. 12, Bekasi"
+        },
+        {
+          "doc": "KTP resolusi rendah",
+          "kind": "ktp",
+          "field": "tanggal_lahir",
+          "expected": "16-10-2000"
+        }
+      ]
+    },
+    {
+      "engine": "ppocrv6_small",
+      "precision": "fp16",
+      "cascade_rec": "off",
+      "device": "gpu",
+      "warmup_seconds": 1.9,
+      "seconds_total": 13.27,
+      "ms_per_document": 221,
+      "terbaca": 396,
+      "values": 400,
+      "by_kind": {
+        "ktp": {
+          "documents": 30,
+          "seconds": 5.01,
+          "ms_per_doc": 167,
+          "terbaca": 88,
+          "values": 90
+        },
+        "kk": {
+          "documents": 10,
+          "seconds": 4.28,
+          "ms_per_doc": 428,
+          "terbaca": 150,
+          "values": 150
+        },
+        "sertifikat": {
+          "documents": 20,
+          "seconds": 3.97,
+          "ms_per_doc": 199,
+          "terbaca": 158,
+          "values": 160
+        }
+      },
+      "missed": [
+        {
+          "doc": "KTP resolusi rendah",
+          "kind": "ktp",
+          "field": "tanggal_lahir",
+          "expected": "03-11-1981"
+        },
+        {
+          "doc": "Sertifikat nib-en-colon",
+          "kind": "sertifikat",
+          "field": "alamat_usaha",
+          "expected": "Jl. Raya Industri No. 12, Bekasi"
+        },
+        {
+          "doc": "KTP resolusi rendah",
+          "kind": "ktp",
+          "field": "tanggal_lahir",
+          "expected": "31-08-1988"
+        },
+        {
+          "doc": "Sertifikat polis_penjaminan-id-stacked",
+          "kind": "sertifikat",
+          "field": "penerbit",
+          "expected": "Indonesia Eximbank (LPEI)"
+        }
+      ]
+    },
+    {
+      "engine": "ppocrv6_medium",
+      "precision": "fp16",
+      "cascade_rec": "off",
+      "device": "gpu",
+      "warmup_seconds": 2.3,
+      "seconds_total": 21.46,
+      "ms_per_document": 358,
+      "terbaca": 397,
+      "values": 400,
+      "by_kind": {
+        "ktp": {
+          "documents": 30,
+          "seconds": 7.99,
+          "ms_per_doc": 266,
+          "terbaca": 88,
+          "values": 90
+        },
+        "kk": {
+          "documents": 10,
+          "seconds": 6.72,
+          "ms_per_doc": 672,
+          "terbaca": 150,
+          "values": 150
+        },
+        "sertifikat": {
+          "documents": 20,
+          "seconds": 6.75,
+          "ms_per_doc": 337,
+          "terbaca": 159,
+          "values": 160
+        }
+      },
+      "missed": [
+        {
+          "doc": "Sertifikat iso-id-stacked",
+          "kind": "sertifikat",
+          "field": "penerbit",
+          "expected": "PT Global Cert Indonesia"
+        },
+        {
+          "doc": "KTP resolusi rendah",
+          "kind": "ktp",
+          "field": "tanggal_lahir",
+          "expected": "31-08-1988"
+        },
+        {
+          "doc": "KTP resolusi rendah",
+          "kind": "ktp",
+          "field": "tanggal_lahir",
+          "expected": "16-10-2000"
+        }
+      ]
+    }
+  ]
+}

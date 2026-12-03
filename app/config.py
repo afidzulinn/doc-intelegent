@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     ocr_device: str = "gpu"
     # "auto" uses gated FP16 ONNX models on GPU when available, "fp16" forces FP16, "fp32" forces FP32.
     ocr_precision: str = "auto"
+    # "auto" re-recognizes low-confidence GPU crops (<0.88) with PP-OCRv6_medium_rec when installed; "off" disables.
+    ocr_cascade_rec: str = "auto"
     # The most graphics memory the OCR may take when it reads on the card, shared by its three models.
     ocr_gpu_memory_mb: int = 3072
 

@@ -22,7 +22,12 @@ from app.page_quality import (
     DESKEW_MAX_DEG,
     DESKEW_MIN_DEG,
     DESKEW_MIN_INLIER_RATIO,
+    GEOMETRY_PROXY_MAX_SIDE,
     LOW_RESOLUTION_MIN_SIDE,
+    SCALE_FLOOR_MAX_FACTOR,
+    SCALE_FLOOR_MAX_LONG,
+    SCALE_FLOOR_MIN_SIDE,
+    SCALE_FLOOR_TARGET_SIDE,
     PageQualityMetrics,
     affine_to_homography,
     estimate_skew_irls,
@@ -108,14 +113,22 @@ def _order_quad_points(pts: np.ndarray) -> np.ndarray:
 def _try_perspective_warp(img: np.ndarray) -> tuple[np.ndarray, bool, np.ndarray]:
     h, w = img.shape[:2]
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+    long_side = max(h, w, 1)
+    proxy_scale = float(GEOMETRY_PROXY_MAX_SIDE) / float(long_side) if long_side > GEOMETRY_PROXY_MAX_SIDE else 1.0
+    work_gray = (
+        cv2.resize(gray, None, fx=proxy_scale, fy=proxy_scale, interpolation=cv2.INTER_AREA)
+        if proxy_scale < 1.0
+        else gray
+    )
+    ph, pw = work_gray.shape[:2]
+    blurred = cv2.GaussianBlur(work_gray, (5, 5), 0)
     edges = cv2.Canny(blurred, 50, 150)
     contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not contours:
         return img, False, identity_transform()
 
     largest = max(contours, key=cv2.contourArea)
-    area_ratio = cv2.contourArea(largest) / float(w * h)
+    area_ratio = cv2.contourArea(largest) / float(pw * ph)
     if area_ratio < 0.35 or area_ratio > 0.96:
         return img, False, identity_transform()
 
@@ -124,7 +137,8 @@ def _try_perspective_warp(img: np.ndarray) -> tuple[np.ndarray, bool, np.ndarray
     if len(approx) != 4:
         return img, False, identity_transform()
 
-    rect = _order_quad_points(approx.reshape(4, 2).astype("float32"))
+    pts_full = approx.reshape(4, 2).astype("float32") / float(proxy_scale)
+    rect = _order_quad_points(pts_full)
     (tl, tr, br, bl) = rect
     width_a = float(np.linalg.norm(br - bl))
     width_b = float(np.linalg.norm(tr - tl))
@@ -147,12 +161,30 @@ def _try_perspective_warp(img: np.ndarray) -> tuple[np.ndarray, bool, np.ndarray
 
 
 def _estimate_and_deskew(img: np.ndarray) -> tuple[np.ndarray, float, np.ndarray]:
+    h, w = img.shape[:2]
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    inv = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 25, 15)
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (25, 3))
+    long_side = max(h, w, 1)
+    proxy_scale = 960.0 / float(long_side) if long_side > 960 else 1.0
+    work_gray = (
+        cv2.resize(gray, None, fx=proxy_scale, fy=proxy_scale, interpolation=cv2.INTER_AREA)
+        if proxy_scale < 1.0
+        else gray
+    )
+    pw = work_gray.shape[1]
+    block_size = max(15, int(round(25 * proxy_scale)) | 1)
+    close_w = max(13, int(round(25 * proxy_scale)))
+    inv = cv2.adaptiveThreshold(work_gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, block_size, 15)
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (close_w, 3))
     connected = cv2.morphologyEx(inv, cv2.MORPH_CLOSE, kernel)
 
-    lines = cv2.HoughLinesP(connected, 1, np.pi / 180.0, threshold=80, minLineLength=max(60, img.shape[1] // 6), maxLineGap=20)
+    lines = cv2.HoughLinesP(
+        connected,
+        1,
+        np.pi / 180.0,
+        threshold=max(50, int(round(80 * proxy_scale))),
+        minLineLength=max(40, pw // 6),
+        maxLineGap=max(10, int(round(20 * proxy_scale))),
+    )
     angles: list[float] = []
     lengths: list[float] = []
     if lines is not None:
@@ -181,7 +213,6 @@ def _estimate_and_deskew(img: np.ndarray) -> tuple[np.ndarray, float, np.ndarray
     if abs(angle_est) < DESKEW_MIN_DEG:
         return img, 0.0, identity_transform()
 
-    h, w = img.shape[:2]
     center = (w / 2.0, h / 2.0)
     rot_mat = cv2.getRotationMatrix2D(center, angle_est, 1.0)
     deskewed = cv2.warpAffine(img, rot_mat, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
@@ -189,17 +220,13 @@ def _estimate_and_deskew(img: np.ndarray) -> tuple[np.ndarray, float, np.ndarray
 
 
 def preprocess_document_image(bgr_image: np.ndarray) -> PreprocessResult:
-    """Adaptive quality-gated restoration (upscale, well-posed perspective, IRLS deskew, gated CLAHE/sharpen)."""
+    """Adaptive quality-gated restoration (proxy geometry, post-warp scale floor, gated CLAHE/sharpen)."""
     work = bgr_image.copy()
     rotation_deg = 0
     transform = identity_transform()
     steps: list[str] = []
 
     h0, w0 = work.shape[:2]
-    if min(h0, w0) < 520 and max(h0, w0) < 900:
-        work = cv2.resize(work, None, fx=1.6, fy=1.6, interpolation=cv2.INTER_CUBIC)
-        transform = scale_transform(work.shape[1] / float(max(w0, 1)), work.shape[0] / float(max(h0, 1))) @ transform
-        steps.append("upscale_1.6x")
 
     work, persp, persp_mat = _try_perspective_warp(work)
     if persp:
@@ -210,6 +237,16 @@ def preprocess_document_image(bgr_image: np.ndarray) -> PreprocessResult:
     if abs(skew_deg) > 0.0:
         transform = skew_mat @ transform
         steps.append(f"deskew_{skew_deg:+.2f}deg")
+
+    # Post-warp scale normalization: brings low-res cards AND cropped perspective cards
+    # up to the detector/recognizer training resolution floor without exploding full A4 pages.
+    hw_h, hw_w = work.shape[:2]
+    if min(hw_h, hw_w) < SCALE_FLOOR_MIN_SIDE and max(hw_h, hw_w) < SCALE_FLOOR_MAX_LONG:
+        factor = max(1.6, min(SCALE_FLOOR_MAX_FACTOR, float(SCALE_FLOOR_TARGET_SIDE) / float(max(min(hw_h, hw_w), 1))))
+        if factor > 1.05:
+            work = cv2.resize(work, None, fx=factor, fy=factor, interpolation=cv2.INTER_LANCZOS4)
+            transform = scale_transform(work.shape[1] / float(max(hw_w, 1)), work.shape[0] / float(max(hw_h, 1))) @ transform
+            steps.append(f"upscale_{factor:.2f}x")
 
     quality = measure_page_quality(work)
     restored = work
@@ -302,8 +339,46 @@ def _predict(image: np.ndarray) -> Any:
     return loaded.cpu_fallback.predict(image)
 
 
+def _predict_page(image: np.ndarray, *, abort_if_sideways: float | None = None) -> tuple[dict[str, Any], float, bool] | None:
+    """Single-pass fast OCR execution when the loaded pipeline supports `predict_page`, with GPU OOM fallback."""
+    global _GPU_FALLBACK_PAGES
+    pipeline = _get_paddle_ocr()
+    if not hasattr(pipeline, "predict_page"):
+        return None
+    loaded = _OCR_INSTANCE
+    try:
+        return pipeline.predict_page(image, abort_if_sideways=abort_if_sideways)
+    except Exception as exc:
+        if loaded is None or loaded.device != "gpu" or not is_gpu_memory_error(exc):
+            raise
+    with _OCR_LOCK:
+        if loaded.cpu_fallback is None:
+            loaded.cpu_fallback = load_cpu_copy(loaded)
+        _GPU_FALLBACK_PAGES += 1
+    logger.warning("Halaman tidak muat di memori kartu grafis; dibaca ulang di prosesor (ke-%d).", _GPU_FALLBACK_PAGES)
+    return loaded.cpu_fallback.predict_page(image, abort_if_sideways=abort_if_sideways)
+
+
 SIDEWAYS_BOX_SHARE = 0.5
 SIDEWAYS_MIN_BOXES = 6
+
+
+def _turn_sideways_page(prep: PreprocessResult) -> tuple[list[OCRWord], PreprocessResult]:
+    """Read both 90 CW and 270 CW quarter turns at full size and keep the higher-confidence turn."""
+    best: tuple[float, list[OCRWord], np.ndarray, int] | None = None
+    for degrees, code in ((90, cv2.ROTATE_90_CLOCKWISE), (270, cv2.ROTATE_90_COUNTERCLOCKWISE)):
+        turned = cv2.rotate(prep.image, code)
+        turned_words, _, quality = _ocr_words(turned)
+        if best is None or quality > best[0]:
+            best = (quality, turned_words, turned, degrees)
+    assert best is not None
+    pre_h, pre_w = prep.image.shape[:2]
+    _, words, prep.image, prep.rotation_deg = best
+    rot_h = quarter_turn_transform(pre_w, pre_h, prep.rotation_deg)
+    composed = rot_h @ np.asarray(prep.transform_matrix, dtype=np.float64)
+    prep.transform_matrix = np.round(composed, 6).tolist()
+    prep.applied_steps = (*prep.applied_steps, f"rotate_{prep.rotation_deg}deg")
+    return words, prep
 
 
 def run_paddle_ocr_on_image(bgr_image: np.ndarray, enable_preprocess: bool = True) -> tuple[list[OCRWord], PreprocessResult]:
@@ -312,25 +387,22 @@ def run_paddle_ocr_on_image(bgr_image: np.ndarray, enable_preprocess: bool = Tru
     else:
         prep = PreprocessResult(image=bgr_image)
 
-    if enable_preprocess and _detect_sideways_share(prep.image) >= SIDEWAYS_BOX_SHARE:
-        # Photocopies of KK and KTP are often fed into the scanner sideways. The line-orientation
-        # model only fixes upside-down text, and not reliably, so both quarter turns are read at
-        # full size and the one with more confidently read words wins. Choosing at half size was
-        # tried and picked the wrong turn on a real KTP photocopy.
-        best: tuple[float, list[OCRWord], np.ndarray, int] | None = None
-        for degrees, code in ((90, cv2.ROTATE_90_CLOCKWISE), (270, cv2.ROTATE_90_COUNTERCLOCKWISE)):
-            turned = cv2.rotate(prep.image, code)
-            turned_words, _, quality = _ocr_words(turned)
-            if best is None or quality > best[0]:
-                best = (quality, turned_words, turned, degrees)
-        assert best is not None
-        pre_h, pre_w = prep.image.shape[:2]
-        _, words, prep.image, prep.rotation_deg = best
-        rot_h = quarter_turn_transform(pre_w, pre_h, prep.rotation_deg)
-        composed = rot_h @ np.asarray(prep.transform_matrix, dtype=np.float64)
-        prep.transform_matrix = np.round(composed, 6).tolist()
-        prep.applied_steps = (*prep.applied_steps, f"rotate_{prep.rotation_deg}deg")
+    # Single-pass fast path: detects once, aborts before rec only when sideways
+    page_out = _predict_page(prep.image, abort_if_sideways=SIDEWAYS_BOX_SHARE if enable_preprocess else None)
+    if page_out is not None:
+        res_dict, _, aborted_sideways = page_out
+        if aborted_sideways:
+            return _turn_sideways_page(prep)
+        words, _, _ = _words_from_ocr_lists(
+            res_dict.get("rec_texts", []),
+            res_dict.get("rec_scores", []),
+            res_dict.get("rec_polys", res_dict.get("dt_polys", [])),
+            res_dict.get("rec_word_spans", []),
+        )
         return words, prep
+
+    if enable_preprocess and _detect_sideways_share(prep.image) >= SIDEWAYS_BOX_SHARE:
+        return _turn_sideways_page(prep)
     words, _, _ = _ocr_words(prep.image)
     return words, prep
 
@@ -357,17 +429,94 @@ def _detect_sideways_share(image: np.ndarray) -> float:
     return upright / len(polys)
 
 
+def _words_from_ocr_lists(
+    rec_texts: list[Any],
+    rec_scores: list[Any],
+    dt_polys: list[Any],
+    rec_word_spans: list[Any],
+) -> tuple[list[OCRWord], float, float]:
+    """Convert raw OCR line predictions into reading-order OCRWord tokens, sideways share, and quality score."""
+    words: list[OCRWord] = []
+    boxes = 0
+    upright = 0
+    quality = 0.0
+
+    for idx, raw_txt in enumerate(rec_texts):
+        txt = str(raw_txt).strip()
+        if not txt:
+            continue
+        score = float(rec_scores[idx]) if idx < len(rec_scores) else 0.85
+        if idx < len(dt_polys):
+            poly = np.asarray(dt_polys[idx], dtype=float)
+            x1, y1 = float(np.min(poly[:, 0])), float(np.min(poly[:, 1]))
+            x2, y2 = float(np.max(poly[:, 0])), float(np.max(poly[:, 1]))
+        else:
+            x1, y1, x2, y2 = 0.0, 0.0, 10.0, 10.0
+
+        boxes += 1
+        upright += int((y2 - y1) > 1.5 * (x2 - x1))
+        if sum(ch.isalpha() for ch in txt) >= 3:
+            quality += score
+
+        # Split multi-word OCR line boxes using exact CTC word spans when available,
+        # otherwise proportionally by token character length
+        parts = txt.split()
+        spans = rec_word_spans[idx] if idx < len(rec_word_spans) else []
+        if len(parts) <= 1:
+            words.append(OCRWord(text=txt, bbox=[round(x1, 1), round(y1, 1), round(x2, 1), round(y2, 1)], confidence=round(score, 4)))
+        elif len(spans) == len(parts):
+            span_w = max(x2 - x1, 1.0)
+            for p, (s0, s1) in zip(parts, spans):
+                wx1 = x1 + span_w * float(s0)
+                wx2 = max(wx1 + 1.0, x1 + span_w * float(s1))
+                words.append(
+                    OCRWord(
+                        text=p,
+                        bbox=[round(wx1, 1), round(y1, 1), round(wx2, 1), round(y2, 1)],
+                        confidence=round(score, 4),
+                    )
+                )
+        else:
+            total_chars = max(sum(len(p) for p in parts), 1)
+            cur_x = x1
+            span_w = max(x2 - x1, 1.0)
+            for p in parts:
+                pw = span_w * (len(p) / total_chars)
+                words.append(
+                    OCRWord(
+                        text=p,
+                        bbox=[round(cur_x, 1), round(y1, 1), round(cur_x + pw, 1), round(y2, 1)],
+                        confidence=round(score, 4),
+                    )
+                )
+                cur_x += pw
+
+    words.sort(key=lambda w: (round(w.bbox[1] / 12.0), w.bbox[0]))
+    sideways_share = upright / boxes if boxes >= SIDEWAYS_MIN_BOXES else 0.0
+    return words, sideways_share, quality
+
+
 def _ocr_words(image: np.ndarray) -> tuple[list[OCRWord], float, float]:
     """OCR one image. Returns words, the share of upright (sideways-text) boxes, and a quality score.
 
     The quality score is the summed confidence of lines that contain a real word, so a rotation that
     yields more confidently read text wins over one that yields a few lucky fragments.
     """
+    page_out = _predict_page(image, abort_if_sideways=None)
+    if page_out is not None:
+        res_dict, _, _ = page_out
+        return _words_from_ocr_lists(
+            res_dict.get("rec_texts", []),
+            res_dict.get("rec_scores", []),
+            res_dict.get("rec_polys", res_dict.get("dt_polys", [])),
+            res_dict.get("rec_word_spans", []),
+        )
+
     preds = _predict(image)
-    words: list[OCRWord] = []
-    boxes = 0
-    upright = 0
-    quality = 0.0
+    all_texts: list[Any] = []
+    all_scores: list[Any] = []
+    all_polys: list[Any] = []
+    all_spans: list[Any] = []
 
     for res in preds:
         data = res.json.get("res", res.json) if hasattr(res, "json") and isinstance(res.json, dict) else {}
@@ -379,60 +528,12 @@ def _ocr_words(image: np.ndarray) -> tuple[list[OCRWord], float, float]:
         dt_polys = data.get("rec_polys")
         if dt_polys is None:
             dt_polys = data.get("dt_polys", [])
+        all_texts.extend(rec_texts)
+        all_scores.extend(rec_scores)
+        all_polys.extend(dt_polys)
+        all_spans.extend(rec_word_spans)
 
-        for idx, raw_txt in enumerate(rec_texts):
-            txt = str(raw_txt).strip()
-            if not txt:
-                continue
-            score = float(rec_scores[idx]) if idx < len(rec_scores) else 0.85
-            if idx < len(dt_polys):
-                poly = np.asarray(dt_polys[idx], dtype=float)
-                x1, y1 = float(np.min(poly[:, 0])), float(np.min(poly[:, 1]))
-                x2, y2 = float(np.max(poly[:, 0])), float(np.max(poly[:, 1]))
-            else:
-                x1, y1, x2, y2 = 0.0, 0.0, 10.0, 10.0
-
-            boxes += 1
-            upright += int((y2 - y1) > 1.5 * (x2 - x1))
-            if sum(ch.isalpha() for ch in txt) >= 3:
-                quality += score
-
-            # Split multi-word OCR line boxes using exact CTC word spans when available,
-            # otherwise proportionally by token character length
-            parts = txt.split()
-            spans = rec_word_spans[idx] if idx < len(rec_word_spans) else []
-            if len(parts) <= 1:
-                words.append(OCRWord(text=txt, bbox=[round(x1, 1), round(y1, 1), round(x2, 1), round(y2, 1)], confidence=round(score, 4)))
-            elif len(spans) == len(parts):
-                span_w = max(x2 - x1, 1.0)
-                for p, (s0, s1) in zip(parts, spans):
-                    wx1 = x1 + span_w * float(s0)
-                    wx2 = max(wx1 + 1.0, x1 + span_w * float(s1))
-                    words.append(
-                        OCRWord(
-                            text=p,
-                            bbox=[round(wx1, 1), round(y1, 1), round(wx2, 1), round(y2, 1)],
-                            confidence=round(score, 4),
-                        )
-                    )
-            else:
-                total_chars = max(sum(len(p) for p in parts), 1)
-                cur_x = x1
-                span_w = max(x2 - x1, 1.0)
-                for p in parts:
-                    pw = span_w * (len(p) / total_chars)
-                    words.append(
-                        OCRWord(
-                            text=p,
-                            bbox=[round(cur_x, 1), round(y1, 1), round(cur_x + pw, 1), round(y2, 1)],
-                            confidence=round(score, 4),
-                        )
-                    )
-                    cur_x += pw
-
-    words.sort(key=lambda w: (round(w.bbox[1] / 12.0), w.bbox[0]))
-    sideways_share = upright / boxes if boxes >= SIDEWAYS_MIN_BOXES else 0.0
-    return words, sideways_share, quality
+    return _words_from_ocr_lists(all_texts, all_scores, all_polys, all_spans)
 
 
 def reocr_field_crop(bgr_image: np.ndarray, bbox: list[float]) -> tuple[str, float]:

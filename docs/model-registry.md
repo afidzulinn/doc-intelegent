@@ -61,6 +61,23 @@ Catatan `TensorrtExecutionProvider`: paket `onnxruntime-gpu==1.19.0` menyertakan
 
 Data mentah paritas kernel dan benchmark 60 dokumen tersimpan di `benchmarks/results/ocr-fp16-parity.json` dan `benchmarks/results/ocr-fp16-vs-fp32.json`.
 
+## Optimasi Native ONNX Pipeline, CV Proxy, dan Micro-Cascade (3 Des 2026)
+
+Dilanjutkan pada lapisan mesin inferensi (`app/ocr_fast.py`, `app/ocr.py`, `app/page_quality.py`, `app/ingest_worker.py`, `app/extractors.py`):
+
+1. **Native ONNX Runtime Pipeline (`FastPaddleOnnxPipeline`)**: melewati wrapper Python PaddleX sehingga cold startup turun dari **21-27 detik menjadi ~1,4-2,3 detik (~10x lebih cepat)**, deteksi dijalankan sekali per halaman (menghapus deteksi ganda `_detect_sideways_share`), orientasi garis di-probe maksimal 8 crop terlebar per halaman, dan batching pengenalan dikelompokkan berdasarkan rasio lebar (`REC_MAX_SPREAD=1,25`, `REC_MIN_W=160`) agar global self-attention SVTR tidak terdistorsi padding nol.
+2. **CV Proxy & Scale Floor**: deteksi perspektif/deskew dihitung pada proxy skala kecil (`<= 900 px`), persentil kualitas pakai histogram `O(256)` (`fast_u8_percentiles`), dan kartu kecil/hasil warp dinormalisasi ke lantai skala `factor = max(1,6, min(2,5, 620 / min_side))` dengan `INTER_LANCZOS4`.
+3. **Micro-Cascade & Pemulihan Crop Dua Arah**: crop dengan skor `< 0,88` (~1,2% crop) dapat diuji ulang dengan `PP-OCRv6_medium_rec` FP16 (`OCR_CASCADE_REC=auto`), worker mempertahankan thread CUDA persisten, dan ketidakcocokan NIK vs `tanggal_lahir` memicu re-OCR dua arah pada crop gambar.
+
+| Mesin (GPU RTX 3050, 60 dok) | Waktu FP32 (PaddleX) | Waktu FP16 (PaddleX) | Waktu Native Fast FP16 | Percepatan vs FP32 | Terbaca (/400) | Warmup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **PP-OCRv5 mobile** (`cascade=off`) | 38,62 dtk (644 ms/dok) | 17,91 dtk (298 ms/dok) | **11,66 dtk (194 ms/dok)** | **3,31x (-69,8%)** | **398 / 400** | 2,0 dtk |
+| **PP-OCRv5 mobile** (`cascade=auto`) | 38,62 dtk (644 ms/dok) | 17,91 dtk (298 ms/dok) | **12,53 dtk (209 ms/dok)** | **3,08x (-67,6%)** | **398 / 400** | 1,4 dtk |
+| **PP-OCRv6 small** (`cascade=off`) | 24,77 dtk (413 ms/dok) | 23,77 dtk (396 ms/dok) | **13,27 dtk (221 ms/dok)** | **1,87x (-46,4%)** | 396 / 400 | 1,9 dtk |
+| **PP-OCRv6 medium** (`cascade=off`) | 40,19 dtk (670 ms/dok) | 34,53 dtk (576 ms/dok) | **21,46 dtk (358 ms/dok)** | **1,87x (-46,6%)** | 397 / 400 | 2,3 dtk |
+
+Uji aplikasi penuh (`aplikasi:ppocrv5_mobile@gpu`, termasuk enkripsi Fernet, PostgreSQL, ekstraksi, dan validasi): turun dari **30,3 dtk (505 ms/dok)** -> **22,9 dtk (382 ms/dok)** -> **18,0 dtk (300 ms/dok, median 259 ms/dok, -40,6% end-to-end vs FP32)** dengan **406/422** benar otomatis, **13** benar dicek, **3** tertahan (turun dari 11), **0 salah lolos**, dan **80/80 NIK sah** (lebih cepat dari `OCRia-nano-1` GPU aplikasi 18,7 dtk dengan 0 salah lolos dibanding 12 salah lolos). Data mentah tersimpan di `benchmarks/results/ocr-machine-opt-gpu.json`.
+
 ## Ringkasan uji langsung PaddleOCR-VL-1.6 GGUF (1 Des 2026)
 
 Diukur lewat adaptor `app/vlm_adapter.py` (`llama-server.exe` di GPU RTX 3050 4 GB, VRAM tambahan terukur **1.889 MB**, kecepatan decode **153 sampai 168 token/detik**):

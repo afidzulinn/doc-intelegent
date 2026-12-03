@@ -205,6 +205,26 @@ def _build_pipeline(engine: OcrEngine, backend: str, device: str, precision: str
             gpu_memory_mb=settings.ocr_gpu_memory_mb,
         )
 
+    if backend == "onnxruntime":
+        from app.ocr_fast import FastPaddleOnnxPipeline
+
+        det_yml = model_path(engine.detection) / "inference.yml"
+        rec_yml = model_path(engine.recognition) / "inference.yml"
+        if det_yml.is_file() and rec_yml.is_file():
+            if device == "gpu":
+                expose_cuda_libraries()
+                det_fp16 = model_path(engine.detection) / FP16_FILENAME
+                probe = det_fp16 if (precision == "fp16" and det_fp16.is_file()) else (model_path(engine.detection) / "inference.onnx")
+                require_gpu(probe)
+            return FastPaddleOnnxPipeline(
+                engine,
+                device=device,
+                precision=precision,
+                threads=CPU_THREADS,
+                gpu_memory_mb=settings.ocr_gpu_memory_mb,
+                enable_cascade=(settings.ocr_cascade_rec != "off"),
+            )
+
     os.environ["PADDLE_PDX_CACHE_HOME"] = str(settings.paddle_cache_dir.resolve())
     os.environ["PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK"] = "True"
     from paddleocr import PaddleOCR
@@ -213,6 +233,7 @@ def _build_pipeline(engine: OcrEngine, backend: str, device: str, precision: str
     common: dict[str, Any] = {
         "text_detection_model_name": engine.detection,
         "text_recognition_model_name": engine.recognition,
+        "textline_orientation_batch_size": 8,
         "use_doc_orientation_classify": False,
         "use_doc_unwarping": False,
         "use_textline_orientation": True,

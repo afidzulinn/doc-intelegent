@@ -449,28 +449,38 @@ def extract_ktp_fields(
                     is_sensitive=True,
                 )
 
-    # Cross-check NIK DDMMYY against extracted tanggal_lahir; re-OCR crop or route to review on mismatch
+    # Bidirectional cross-check between NIK DDMMYY and tanggal_lahir; re-OCR whichever crop is inconsistent
     nik_cand = found.get("nik")
     tgl_cand = found.get("tanggal_lahir")
-    if (
-        nik_cand is not None
-        and tgl_cand is not None
-        and nik_cand.field_value
-        and tgl_cand.field_value
-        and DATE_YMD_RE.match(tgl_cand.field_value)
-        and not _nik_matches_birthdate(nik_cand.field_value, tgl_cand.field_value)
-    ):
-        recovered = False
-        if enable_crop_reocr and page_image is not None and nik_cand.bbox is not None:
-            crop_txt, crop_conf = reocr_field_crop(page_image, nik_cand.bbox)
-            crop_compact = crop_txt.replace(" ", "").translate(AMBIGUOUS_CHAR_MAP)
-            if is_valid_indonesian_nik_format(crop_compact) and _nik_matches_birthdate(crop_compact, tgl_cand.field_value):
-                nik_cand.field_value = str(crop_compact)
-                nik_cand.confidence = crop_conf
-                nik_cand.status = "ditemukan" if crop_conf >= review_threshold else "perlu_verifikasi"
-                recovered = True
-        if not recovered:
-            nik_cand.status = "perlu_verifikasi"
+    if nik_cand is not None and tgl_cand is not None and nik_cand.field_value:
+        tgl_is_iso = bool(tgl_cand.field_value and DATE_YMD_RE.match(tgl_cand.field_value))
+        consistent = tgl_is_iso and _nik_matches_birthdate(nik_cand.field_value, tgl_cand.field_value)
+        if not consistent:
+            recovered = False
+            if tgl_is_iso and enable_crop_reocr and page_image is not None and nik_cand.bbox is not None:
+                crop_txt, crop_conf = reocr_field_crop(page_image, nik_cand.bbox)
+                crop_compact = crop_txt.replace(" ", "").translate(AMBIGUOUS_CHAR_MAP)
+                if is_valid_indonesian_nik_format(crop_compact) and _nik_matches_birthdate(crop_compact, tgl_cand.field_value):
+                    nik_cand.field_value = str(crop_compact)
+                    nik_cand.confidence = crop_conf
+                    nik_cand.status = "ditemukan" if crop_conf >= review_threshold else "perlu_verifikasi"
+                    recovered = True
+            if (
+                not recovered
+                and is_valid_indonesian_nik_format(nik_cand.field_value)
+                and enable_crop_reocr
+                and page_image is not None
+                and tgl_cand.bbox is not None
+            ):
+                crop_txt, crop_conf = reocr_field_crop(page_image, tgl_cand.bbox)
+                crop_iso = _normalize_date_iso(crop_txt)
+                if crop_iso and _nik_matches_birthdate(nik_cand.field_value, crop_iso):
+                    tgl_cand.field_value = crop_iso
+                    tgl_cand.confidence = crop_conf
+                    tgl_cand.status = "ditemukan" if crop_conf >= review_threshold else "perlu_verifikasi"
+                    recovered = True
+            if not recovered and tgl_is_iso:
+                nik_cand.status = "perlu_verifikasi"
 
     for required in ("nik", "nama", "tanggal_lahir", "alamat"):
         if required not in found:

@@ -15,12 +15,17 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict, dataclass
-from typing import Any
+from typing import Any, Sequence
 
 import cv2
 import numpy as np
 
 LOW_RESOLUTION_MIN_SIDE = 320
+GEOMETRY_PROXY_MAX_SIDE = 900
+SCALE_FLOOR_MIN_SIDE = 600
+SCALE_FLOOR_TARGET_SIDE = 620
+SCALE_FLOOR_MAX_LONG = 1050
+SCALE_FLOOR_MAX_FACTOR = 2.5
 CLAHE_ILLUM_STD_THRESHOLD = 28.0
 CLAHE_LOW_CONTRAST_THRESHOLD = 110.0
 CLAHE_GLARE_RATIO_THRESHOLD = 0.12
@@ -112,23 +117,33 @@ def map_bbox_with_homography(
     return [round(ox1, 1), round(oy1, 1), round(ox2, 1), round(oy2, 1)]
 
 
-def measure_page_quality(bgr_image: np.ndarray) -> PageQualityMetrics:
+def fast_u8_percentiles(gray: np.ndarray, percentiles: Sequence[float]) -> list[float]:
+    """Exact O(256) quantiles on a uint8 grayscale image via OpenCV histogram CDF."""
+    hist = cv2.calcHist([gray], [0], None, [256], [0, 256]).ravel()
+    cdf = np.cumsum(hist)
+    total = float(cdf[-1])
+    if total <= 0.0:
+        return [0.0 for _ in percentiles]
+    return [float(min(255, int(np.searchsorted(cdf, (float(q) / 100.0) * total)))) for q in percentiles]
+
+
+def measure_page_quality(bgr_image: np.ndarray, *, gray: np.ndarray | None = None) -> PageQualityMetrics:
     """Measure blur, contrast, illumination uniformity, glare, and ink coverage on a BGR page."""
     h, w = bgr_image.shape[:2]
-    gray = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2GRAY)
+    gray_img = gray if gray is not None else cv2.cvtColor(bgr_image, cv2.COLOR_BGR2GRAY)
 
-    # Downsample very large pages for fast, scale-consistent global statistics
+    # Downsample large pages for fast, scale-consistent global statistics
     long_side = max(h, w, 1)
-    if long_side > 1600:
-        scale = 1600.0 / float(long_side)
-        sample = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    if long_side > 1200:
+        scale = 1200.0 / float(long_side)
+        sample = cv2.resize(gray_img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
     else:
-        sample = gray
+        sample = gray_img
 
     blur_var = float(cv2.Laplacian(sample, cv2.CV_64F).var())
     # Sparse documents (letters, certificates) often have only 1-3% ink pixels,
     # so use p01..p99 (and p00.5 fallback) rather than p05..p95 to measure true text contrast.
-    p005, p01, p99 = np.percentile(sample, [0.5, 1.0, 99.0])
+    p005, p01, p99 = fast_u8_percentiles(sample, (0.5, 1.0, 99.0))
     contrast = float(max(p99 - p01, p99 - p005))
 
     # Spatial illumination unevenness across an 8x8 background grid (using local high-percentile paper level)
