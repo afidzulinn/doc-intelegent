@@ -26,6 +26,7 @@ import yaml
 from app.ocr_engines import LINE_ORIENTATION_MODEL, OcrEngine, model_path
 from app.ocr_fp16 import FP16_FILENAME, FP32_FILENAME
 from app.ocr_gpu import CPU_PROVIDER, expose_cuda_libraries, gpu_engine_config
+from app.ocr_openvino import INTEL_DEVICES, OpenVinoSession
 
 REC_IMG_H = 48
 REC_MAX_W = 3200
@@ -94,6 +95,10 @@ def _create_ort_session(
     threads: int,
     gpu_memory_mb: int,
 ) -> Any:
+    if device in INTEL_DEVICES:
+        # OpenVINO picks the compute precision itself (INFERENCE_PRECISION_HINT), so always read the FP32 graph
+        return OpenVinoSession(onnx_path.with_name(FP32_FILENAME), device=device, threads=threads)
+
     import onnxruntime as ort
 
     opts = ort.SessionOptions()

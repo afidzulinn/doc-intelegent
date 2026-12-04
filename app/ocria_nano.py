@@ -31,6 +31,7 @@ import cv2
 import numpy as np
 
 from app.ocr_gpu import CPU_PROVIDER, CUDA_PROVIDER, expose_cuda_libraries, gpu_engine_config, require_gpu
+from app.ocr_openvino import INTEL_DEVICES, OpenVinoSession
 
 GROUPS: tuple[str, ...] = ("latin", "cjk", "rtl", "world")
 DET_LONG_SIDE = 1600
@@ -84,6 +85,9 @@ def ocria_files_present(model_dir: Path) -> bool:
 
 
 def _create_session(model_path: Path, *, device: str, threads: int, gpu_memory_mb: int) -> Any:
+    if device in INTEL_DEVICES:
+        return OpenVinoSession(model_path, device=device, threads=threads)
+
     import onnxruntime as ort
 
     opts = ort.SessionOptions()

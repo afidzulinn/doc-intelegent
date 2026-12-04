@@ -37,6 +37,9 @@ dev = [
     "pytest>=7.4.0",
     "pytest-asyncio>=0.21.0",
 ]
+openvino = [
+    "openvino==2026.5.0",  # experiment: OCR_DEVICE=intel_cpu|intel_gpu (app.ocr_openvino)
+]
 complex-tables = [
     "docling==2.60.1",
     "transformers>=4.56,<5",

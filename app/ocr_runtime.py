@@ -26,6 +26,7 @@ from app.config import settings
 from app.ocr_engines import LINE_ORIENTATION_MODEL, OcrEngine, active_engine, is_installed, model_path, ocria_nano_dir
 from app.ocr_fp16 import FP16_FILENAME
 from app.ocr_gpu import expose_cuda_libraries, gpu_engine_config, require_gpu
+from app.ocr_openvino import INTEL_DEVICES
 
 COMPONENTS = ("text_detection", "text_recognition", "textline_orientation")
 CPU_THREADS = min(os.cpu_count() or 4, 8)
@@ -58,6 +59,8 @@ def choose_precision(engine: OcrEngine, backend: str, device: str) -> str:
     wanted = settings.ocr_precision
     if wanted not in ("auto", "fp16", "fp32"):
         raise ValueError(f"OCR_PRECISION tidak dikenal: {wanted}")
+    if device in INTEL_DEVICES:
+        return "fp16" if device == "intel_gpu" and wanted == "fp16" else "fp32"  # see app.ocr_openvino.precision_hint
     if device != "gpu" or backend != "onnxruntime" or engine.kind != "paddle":
         return "fp32"
     if wanted == "fp32":
@@ -90,10 +93,12 @@ def choose_backend(engine: OcrEngine) -> str:
 
 def choose_device(backend: str) -> str:
     wanted = settings.ocr_device
-    if wanted not in ("cpu", "gpu"):
+    if wanted not in ("cpu", "gpu", *INTEL_DEVICES):
         raise ValueError(f"OCR_DEVICE tidak dikenal: {wanted}")
     if wanted == "gpu" and backend != "onnxruntime":
         raise ValueError("OCR_DEVICE=gpu hanya tersedia lewat ONNX Runtime; berkas inference.onnx mesin ini belum lengkap")
+    if wanted in INTEL_DEVICES and backend != "onnxruntime":
+        raise ValueError(f"OCR_DEVICE={wanted} membaca berkas inference.onnx; berkas mesin ini belum lengkap")
     return wanted
 
 
@@ -195,6 +200,8 @@ def load_cpu_copy(loaded: LoadedOcr) -> Any:
 
 
 def _build_pipeline(engine: OcrEngine, backend: str, device: str, precision: str = "fp32") -> Any:
+    if device in INTEL_DEVICES:
+        return _build_openvino_pipeline(engine, device, precision)
     if engine.kind == "ocria_nano":
         from app.ocria_nano import OcriaNanoPipeline
 
@@ -246,3 +253,26 @@ def _build_pipeline(engine: OcrEngine, backend: str, device: str, precision: str
     pipeline = PaddleOCR(cpu_threads=4, enable_mkldnn=False, **common)
     _accelerate_recognition(pipeline, model_dirs, engine.recognition)
     return pipeline
+
+
+def _build_openvino_pipeline(engine: OcrEngine, device: str, precision: str) -> Any:
+    """Experiment: OCRia-nano-1, or the native PP-OCR fast pipeline (needs inference.yml), on OpenVINO sessions."""
+    from app.ocr_fast import FastPaddleOnnxPipeline
+
+    if engine.kind == "ocria_nano":
+        from app.ocria_nano import OcriaNanoPipeline
+
+        return OcriaNanoPipeline(ocria_nano_dir(), device=device, threads=CPU_THREADS)
+    if engine.kind != "paddle":
+        raise ValueError(f"OCR_DEVICE={device} belum didukung untuk {engine.label}")
+    for name in (engine.detection, engine.recognition):
+        if not (model_path(name) / "inference.yml").is_file():
+            raise FileNotFoundError(f"OCR_DEVICE={device} membutuhkan {model_path(name) / 'inference.yml'}")
+    return FastPaddleOnnxPipeline(
+        engine,
+        device=device,
+        precision=precision,
+        threads=CPU_THREADS,
+        gpu_memory_mb=settings.ocr_gpu_memory_mb,
+        enable_cascade=False,  # the cascade is tuned for the CUDA FP16 path
+    )
