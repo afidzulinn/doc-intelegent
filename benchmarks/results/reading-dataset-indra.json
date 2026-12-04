@@ -1,0 +1,678 @@
+{
+  "suite": "reading-by-sample-size",
+  "date": "2026-12-04",
+  "machine": {
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "cores": 10,
+    "threads": 16,
+    "ram_gb": 15.7
+  },
+  "source": "2 berkas pindaian dari folder dataset, tanpa kunci jawaban; hanya hitungan dan waktu yang disimpan",
+  "runs": [
+    {
+      "mode": "teks",
+      "key": "ppocrv5_mobile",
+      "model": "PP-OCRv5 mobile",
+      "device": "CPU",
+      "backend": "onnxruntime",
+      "warmup_seconds": 1.5,
+      "reads_moved_to_cpu": 0,
+      "documents_read": 2,
+      "by_sample_size": [
+        {
+          "documents": 1,
+          "kinds": {
+            "pdf": 1
+          },
+          "seconds_total": 28.8,
+          "ms_per_document": 28792,
+          "ms_median_per_document": 28792,
+          "values": 0,
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "kata": 277
+          },
+          "ms_per_page": 9597
+        },
+        {
+          "documents": 2,
+          "kinds": {
+            "pdf": 2
+          },
+          "seconds_total": 45.5,
+          "ms_per_document": 22764,
+          "ms_median_per_document": 22764,
+          "values": 0,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "kata": 533
+          },
+          "ms_per_page": 9106
+        }
+      ],
+      "by_kind": {
+        "pdf": {
+          "documents": 2,
+          "ms_slowest": 28792,
+          "ms_per_document": 22764,
+          "ms_median_per_document": 22764,
+          "values": 0,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "kata": 533
+          },
+          "ms_per_page": 9106
+        }
+      },
+      "examples": [],
+      "per_document": [
+        {
+          "name": "berkas-1",
+          "kind": "pdf",
+          "seconds": 28.792,
+          "outcomes": {},
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "kata": 277
+          }
+        },
+        {
+          "name": "berkas-2",
+          "kind": "pdf",
+          "seconds": 16.737,
+          "outcomes": {},
+          "counts": {
+            "halaman": 2,
+            "halaman_dipindai": 2,
+            "kata": 256
+          }
+        }
+      ]
+    },
+    {
+      "mode": "teks",
+      "key": "ppocrv6_small",
+      "model": "PP-OCRv6 small",
+      "device": "CPU",
+      "backend": "onnxruntime",
+      "warmup_seconds": 2.0,
+      "reads_moved_to_cpu": 0,
+      "documents_read": 2,
+      "by_sample_size": [
+        {
+          "documents": 1,
+          "kinds": {
+            "pdf": 1
+          },
+          "seconds_total": 19.1,
+          "ms_per_document": 19124,
+          "ms_median_per_document": 19124,
+          "values": 0,
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "kata": 276,
+            "kata_sama_dengan_acuan": 257,
+            "kata_acuan": 277
+          },
+          "ms_per_page": 6375
+        },
+        {
+          "documents": 2,
+          "kinds": {
+            "pdf": 2
+          },
+          "seconds_total": 24.0,
+          "ms_per_document": 12022,
+          "ms_median_per_document": 12022,
+          "values": 0,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "kata": 521,
+            "kata_sama_dengan_acuan": 483,
+            "kata_acuan": 533
+          },
+          "ms_per_page": 4809
+        }
+      ],
+      "by_kind": {
+        "pdf": {
+          "documents": 2,
+          "ms_slowest": 19124,
+          "ms_per_document": 12022,
+          "ms_median_per_document": 12022,
+          "values": 0,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "kata": 521,
+            "kata_sama_dengan_acuan": 483,
+            "kata_acuan": 533
+          },
+          "ms_per_page": 4809
+        }
+      },
+      "examples": [],
+      "per_document": [
+        {
+          "name": "berkas-1",
+          "kind": "pdf",
+          "seconds": 19.124,
+          "outcomes": {},
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "kata": 276,
+            "kata_sama_dengan_acuan": 257,
+            "kata_acuan": 277
+          }
+        },
+        {
+          "name": "berkas-2",
+          "kind": "pdf",
+          "seconds": 4.92,
+          "outcomes": {},
+          "counts": {
+            "halaman": 2,
+            "halaman_dipindai": 2,
+            "kata": 245,
+            "kata_sama_dengan_acuan": 226,
+            "kata_acuan": 256
+          }
+        }
+      ]
+    },
+    {
+      "mode": "aplikasi",
+      "key": "ppocrv5_mobile",
+      "model": "PP-OCRv5 mobile + aturan pengambil nilai",
+      "device": "CPU",
+      "backend": "onnxruntime",
+      "warmup_seconds": 23.1,
+      "documents_ready": 0,
+      "documents_for_review": 2,
+      "documents_failed": 0,
+      "reads_moved_to_cpu": 0,
+      "documents_read": 2,
+      "by_sample_size": [
+        {
+          "documents": 1,
+          "kinds": {
+            "kk": 1
+          },
+          "seconds_total": 112.4,
+          "ms_per_document": 112386,
+          "ms_median_per_document": 112386,
+          "values": 0,
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "nilai_terisi": 3,
+            "nilai_diterima_otomatis": 3,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 2,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "ms_per_page": 37462
+        },
+        {
+          "documents": 2,
+          "kinds": {
+            "kk": 1,
+            "ktp": 1
+          },
+          "seconds_total": 122.5,
+          "ms_per_document": 61227,
+          "ms_median_per_document": 61227,
+          "values": 0,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "nilai_terisi": 12,
+            "nilai_diterima_otomatis": 10,
+            "nilai_perlu_dicek": 3,
+            "baris_kk": 10,
+            "baris_kk_perlu_dicek": 3,
+            "nik_ditemukan": 12,
+            "nik_format_sah": 12
+          },
+          "ms_per_page": 24491
+        }
+      ],
+      "by_kind": {
+        "kk": {
+          "documents": 1,
+          "ms_slowest": 112386,
+          "ms_per_document": 112386,
+          "ms_median_per_document": 112386,
+          "values": 0,
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "nilai_terisi": 3,
+            "nilai_diterima_otomatis": 3,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 2,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "ms_per_page": 37462
+        },
+        "ktp": {
+          "documents": 1,
+          "ms_slowest": 10068,
+          "ms_per_document": 10068,
+          "ms_median_per_document": 10068,
+          "values": 0,
+          "counts": {
+            "halaman": 2,
+            "halaman_dipindai": 2,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 1,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "ms_per_page": 5034
+        }
+      },
+      "examples": [],
+      "per_document": [
+        {
+          "name": "berkas-1",
+          "kind": "kk",
+          "seconds": 112.386,
+          "outcomes": {},
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "nilai_terisi": 3,
+            "nilai_diterima_otomatis": 3,
+            "nilai_perlu_dicek": 1,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 2,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "page_seconds": 108.336,
+          "status": "needs_review"
+        },
+        {
+          "name": "berkas-2",
+          "kind": "ktp",
+          "seconds": 10.068,
+          "outcomes": {},
+          "counts": {
+            "halaman": 2,
+            "halaman_dipindai": 2,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 1,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "page_seconds": 9.604,
+          "status": "needs_review"
+        }
+      ]
+    },
+    {
+      "mode": "aplikasi",
+      "key": "ppocrv6_small",
+      "model": "PP-OCRv6 small + aturan pengambil nilai",
+      "device": "CPU",
+      "backend": "onnxruntime",
+      "warmup_seconds": 2.2,
+      "documents_ready": 0,
+      "documents_for_review": 2,
+      "documents_failed": 0,
+      "reads_moved_to_cpu": 0,
+      "documents_read": 2,
+      "by_sample_size": [
+        {
+          "documents": 1,
+          "kinds": {
+            "kk": 1
+          },
+          "seconds_total": 30.1,
+          "ms_per_document": 30057,
+          "ms_median_per_document": 30057,
+          "values": 0,
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "nilai_terisi": 8,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 2,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "ms_per_page": 10019
+        },
+        {
+          "documents": 2,
+          "kinds": {
+            "kk": 1,
+            "ktp": 1
+          },
+          "seconds_total": 32.7,
+          "ms_per_document": 16328,
+          "ms_median_per_document": 16328,
+          "values": 0,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "nilai_terisi": 17,
+            "nilai_diterima_otomatis": 15,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 10,
+            "baris_kk_perlu_dicek": 3,
+            "nik_ditemukan": 12,
+            "nik_format_sah": 12
+          },
+          "ms_per_page": 6531
+        }
+      ],
+      "by_kind": {
+        "kk": {
+          "documents": 1,
+          "ms_slowest": 30057,
+          "ms_per_document": 30057,
+          "ms_median_per_document": 30057,
+          "values": 0,
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "nilai_terisi": 8,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 2,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "ms_per_page": 10019
+        },
+        "ktp": {
+          "documents": 1,
+          "ms_slowest": 2599,
+          "ms_per_document": 2599,
+          "ms_median_per_document": 2599,
+          "values": 0,
+          "counts": {
+            "halaman": 2,
+            "halaman_dipindai": 2,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 1,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "ms_per_page": 1300
+        }
+      },
+      "examples": [],
+      "per_document": [
+        {
+          "name": "berkas-1",
+          "kind": "kk",
+          "seconds": 30.057,
+          "outcomes": {},
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "nilai_terisi": 8,
+            "nilai_diterima_otomatis": 8,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 2,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "page_seconds": 29.908,
+          "status": "needs_review"
+        },
+        {
+          "name": "berkas-2",
+          "kind": "ktp",
+          "seconds": 2.599,
+          "outcomes": {},
+          "counts": {
+            "halaman": 2,
+            "halaman_dipindai": 2,
+            "nilai_terisi": 9,
+            "nilai_diterima_otomatis": 7,
+            "nilai_perlu_dicek": 2,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 1,
+            "nik_ditemukan": 6,
+            "nik_format_sah": 6
+          },
+          "page_seconds": 2.288,
+          "status": "needs_review"
+        }
+      ]
+    },
+    {
+      "mode": "teks",
+      "key": "indra",
+      "model": "Indra OCR 1.2.0",
+      "device": "CPU",
+      "backend": "onnxruntime",
+      "warmup_seconds": 15.3,
+      "reads_moved_to_cpu": 0,
+      "documents_read": 2,
+      "by_sample_size": [
+        {
+          "documents": 1,
+          "kinds": {
+            "pdf": 1
+          },
+          "seconds_total": 106.6,
+          "ms_per_document": 106629,
+          "ms_median_per_document": 106629,
+          "values": 0,
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "kata": 266
+          },
+          "ms_per_page": 35543
+        },
+        {
+          "documents": 2,
+          "kinds": {
+            "pdf": 2
+          },
+          "seconds_total": 148.9,
+          "ms_per_document": 74440,
+          "ms_median_per_document": 74440,
+          "values": 0,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "kata": 506
+          },
+          "ms_per_page": 29776
+        }
+      ],
+      "by_kind": {
+        "pdf": {
+          "documents": 2,
+          "ms_slowest": 106629,
+          "ms_per_document": 74440,
+          "ms_median_per_document": 74440,
+          "values": 0,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "kata": 506
+          },
+          "ms_per_page": 29776
+        }
+      },
+      "examples": [],
+      "per_document": [
+        {
+          "name": "berkas-1",
+          "kind": "pdf",
+          "seconds": 106.629,
+          "outcomes": {},
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "kata": 266
+          }
+        },
+        {
+          "name": "berkas-2",
+          "kind": "pdf",
+          "seconds": 42.25,
+          "outcomes": {},
+          "counts": {
+            "halaman": 2,
+            "halaman_dipindai": 2,
+            "kata": 240
+          }
+        }
+      ]
+    },
+    {
+      "mode": "aplikasi",
+      "key": "indra",
+      "model": "Indra OCR 1.2.0 + aturan pengambil nilai",
+      "device": "CPU",
+      "backend": "onnxruntime",
+      "warmup_seconds": 17.1,
+      "documents_ready": 0,
+      "documents_for_review": 2,
+      "documents_failed": 0,
+      "reads_moved_to_cpu": 0,
+      "documents_read": 2,
+      "by_sample_size": [
+        {
+          "documents": 1,
+          "kinds": {
+            "dokumen_umum": 1
+          },
+          "seconds_total": 106.2,
+          "ms_per_document": 106164,
+          "ms_median_per_document": 106164,
+          "values": 0,
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 2,
+            "nik_ditemukan": 5,
+            "nik_format_sah": 5
+          },
+          "ms_per_page": 35388
+        },
+        {
+          "documents": 2,
+          "kinds": {
+            "dokumen_umum": 2
+          },
+          "seconds_total": 146.1,
+          "ms_per_document": 73032,
+          "ms_median_per_document": 73032,
+          "values": 0,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 10,
+            "baris_kk_perlu_dicek": 3,
+            "nik_ditemukan": 10,
+            "nik_format_sah": 10
+          },
+          "ms_per_page": 29213
+        }
+      ],
+      "by_kind": {
+        "dokumen_umum": {
+          "documents": 2,
+          "ms_slowest": 106164,
+          "ms_per_document": 73032,
+          "ms_median_per_document": 73032,
+          "values": 0,
+          "counts": {
+            "halaman": 5,
+            "halaman_dipindai": 5,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 10,
+            "baris_kk_perlu_dicek": 3,
+            "nik_ditemukan": 10,
+            "nik_format_sah": 10
+          },
+          "ms_per_page": 29213
+        }
+      },
+      "examples": [],
+      "per_document": [
+        {
+          "name": "berkas-1",
+          "kind": "dokumen_umum",
+          "seconds": 106.164,
+          "outcomes": {},
+          "counts": {
+            "halaman": 3,
+            "halaman_dipindai": 3,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 2,
+            "nik_ditemukan": 5,
+            "nik_format_sah": 5
+          },
+          "page_seconds": 104.268,
+          "status": "needs_review"
+        },
+        {
+          "name": "berkas-2",
+          "kind": "dokumen_umum",
+          "seconds": 39.9,
+          "outcomes": {},
+          "counts": {
+            "halaman": 2,
+            "halaman_dipindai": 2,
+            "nilai_terisi": 0,
+            "nilai_diterima_otomatis": 0,
+            "nilai_perlu_dicek": 0,
+            "baris_kk": 5,
+            "baris_kk_perlu_dicek": 1,
+            "nik_ditemukan": 5,
+            "nik_format_sah": 5
+          },
+          "page_seconds": 38.622,
+          "status": "needs_review"
+        }
+      ]
+    }
+  ]
+}

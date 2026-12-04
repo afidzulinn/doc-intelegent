@@ -1,5 +1,6 @@
 .venv/
 .venv-docling/
+.venv-indra/
 node_modules/
 web/node_modules/
 0.26.0

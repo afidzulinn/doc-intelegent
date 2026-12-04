@@ -25,10 +25,12 @@ class OcrEngine:
     note: str
     detection: str
     recognition: str
-    kind: str = "paddle"  # "paddle" | "ocria_nano"
+    kind: str = "paddle"  # "paddle" | "ocria_nano" | "indra"
 
     @property
     def models(self) -> tuple[str, ...]:
+        if self.kind == "indra":
+            return (self.detection, "order.onnx", self.recognition)
         if self.kind == "ocria_nano":
             return (self.detection, "router.onnx", self.recognition)
         return (self.detection, self.recognition, LINE_ORIENTATION_MODEL)
@@ -66,6 +68,14 @@ ENGINES: dict[str, OcrEngine] = {
             "rec_latin.onnx",
             kind="ocria_nano",
         ),
+        OcrEngine(
+            "indra",
+            "Indra OCR 1.2.0",
+            "Datalab, pipeline ONNX khusus prosesor. Berjalan di .venv-indra tersendiri (app/ocr_indra.py).",
+            "det.onnx",
+            "rec.onnx",
+            kind="indra",
+        ),
     )
 }
 DEFAULT_ENGINE = "ppocrv5_mobile"
@@ -84,6 +94,10 @@ def model_path(name: str) -> Path:
 
 
 def is_installed(engine: OcrEngine) -> bool:
+    if engine.kind == "indra":
+        from app.ocr_indra import indra_installed
+
+        return indra_installed()
     if engine.kind == "ocria_nano":
         from app.ocria_nano import ocria_files_present
 

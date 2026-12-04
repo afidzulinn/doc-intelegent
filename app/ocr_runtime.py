@@ -42,7 +42,7 @@ class LoadedOcr:
 
 
 def onnx_available(engine: OcrEngine) -> bool:
-    if engine.kind == "ocria_nano":
+    if engine.kind != "paddle":
         return is_installed(engine)
     return all((model_path(name) / "inference.onnx").is_file() for name in engine.models)
 
@@ -80,6 +80,10 @@ def choose_backend(engine: OcrEngine) -> str:
             raise ValueError("OCRia-nano-1 hanya berjalan lewat ONNX Runtime")
         if not onnx_available(engine):
             raise FileNotFoundError(f"Berkas ONNX OCRia-nano-1 belum lengkap di {ocria_nano_dir()}")
+        return "onnxruntime"
+    if engine.kind == "indra":
+        if not is_installed(engine):
+            raise FileNotFoundError("Indra belum terpasang: butuh .venv-indra dan models/indra (lihat app/ocr_indra.py)")
         return "onnxruntime"
     if wanted == "onnxruntime" and not onnx_available(engine):
         raise FileNotFoundError(f"Berkas inference.onnx untuk {engine.label} belum lengkap di {model_path(engine.detection).parent}")
@@ -195,6 +199,12 @@ def load_cpu_copy(loaded: LoadedOcr) -> Any:
 
 
 def _build_pipeline(engine: OcrEngine, backend: str, device: str, precision: str = "fp32") -> Any:
+    if engine.kind == "indra":
+        if device != "cpu":
+            raise ValueError("Indra OCR hanya berjalan di prosesor; pilih OCR_DEVICE=cpu")
+        from app.ocr_indra import IndraPipeline
+
+        return IndraPipeline(threads=CPU_THREADS)
     if engine.kind == "ocria_nano":
         from app.ocria_nano import OcriaNanoPipeline
 

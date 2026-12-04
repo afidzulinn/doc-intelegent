@@ -89,6 +89,8 @@ def validation_error(config: LaunchConfig) -> str | None:
         return f"Berkas model {engine.label} belum ada di folder models/paddleocr."
     if config.ocr_device not in ("cpu", "gpu"):
         return "Pilihan perangkat baca tidak dikenal."
+    if config.ocr_device == "gpu" and engine.kind == "indra":
+        return f"{engine.label} hanya berjalan di prosesor."
     if config.ocr_device == "gpu" and not onnx_available(engine):
         return f"{engine.label} belum punya berkas inference.onnx, jadi belum bisa dibaca di kartu grafis."
     if config.ocr_device == "gpu" and not gpu_runtime_available():

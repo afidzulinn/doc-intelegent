@@ -41,6 +41,7 @@ MODELS: dict[str, dict[str, str]] = {
     "ppocrv6_small": {"name": "PP-OCRv6 small", "role": "OCR generasi baru, ringan", "size": "7,7 juta parameter (29,6 MB)", "license": "Apache-2.0", "runtime": "ONNX Runtime"},
     "ppocrv6_medium": {"name": "PP-OCRv6 medium", "role": "OCR generasi baru, teliti", "size": "34,5 juta parameter (132,2 MB)", "license": "Apache-2.0", "runtime": "ONNX Runtime"},
     "ocria_nano": {"name": "OCRia-nano-1", "role": "OCR + router skrip ringan (LlamaIndex)", "size": "8,1 juta param (1,4 MB Latin)", "license": "Open RAIL-M (komersial > USD 2 jt berbayar)", "runtime": "ONNX Runtime"},
+    "indra": {"name": "Indra OCR 1.2.0", "role": "Pipeline OCR khusus prosesor (Datalab)", "size": "85 MB ONNX tanpa model matematika", "license": "Modified OpenRAIL-M", "runtime": "ONNX Runtime 1.32 (venv terpisah)"},
     "paddleocr_vl": {"name": "PaddleOCR-VL-1.5", "role": "Model penglihatan, baca halaman penuh", "size": "0,9 miliar parameter", "license": "Apache-2.0", "runtime": "llama.cpp"},
     "paddleocr_vl_1_6": {"name": "PaddleOCR-VL-1.6", "role": "Model penglihatan, baca halaman penuh", "size": "0,9 miliar parameter", "license": "Apache-2.0", "runtime": "llama.cpp"},
     "paddleocr_vl_1_6+layout": {"name": "PaddleOCR-VL-1.6 + PP-DocLayoutV3", "role": "Halaman bertabel dipotong per blok dulu", "size": "0,9 miliar + model tata letak 133 MB", "license": "Apache-2.0", "runtime": "llama.cpp + Paddle"},
