@@ -15,7 +15,7 @@ import re
 from dataclasses import dataclass
 
 from app.certificate_schemas import BASE_FIELDS, CertificateSchema, FieldSpec
-from app.extractors import ExtractedFieldCandidate, _normalize_date_iso, _union_bbox
+from app.extractors import ExtractedFieldCandidate, _normalize_date_iso, _union_bbox, fix_acronym_l, has_glued_words, label_pattern
 import numpy as np
 
 from app.ocr import OCRWord, reocr_field_crop
@@ -46,7 +46,7 @@ class _LineInfo:
 
 
 def _alias_pattern(alias: str) -> re.Pattern[str]:
-    return re.compile(rf"(?<![A-Z0-9]){re.escape(alias)}(?![A-Z0-9])")
+    return label_pattern(alias)
 
 
 def _parse_number(raw: str) -> float | None:
@@ -104,7 +104,8 @@ def normalize_field_value(spec: FieldSpec, raw: str) -> tuple[str, bool]:
     cleaned = re.sub(r"(?<![A-Za-z0-9])J[I1|!]\.(?=\s)", "Jl.", cleaned)
     if "alamat" in spec.name or "lokasi" in spec.name:
         cleaned = re.sub(r"(?<![A-Za-z0-9.])J\.(?=\s+[A-Z])", "Jl.", cleaned)
-    return cleaned, len(cleaned) >= 2 and any(ch.isalnum() for ch in cleaned)
+    cleaned = fix_acronym_l(cleaned)
+    return cleaned, len(cleaned) >= 2 and any(ch.isalnum() for ch in cleaned) and not has_glued_words(cleaned)
 
 
 def _compact(value: str) -> str:

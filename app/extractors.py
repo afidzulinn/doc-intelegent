@@ -24,12 +24,35 @@ _MONTH_WORD = (
     r"(?:jan(?:uar[iy])?|feb(?:ruar[iy])?|mar(?:et|ch)?|apr(?:il)?|mei|may|jun[ie]?|jul[iy]?|"
     r"agu(?:stus)?|aug(?:ust)?|sep(?:tember)?|okt(?:ober)?|oct(?:ober)?|nov(?:ember)?|des(?:ember)?|dec(?:ember)?)"
 )
-# "2 Oktober 2026" (day first) or "October 2, 2026" (month first)
+# "2 Oktober 2026" (day first) or "October 2, 2026" (month first). Spaces are optional because
+# PP-OCRv6 often drops them ("19Februari 2024", "November27, 2019").
 MONTH_NAME_DATE_RE = re.compile(
-    rf"\b(?:(?P<d1>\d{{1,2}})\s+(?P<m1>{_MONTH_WORD})\s+(?P<y1>\d{{4}})"
-    rf"|(?P<m2>{_MONTH_WORD})\s+(?P<d2>\d{{1,2}})\s*,?\s*(?P<y2>\d{{4}}))\b",
+    rf"\b(?:(?P<d1>\d{{1,2}})\s*(?P<m1>{_MONTH_WORD})\s*(?P<y1>\d{{4}})"
+    rf"|(?P<m2>{_MONTH_WORD})\s*(?P<d2>\d{{1,2}})\s*,?\s*(?P<y2>\d{{4}}))\b",
     re.IGNORECASE,
 )
+_GLUED_WORDS_RE = re.compile(r"[a-z][A-Z][a-z]")
+_ACRONYM_RE = re.compile(r"\b[A-Zl]{2,}\b")
+
+
+def label_pattern(alias: str) -> re.Pattern[str]:
+    """Match a label wording even when OCR dropped the spaces inside it ("BIDANGTANAH")."""
+    body = r"\s*".join(re.escape(part) for part in alias.split())
+    return re.compile(rf"(?<![A-Z0-9]){body}(?![A-Z0-9])")
+
+
+def fix_acronym_l(text: str) -> str:
+    """'LPEl' -> 'LPEI': a lowercase l among capitals is an OCR slip for I. 'Jl.' has one capital and stays."""
+    def _fix(m: re.Match[str]) -> str:
+        token = m.group(0)
+        return token.replace("l", "I") if "l" in token and sum(ch.isupper() for ch in token) >= 2 else token
+
+    return _ACRONYM_RE.sub(_fix, text)
+
+
+def has_glued_words(text: str) -> bool:
+    """'PT MutuAgung' : OCR dropped a space inside a name. Not split automatically ('McKinsey' is real)."""
+    return bool(_GLUED_WORDS_RE.search(text))
 AMBIGUOUS_CHAR_MAP = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "|": "1", "B": "8", "S": "5", "Z": "2"})
 
 
@@ -825,10 +848,8 @@ def extract_certificate_fields(
     label_patterns = [pat for _, patterns in spec_map for pat in patterns]
     if schema is not None:
         label_patterns += [alias for spec in schema.fields for alias in spec.aliases]
-    label_res = [(None, re.compile(rf"(?<![A-Z0-9]){re.escape(pat)}(?![A-Z0-9])")) for pat in dict.fromkeys(label_patterns)]
-    own_label_res = {
-        name: [re.compile(rf"(?<![A-Z0-9]){re.escape(pat)}(?![A-Z0-9])") for pat in patterns] for name, patterns in spec_map
-    }
+    label_res = [(None, label_pattern(pat)) for pat in dict.fromkeys(label_patterns)]
+    own_label_res = {name: [label_pattern(pat) for pat in patterns] for name, patterns in spec_map}
 
     def _line_has_other_label(line_words: list[OCRWord], own_field: str) -> bool:
         # A label starts the line or is followed by a colon; the same word inside a value does not count,
@@ -852,7 +873,7 @@ def extract_certificate_fields(
             matches = [
                 m
                 for pat in patterns
-                if (m := re.search(rf"(?<![A-Z0-9]){re.escape(pat)}(?![A-Z0-9])", up_line)) is not None
+                if (m := label_pattern(pat).search(up_line)) is not None
             ]
             # The longest wording wins: "NOMOR SERTIFIKAT HALAL" over "NOMOR SERTIFIKAT"
             match = max(matches, key=lambda m: m.end() - m.start(), default=None)
@@ -878,8 +899,14 @@ def extract_certificate_fields(
 
                 if fname == "nomor_sertifikat" and not any(ch.isdigit() or ch in "-/." for ch in raw_val):
                     continue  # a bare word such as "(NIB)" in a title is not a number; keep looking
+                format_ok = True  # a value whose format check fails is never accepted on confidence alone
                 if fname == "tanggal_terbit" and raw_val:
-                    raw_val = _normalize_date_iso(raw_val) or raw_val
+                    iso = _normalize_date_iso(raw_val)
+                    format_ok = iso is not None
+                    raw_val = iso or raw_val
+                elif fname in ("penerbit", "jenis_sertifikat") and raw_val:
+                    raw_val = fix_acronym_l(raw_val)
+                    format_ok = not has_glued_words(raw_val)
                 conf = round(sum(w.confidence for w in (val_words or line)) / max(len(val_words or line), 1), 4)
                 bbox = _union_bbox(val_words) or _union_bbox(line)
                 if (
@@ -892,7 +919,7 @@ def extract_certificate_fields(
                         conf = crop_conf
                 status = (
                     "ditemukan"
-                    if (raw_val and conf >= review_threshold)
+                    if (raw_val and conf >= review_threshold and format_ok)
                     else ("perlu_verifikasi" if raw_val else "tidak_ditemukan")
                 )
                 found[fname] = ExtractedFieldCandidate(
