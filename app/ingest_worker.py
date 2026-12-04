@@ -18,6 +18,7 @@ from app.db import DatabaseManager
 from app.field_regions import RegionTemplate, load_templates
 from app.ingest_pipeline import extract_version, publish_version
 from app.ocr import OCRWord, PageInspectionResult, inspect_pdf_page_or_ocr, prepare_ocr_for_page
+from app.ocr_cascade import vl_second_reader
 from app.security import EncryptedFileStore, enable_offline_network_guard, get_safe_logger
 
 logger = get_safe_logger("docintel.ingest")
@@ -52,6 +53,8 @@ class IngestWorker:
         self.max_memory_mb = max_memory_mb or settings.worker_max_memory_mb
         self.page_hook = page_hook
         self._page_pool: concurrent.futures.ThreadPoolExecutor | None = None
+        url = settings.ocr_second_reader_url
+        self.second_reader = vl_second_reader(url) if url else None
 
     def _check_memory_guard(self) -> None:
         rss_mb = psutil.Process().memory_info().rss / (1024 * 1024)
@@ -191,7 +194,14 @@ class IngestWorker:
             with self._session(tenant_id) as session:
                 return load_templates(session, doc_kind)
 
-        document = extract_version(pages, self.store, version_prefix, taught_templates=taught)
+        document = extract_version(pages, self.store, version_prefix, taught_templates=taught, second_reader=self.second_reader)
+        if document.routed_pages:
+            logger.info(
+                "Cascade: %d dari %d halaman dirutekan ke pembaca kedua (%s)",
+                len(document.routed_pages),
+                len(pages),
+                "aktif" if self.second_reader else "mati",
+            )
 
         # Take the document lock only after OCR and extraction have finished.
         with self._session(tenant_id) as session:

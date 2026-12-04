@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     ocr_cascade_rec: str = "auto"
     # The most graphics memory the OCR may take when it reads on the card, shared by its three models.
     ocr_gpu_memory_mb: int = 3072
+    # Loopback URL of a llama-server running PaddleOCR-VL-1.6 (e.g. http://127.0.0.1:8097). When set,
+    # hard scanned pages get a second reading (app.ocr_cascade). Empty: pages are only routed and counted.
+    ocr_second_reader_url: str = ""
 
     # A dense scanned page read sideways needs up to about 40 s of CPU OCR on the reference laptop
     worker_page_timeout_seconds: int = 120

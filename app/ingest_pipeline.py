@@ -25,9 +25,10 @@ from app.extractors import (
     extract_ktp_fields,
 )
 from app.field_regions import RegionTemplate, apply_templates, doc_kind_key
+from app.ocr_cascade import SECOND_ENGINE, SecondReader, combine_fields, combine_members, route_page, text_to_words
 from app.ocr_engines import active_engine
 from app.region_reading import view_of
-from app.ocr import PageInspectionResult, crop_evidence_png
+from app.ocr import OCRWord, PageInspectionResult, crop_evidence_png
 from app.security import EncryptedFileStore
 
 
@@ -61,9 +62,33 @@ class ExtractedVersion:
     members: list[tuple[KKMemberCandidate, str | None]]
     status: str
     page_types: dict[int, str] = field(default_factory=dict)
+    # Scanned pages the cascade router sent (or would send) to the second reader, with its reasons.
+    routed_pages: dict[int, tuple[str, ...]] = field(default_factory=dict)
 
 
 TaughtLookup = Callable[[str], list[RegionTemplate]]
+READ_TYPES = ("ktp", "kk", "sertifikat")
+
+
+def _read_page(
+    page_type: str, words: list[OCRWord], full_text: str, page_num: int, image: np.ndarray | None, engine: str
+) -> tuple[list[ExtractedFieldCandidate], list[KKMemberCandidate]]:
+    """Run the extractor for one page type, stamped with the schema version and the reader."""
+    fields: list[ExtractedFieldCandidate] = []
+    members: list[KKMemberCandidate] = []
+    if page_type == "ktp":
+        fields = extract_ktp_fields(words, page_num=page_num, page_image=image)
+    elif page_type == "kk":
+        members = extract_kk_members(words, page_num=page_num, mode="structure_grid") or extract_kk_members_by_nik_anchor(
+            words, page_num=page_num
+        )
+    elif page_type == "sertifikat":
+        fields = extract_certificate_fields(words, full_text, page_num=page_num, page_image=image)
+    version = CERTIFICATE_SCHEMA_VERSION if page_type == "sertifikat" else EXTRACTOR_SCHEMA_VERSION
+    for item in (*fields, *members):
+        item.schema_version = version
+        item.ocr_engine = engine
+    return fields, members
 
 
 def _page_ocr_engine(page: PageInspectionResult) -> str:
@@ -97,6 +122,7 @@ def extract_version(
     store: EncryptedFileStore,
     version_prefix: str,
     taught_templates: TaughtLookup | None = None,
+    second_reader: SecondReader | None = None,
 ) -> ExtractedVersion:
     combined_text = "\n".join(page.full_text for page in pages)
     classification = classify_document(combined_text)
@@ -110,6 +136,7 @@ def extract_version(
     members_by_row: list[tuple[KKMemberCandidate, str | None]] = []
 
     page_types: dict[int, str] = {}
+    routed_pages: dict[int, tuple[str, ...]] = {}
     # Identity pages that produced nothing usable. One such page sends the whole file to review,
     # even when another page of the same bundle was read cleanly.
     incomplete_pages: list[int] = []
@@ -134,12 +161,26 @@ def extract_version(
             # it is long, or it carries no 16-digit number at all (a requirements list, for example).
             target_type = "dokumen_umum"
         page_types[page_num] = target_type
-        page_ocr_engine = _page_ocr_engine(page)
+        page_fields, page_members = _read_page(
+            target_type, page.words, page.full_text, page_num, page.rendered_image, _page_ocr_engine(page)
+        )
+
+        reasons = route_page(page, target_type, page_fields, page_members)
+        if reasons:
+            routed_pages[page_num] = reasons
+            second_text = second_reader(page.rendered_image, target_type) if second_reader is not None else None
+            # A page the first reader could not place may still be recognised from the second reading.
+            second_type = target_type if target_type in READ_TYPES else classify_document(second_text or "").doc_type
+            if second_text and second_type in READ_TYPES:
+                second_fields, second_members = _read_page(
+                    second_type, text_to_words(second_text), second_text, page_num, None, SECOND_ENGINE
+                )
+                page_fields = combine_fields(page_fields, second_fields)
+                page_members = combine_members(page_members, second_members)
+                target_type = page_types[page_num] = second_type
 
         if target_type == "ktp":
-            for fc in extract_ktp_fields(page.words, page_num=page_num, page_image=page.rendered_image):
-                fc.schema_version = EXTRACTOR_SCHEMA_VERSION
-                fc.ocr_engine = page_ocr_engine
+            for fc in page_fields:
                 if page.low_resolution and fc.status == "ditemukan":
                     fc.status = "perlu_verifikasi"
                 if fc.field_name == "nik" and not fc.field_value:
@@ -148,23 +189,15 @@ def extract_version(
                     crop_key = _save_crop(store, version_prefix, f"field_{fc.field_name}_p{page_num}", page.rendered_image, fc.bbox)
                     fields[fc.field_name] = (fc, crop_key)
         elif target_type == "kk":
-            members = extract_kk_members(page.words, page_num=page_num, mode="structure_grid")
-            if not members:
-                members = extract_kk_members_by_nik_anchor(page.words, page_num=page_num)
-            if not members:
+            if not page_members:
                 incomplete_pages.append(page_num)
             offset = len(members_by_row)
-            for m_idx, mc in enumerate(members):
+            for m_idx, mc in enumerate(page_members):
                 mc.row_index = offset + m_idx + 1
-                mc.schema_version = EXTRACTOR_SCHEMA_VERSION
-                mc.ocr_engine = page_ocr_engine
                 crop_key = _save_crop(store, version_prefix, f"kk_row_{mc.row_index}_p{page_num}", page.rendered_image, mc.bbox)
                 members_by_row.append((mc, crop_key))
         elif target_type == "sertifikat":
-            f_list = extract_certificate_fields(page.words, page.full_text, page_num=page_num, page_image=page.rendered_image)
-            for fc in f_list:
-                fc.schema_version = CERTIFICATE_SCHEMA_VERSION
-                fc.ocr_engine = page_ocr_engine
+            for fc in page_fields:
                 if fc.field_name not in fields or (fields[fc.field_name][0].field_value is None and fc.field_value is not None):
                     crop_key = _save_crop(store, version_prefix, f"cert_{fc.field_name}_p{page_num}", page.rendered_image, fc.bbox)
                     fields[fc.field_name] = (fc, crop_key)
@@ -202,7 +235,7 @@ def extract_version(
         classification = ClassificationResult(classification.doc_type, "sensitive_pii", classification.confidence)
     elif classification.sensitivity == "general" and any(fc.is_sensitive and bool(fc.field_value) for fc, _ in fields.values()):
         classification = ClassificationResult(classification.doc_type, "confidential", classification.confidence)
-    return ExtractedVersion(classification, fields, members_by_row, final_status, page_types)
+    return ExtractedVersion(classification, fields, members_by_row, final_status, page_types, routed_pages)
 
 
 def _save_crop(
