@@ -19,16 +19,16 @@ interface Props {
 }
 
 function qualityVerdictPlain(lowerBound: number | null, samples: number): string {
-  if (samples === 0 || lowerBound === null) return "Belum ada sampel audit";
-  if (samples < 30) return "Perlu lebih banyak pengecekan";
-  if (lowerBound >= 0.95) return "Bisa diandalkan";
-  if (lowerBound >= 0.85) return "Cukup baik, tetap dipantau";
-  return "Perlu penyetelan ulang";
+  if (samples === 0 || lowerBound === null) return "No audit samples yet";
+  if (samples < 30) return "Needs more checks";
+  if (lowerBound >= 0.95) return "Reliable";
+  if (lowerBound >= 0.85) return "Good, keep monitoring";
+  return "Retuning recommended";
 }
 
 function triggerReasonLabel(reason: string): string {
-  if (reason === "manual") return "Manual petugas";
-  if (reason === "drift_alert") return "Peringatan drift";
+  if (reason === "manual") return "Manual trigger";
+  if (reason === "drift_alert") return "Drift alert";
   return reason;
 }
 
@@ -52,7 +52,7 @@ export function AutoMlPage({ token, user }: Props) {
       const res = await fetchMlOverview(token);
       setData(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat data AutoML dan registri model.");
+      setError(err instanceof Error ? err.message : "Failed to load AutoML and model registry data.");
     } finally {
       setLoading(false);
     }
@@ -74,13 +74,13 @@ export function AutoMlPage({ token, user }: Props) {
       });
       setNotice({
         tone: "ok",
-        text: "Proses tuning AutoML selesai dijalankan. Kandidat model terbaru tercatat di Registri Model.",
+        text: "AutoML tuning finished. The new candidate version has been registered in the Model Registry.",
       });
       await loadOverview();
     } catch (err) {
       setNotice({
         tone: "error",
-        text: err instanceof Error ? err.message : "Gagal menjalankan tuning AutoML.",
+        text: err instanceof Error ? err.message : "Failed to run AutoML tuning.",
       });
     } finally {
       setBusyAction(null);
@@ -103,7 +103,7 @@ export function AutoMlPage({ token, user }: Props) {
     } catch (err) {
       setNotice({
         tone: "error",
-        text: err instanceof Error ? err.message : "Tindakan gagal diproses server.",
+        text: err instanceof Error ? err.message : "Action failed on server.",
       });
     } finally {
       setBusyAction(null);
@@ -113,7 +113,7 @@ export function AutoMlPage({ token, user }: Props) {
   if (loading && !data) {
     return (
       <div className="state-box" role="status">
-        Memuat status Drift Monitor, Label Store, Shadow Run, dan Registri Model...
+        Loading Drift Monitor, Label Store, Shadow Run, and Model Registry...
       </div>
     );
   }
@@ -121,10 +121,10 @@ export function AutoMlPage({ token, user }: Props) {
   if (error && !data) {
     return (
       <div className="state-box state-error" role="alert">
-        <strong>Gagal memuat halaman AutoML & Model.</strong> {error}
+        <strong>Failed to load AutoML &amp; Models page.</strong> {error}
         <div className="state-actions">
           <button type="button" className="btn btn-sm" onClick={() => void loadOverview()}>
-            Muat ulang
+            Retry
           </button>
         </div>
       </div>
@@ -161,17 +161,17 @@ export function AutoMlPage({ token, user }: Props) {
   const gate3State: "passed" | "active" = shadow_summary.ready_to_promote ? "active" : "passed";
 
   function canDeployRow(row: ModelVersionItem): { ok: boolean; reason: string } {
-    if (!canManage) return { ok: false, reason: "Akun tidak memiliki izin merilis model." };
+    if (!canManage) return { ok: false, reason: "Account does not have model release permission." };
     if (!row.golden_eval || !row.golden_eval.passed) {
       return {
         ok: false,
-        reason: "Wajib lolos Gerbang 1 (Uji Data Emas dengan 0 nilai salah lolos) terlebih dahulu.",
+        reason: "Must pass Gate 1 (Frozen Golden Set with 0 wrong values passed) first.",
       };
     }
     if (row.status !== "shadow") {
       return {
         ok: false,
-        reason: "Wajib melewati Gerbang 2 (Shadow Run paralel) sebelum diterapkan ke Live.",
+        reason: "Must pass Gate 2 (parallel Shadow Run) before promoting to Live.",
       };
     }
     const isCurrentShadow = shadow_summary.active_version_id === row.id;
@@ -181,23 +181,23 @@ export function AutoMlPage({ token, user }: Props) {
     if (!shadowReady) {
       return {
         ok: false,
-        reason: "Menunggu hasil pembandingan Shadow Run mencukupi sebelum rilis ke Live.",
+        reason: "Waiting for Shadow Run comparisons to satisfy Gate 2 before deployment.",
       };
     }
-    return { ok: true, reason: "Siap diterapkan ke produksi." };
+    return { ok: true, reason: "Ready to promote to production." };
   }
 
   return (
     <div className="page-stack">
       <div className="page-intro">
         <div>
-          <h1 className="page-title">AutoML, Drift & Rilis Model</h1>
+          <h1 className="page-title">AutoML, Drift &amp; Model Releases</h1>
           <p className="page-lead">
-            Pantau pergeseran kualitas hasil baca, kelola Label Store dan tuning kandidat baru, lalu rilis lewat dua gerbang pengaman dengan rollback satu langkah.
+            Monitor reading quality drift, manage the Label Store and candidate tuning, and release updates through two safety gates with one-step rollback.
           </p>
         </div>
         <button type="button" className="btn btn-sm" onClick={() => void loadOverview()} disabled={loading}>
-          {loading ? "Menyegarkan..." : "Segarkan"}
+          {loading ? "Refreshing..." : "Refresh"}
         </button>
       </div>
 
@@ -212,22 +212,22 @@ export function AutoMlPage({ token, user }: Props) {
 
       {!canManage && (
         <div className="state-box state-attention">
-          Akun aktif hanya memiliki akses baca. Tombol tuning, evaluasi gerbang, rilis, dan rollback dinonaktifkan.
+          This account has read-only access. Tuning, gate evaluation, release, and rollback controls are disabled.
         </div>
       )}
 
-      {/* Bagian 2: Belajar (Drift Monitor + Label Store + Tuning AutoML) */}
+      {/* Part 2: Learn (Drift Monitor + Label Store + AutoML Tuning) */}
       <section aria-labelledby="part-learn-heading">
         <div className="section-header-inline">
           <div>
             <h2 id="part-learn-heading" className="panel-title" style={{ marginBottom: "2px" }}>
-              Bagian 2: Belajar (Drift Monitor, Label Store, dan Tuning AutoML)
+              Part 2: Learn (Drift Monitor, Label Store, and AutoML Tuning)
             </h2>
             <p className="section-caption">
-              Memantau apakah tingkat penahanan atau kesalahan audit meningkat, lalu menyetel ulang ambang dan konfigurasi kandidat dari label terverifikasi.
+              Tracks whether flag rates or spot-check errors are rising, then retunes thresholds and candidate configurations from verified labels.
             </p>
           </div>
-          <span className={statusBadgeClass(drift.status)}>Status Drift: {statusLabel(drift.status)}</span>
+          <span className={statusBadgeClass(drift.status)}>Drift Status: {statusLabel(drift.status)}</span>
         </div>
 
         <div className="ml-two-col">
@@ -235,36 +235,36 @@ export function AutoMlPage({ token, user }: Props) {
           <article className="panel">
             <div className="section-header-inline">
               <h3 className="panel-title" style={{ margin: 0 }}>
-                Pemantau Pergeseran Kualitas (Drift Monitor)
+                Drift Monitor
               </h3>
               <span className={statusBadgeClass(drift.status)}>{statusLabel(drift.status)}</span>
             </div>
 
             <div className="drift-metrics-grid">
               <div className="mini-stat">
-                <span className="mini-stat-label">Tingkat penahanan</span>
+                <span className="mini-stat-label">Flag rate</span>
                 <span className="mini-stat-val">{formatPercent(drift.flag_rate, 1)}</span>
-                <span className="mini-stat-sub">Batas: {formatPercent(drift.flag_rate_threshold, 1)}</span>
+                <span className="mini-stat-sub">Threshold: {formatPercent(drift.flag_rate_threshold, 1)}</span>
               </div>
               <div className="mini-stat">
-                <span className="mini-stat-label">Kesalahan spot check</span>
+                <span className="mini-stat-label">Spot-check error rate</span>
                 <span className="mini-stat-val">{formatPercent(drift.audit_error_rate, 1)}</span>
                 <span className="mini-stat-sub">
-                  Batas: {formatPercent(drift.audit_error_threshold, 1)} ({drift.audit_samples} sampel)
+                  Threshold: {formatPercent(drift.audit_error_threshold, 1)} ({drift.audit_samples} samples)
                 </span>
               </div>
               <div className="mini-stat">
-                <span className="mini-stat-label">Kesimpulan kualitas</span>
+                <span className="mini-stat-label">Quality verdict</span>
                 <span className="mini-stat-val" style={{ fontSize: "0.95rem" }}>
                   {qualityVerdictPlain(drift.bayesian_lower_bound_95, drift.audit_samples)}
                 </span>
-                <span className="mini-stat-sub">Dari audit acak petugas</span>
+                <span className="mini-stat-sub">From random officer audits</span>
               </div>
             </div>
 
             {drift.trigger_reasons.length > 0 && (
               <div className="state-box state-attention" style={{ marginTop: "12px" }}>
-                <strong>Alasan pemicu latih ulang:</strong>
+                <strong>Retrain trigger reasons:</strong>
                 <ul style={{ margin: "6px 0 0", paddingLeft: "18px" }}>
                   {drift.trigger_reasons.map((r, i) => (
                     <li key={i}>{r}</li>
@@ -274,19 +274,19 @@ export function AutoMlPage({ token, user }: Props) {
             )}
 
             <details className="tech-details" style={{ marginTop: "10px" }}>
-              <summary>Rincian teknis statistik drift</summary>
+              <summary>Statistical drift details</summary>
               <dl>
                 <div>
-                  <dt>Batas bawah keyakinan 95% (Bayesian)</dt>
+                  <dt>95% credible lower bound (Bayesian)</dt>
                   <dd className="mono-num">
                     {drift.bayesian_lower_bound_95 !== null
                       ? formatPercent(drift.bayesian_lower_bound_95, 2)
-                      : "Belum cukup sampel"}
+                      : "Not enough samples"}
                   </dd>
                 </div>
                 <div>
-                  <dt>Rekomendasi pemicu otomatis</dt>
-                  <dd>{drift.should_trigger_retrain ? "Disarankan jalankan tuning AutoML" : "Belum perlu latih ulang"}</dd>
+                  <dt>Automatic trigger recommendation</dt>
+                  <dd>{drift.should_trigger_retrain ? "AutoML tuning recommended" : "No retrain needed yet"}</dd>
                 </div>
               </dl>
             </details>
@@ -296,9 +296,9 @@ export function AutoMlPage({ token, user }: Props) {
           <article className="panel">
             <div className="section-header-inline">
               <h3 className="panel-title" style={{ margin: 0 }}>
-                Label Store & Pemisahan Data Emas
+                Label Store &amp; Frozen Golden Split
               </h3>
-              <span className="badge badge-brand">{label_store.total_labels} label</span>
+              <span className="badge badge-brand">{label_store.total_labels} labels</span>
             </div>
 
             <div className="split-bar" aria-hidden="true">
@@ -308,34 +308,34 @@ export function AutoMlPage({ token, user }: Props) {
 
             <div className="drift-metrics-grid">
               <div className="mini-stat">
-                <span className="mini-stat-label">Data latih (Train)</span>
+                <span className="mini-stat-label">Train split</span>
                 <span className="mini-stat-val">{label_store.train_split_count}</span>
                 <span className="mini-stat-sub">
-                  {label_store.from_officer_review} tinjauan, {label_store.from_spot_check} spot check
+                  {label_store.from_officer_review} reviews, {label_store.from_spot_check} spot checks
                 </span>
               </div>
               <div className="mini-stat">
-                <span className="mini-stat-label">Data Emas terkunci</span>
+                <span className="mini-stat-label">Frozen Golden Holdout</span>
                 <span className="mini-stat-val">{label_store.golden_holdout_count}</span>
-                <span className="mini-stat-sub">Khusus uji Gerbang 1</span>
+                <span className="mini-stat-sub">Reserved for Gate 1</span>
               </div>
               <div className="mini-stat">
-                <span className="mini-stat-label">Label terakhir</span>
+                <span className="mini-stat-label">Latest label</span>
                 <span className="mini-stat-val" style={{ fontSize: "0.9rem" }}>
                   {formatTimestamp(label_store.latest_label_at)}
                 </span>
-                <span className="mini-stat-sub">Tercatat berversi</span>
+                <span className="mini-stat-sub">Versioned store</span>
               </div>
             </div>
 
             <p className="section-caption" style={{ marginTop: "10px" }}>
-              <strong>Pengaman:</strong> {label_store.golden_safeguard}
+              <strong>Safeguard:</strong> {label_store.golden_safeguard}
             </p>
 
             <form onSubmit={(e) => void handleRunTrain(e)} className="train-form-row">
               <div className="field-group">
                 <label htmlFor="automl-engine-select" className="field-label">
-                  Mesin OCR target
+                  Target OCR engine
                 </label>
                 <select
                   id="automl-engine-select"
@@ -344,7 +344,7 @@ export function AutoMlPage({ token, user }: Props) {
                   disabled={!canManage || busyAction !== null}
                   onChange={(e) => setTargetEngine(e.target.value)}
                 >
-                  <option value="">Gunakan mesin aktif</option>
+                  <option value="">Use live engine</option>
                   <option value="ppocrv5_mobile">PP-OCRv5 mobile</option>
                   <option value="ppocrv6_small">PP-OCRv6 small</option>
                   <option value="ppocrv6_medium">PP-OCRv6 medium</option>
@@ -353,7 +353,7 @@ export function AutoMlPage({ token, user }: Props) {
 
               <div className="field-group">
                 <label htmlFor="automl-reason-select" className="field-label">
-                  Alasan pemicu
+                  Trigger reason
                 </label>
                 <select
                   id="automl-reason-select"
@@ -362,28 +362,28 @@ export function AutoMlPage({ token, user }: Props) {
                   disabled={!canManage || busyAction !== null}
                   onChange={(e) => setTriggerReason(e.target.value as "manual" | "drift_alert")}
                 >
-                  <option value="manual">Tuning manual terjadwal</option>
-                  <option value="drift_alert">Tindak lanjut peringatan drift</option>
+                  <option value="manual">Scheduled manual tuning</option>
+                  <option value="drift_alert">Drift alert follow-up</option>
                 </select>
               </div>
 
               <button type="submit" className="btn btn-primary" disabled={!canManage || busyAction !== null}>
-                {busyAction === "train" ? "Menjalankan Tuning..." : "Jalankan Tuning AutoML"}
+                {busyAction === "train" ? "Running AutoML..." : "Run AutoML Tuning"}
               </button>
             </form>
           </article>
         </div>
       </section>
 
-      {/* Bagian 3: Rilis dengan Dua Gerbang + Registri Model */}
+      {/* Part 3: Two-Gate Release + Model Registry */}
       <section className="panel" aria-labelledby="part-release-heading">
         <div className="section-header-inline">
           <div>
             <h2 id="part-release-heading" className="panel-title" style={{ marginBottom: "2px" }}>
-              Bagian 3: Rilis Model dengan Dua Gerbang Pengaman
+              Part 3: Two-Gate Model Release
             </h2>
             <p className="section-caption">
-              Kandidat tidak pernah langsung menggantikan model produksi sebelum lulus Uji Data Emas dan Shadow Run paralel.
+              A candidate never replaces production until it passes both the Frozen Golden Test Set and a parallel Shadow Run.
             </p>
           </div>
 
@@ -396,12 +396,12 @@ export function AutoMlPage({ token, user }: Props) {
                   disabled={busyAction !== null}
                   onClick={() => setConfirmRollback(true)}
                 >
-                  Rollback 1 Langkah
+                  One-Step Rollback
                 </button>
               ) : (
                 <>
                   <span className="section-caption" style={{ fontWeight: 600 }}>
-                    Kembalikan ke versi aktif sebelumnya?
+                    Restore the previous live version?
                   </span>
                   <button
                     type="button"
@@ -411,11 +411,11 @@ export function AutoMlPage({ token, user }: Props) {
                       void handleRowAction(
                         "rollback",
                         () => rollbackModelVersion(token),
-                        "Model produksi berhasil dikembalikan 1 langkah ke versi sebelumnya."
+                        "Production model was rolled back one step to the previous live version."
                       )
                     }
                   >
-                    {busyAction === "rollback" ? "Mengembalikan..." : "Ya, Rollback Sekarang"}
+                    {busyAction === "rollback" ? "Rolling back..." : "Yes, Roll Back Now"}
                   </button>
                   <button
                     type="button"
@@ -423,7 +423,7 @@ export function AutoMlPage({ token, user }: Props) {
                     disabled={busyAction !== null}
                     onClick={() => setConfirmRollback(false)}
                   >
-                    Batal
+                    Cancel
                   </button>
                 </>
               )}
@@ -432,10 +432,10 @@ export function AutoMlPage({ token, user }: Props) {
         </div>
 
         {/* Visual 3-Stage Gate Stepper */}
-        <div className="gate-stepper" aria-label="Tahapan gerbang rilis model">
+        <div className="gate-stepper" aria-label="Model release gate stages">
           <div className="gate-step" data-state={gate1State}>
             <div className="gate-step-head">
-              <h3 className="gate-step-title">Gerbang 1: Uji Data Emas</h3>
+              <h3 className="gate-step-title">Gate 1: Frozen Golden Set</h3>
               <span
                 className={
                   gate1State === "passed"
@@ -445,20 +445,20 @@ export function AutoMlPage({ token, user }: Props) {
                       : "badge badge-neutral"
                 }
               >
-                {gate1State === "passed" ? "Lolos" : gate1State === "blocked" ? "Ditahan" : "Menunggu"}
+                {gate1State === "passed" ? "Passed" : gate1State === "blocked" ? "Blocked" : "Waiting"}
               </span>
             </div>
             <p className="gate-step-desc">
-              Syarat mutlak: <strong>0 nilai salah lolos</strong> pada paket uji Data Emas.
+              Hard requirement: <strong>0 wrong values passed</strong> on the Frozen Golden Holdout.
               {focusVersion?.golden_eval
-                ? ` Kandidat ${focusVersion.version_tag}: ${focusVersion.golden_eval.auto_accepted}/${focusVersion.golden_eval.total_values} otomatis, ${focusVersion.golden_eval.wrong_values_passed} salah lolos.`
-                : " Pilih kandidat di tabel di bawah lalu klik Uji Gerbang 1."}
+                ? ` Candidate ${focusVersion.version_tag}: ${focusVersion.golden_eval.auto_accepted}/${focusVersion.golden_eval.total_values} auto-accepted, ${focusVersion.golden_eval.wrong_values_passed} wrong passed.`
+                : " Select a candidate below and click Run Gate 1."}
             </p>
           </div>
 
           <div className="gate-step" data-state={gate2State}>
             <div className="gate-step-head">
-              <h3 className="gate-step-title">Gerbang 2: Shadow Run</h3>
+              <h3 className="gate-step-title">Gate 2: Shadow Run</h3>
               <span
                 className={
                   gate2State === "passed"
@@ -468,51 +468,51 @@ export function AutoMlPage({ token, user }: Props) {
                       : "badge badge-neutral"
                 }
               >
-                {gate2State === "passed" ? "Siap Rilis" : gate2State === "active" ? "Berjalan" : "Belum Aktif"}
+                {gate2State === "passed" ? "Ready to Deploy" : gate2State === "active" ? "Running" : "Inactive"}
               </span>
             </div>
             <p className="gate-step-desc">
-              Berjalan sejajar tanpa mengubah hasil produksi.
+              Runs beside the live model without changing live output.
               {shadow_summary.active_version_tag
-                ? ` Versi ${shadow_summary.active_version_tag}: ${shadow_summary.documents_compared} dokumen dibanding, kesesuaian ${formatPercent(shadow_summary.mean_agreement_rate, 1)} (penahanan live ${formatPercent(shadow_summary.live_flag_rate, 1)} vs shadow ${formatPercent(shadow_summary.shadow_flag_rate, 1)}).`
-                : " Mulai Shadow Run pada kandidat yang telah lolos Gerbang 1."}
+                ? ` Version ${shadow_summary.active_version_tag}: ${shadow_summary.documents_compared} files compared, agreement ${formatPercent(shadow_summary.mean_agreement_rate, 1)} (live flag rate ${formatPercent(shadow_summary.live_flag_rate, 1)} vs shadow ${formatPercent(shadow_summary.shadow_flag_rate, 1)}).`
+                : " Start a Shadow Run on a candidate that has passed Gate 1."}
             </p>
           </div>
 
           <div className="gate-step" data-state={gate3State}>
             <div className="gate-step-head">
-              <h3 className="gate-step-title">Rilis Produksi & Rollback</h3>
-              <span className="badge badge-ready">Aktif</span>
+              <h3 className="gate-step-title">Production Release &amp; Rollback</h3>
+              <span className="badge badge-ready">Live</span>
             </div>
             <p className="gate-step-desc">
-              Versi live saat ini:{" "}
+              Current live version:{" "}
               <strong className="mono-num">{liveVersion?.version_tag ?? "-"}</strong>{" "}
-              {liveVersion ? `(${engineLabel(liveVersion.ocr_engine)}, ambang ${liveVersion.review_threshold.toFixed(2)})` : ""}.
+              {liveVersion ? `(${engineLabel(liveVersion.ocr_engine)}, threshold ${liveVersion.review_threshold.toFixed(2)})` : ""}.
               {hasArchivedPrevious
-                ? " Versi sebelumnya tersimpan sebagai arsip untuk rollback 1 langkah."
-                : " Belum ada versi arsip sebelumnya."}
+                ? " Previous version is archived for instant one-step rollback."
+                : " No prior archived version yet."}
             </p>
           </div>
         </div>
 
-        {/* Registri Model Table */}
-        <h3 className="panel-title">Registri Model ({registry.length})</h3>
+        {/* Model Registry Table */}
+        <h3 className="panel-title">Model Registry ({registry.length})</h3>
         {registry.length === 0 ? (
           <div className="state-box">
-            Belum ada versi model tercatat di registri. Jalankan Tuning AutoML di atas untuk mendaftarkan versi kandidat.
+            No model versions registered yet. Run AutoML Tuning above to register your first candidate.
           </div>
         ) : (
           <div className="table-scroll">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Versi</th>
-                  <th>Mesin & Presisi</th>
-                  <th className="num-right">Ambang</th>
+                  <th>Version</th>
+                  <th>Engine &amp; Precision</th>
+                  <th className="num-right">Threshold</th>
                   <th>Status</th>
-                  <th>Gerbang 1 (Data Emas)</th>
-                  <th>Gerbang 2 (Shadow)</th>
-                  <th className="num-right">Aksi</th>
+                  <th>Gate 1 (Golden Set)</th>
+                  <th>Gate 2 (Shadow)</th>
+                  <th className="num-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -526,14 +526,14 @@ export function AutoMlPage({ token, user }: Props) {
                           {row.version_tag}
                         </div>
                         <div className="section-caption">
-                          {row.training_label_count} label · {formatTimestamp(row.created_at)}
+                          {row.training_label_count} labels · {formatTimestamp(row.created_at)}
                         </div>
                       </td>
                       <td>
                         <div style={{ fontWeight: 600 }}>{engineLabel(row.ocr_engine)}</div>
                         <div className="section-caption">
                           {row.precision.toUpperCase()}
-                          {row.cascade_enabled ? " · Cascade aktif" : ""}
+                          {row.cascade_enabled ? " · Cascade on" : ""}
                         </div>
                       </td>
                       <td className="num-right mono-num">{row.review_threshold.toFixed(2)}</td>
@@ -544,27 +544,27 @@ export function AutoMlPage({ token, user }: Props) {
                         {row.golden_eval ? (
                           <div>
                             <span className={row.golden_eval.passed ? "badge badge-ready" : "badge badge-danger"}>
-                              {row.golden_eval.passed ? "Lolos" : "Gagal"} ({row.golden_eval.wrong_values_passed} salah)
+                              {row.golden_eval.passed ? "Passed" : "Failed"} ({row.golden_eval.wrong_values_passed} wrong)
                             </span>
                             <div className="section-caption" style={{ marginTop: "3px" }}>
-                              {row.golden_eval.auto_accepted}/{row.golden_eval.total_values} otomatis
+                              {row.golden_eval.auto_accepted}/{row.golden_eval.total_values} auto
                               {row.golden_eval.avg_ms ? ` · ${formatSeconds(row.golden_eval.avg_ms, 2)}` : ""}
                             </div>
                           </div>
                         ) : (
-                          <span className="section-caption">Belum diuji</span>
+                          <span className="section-caption">Not evaluated</span>
                         )}
                       </td>
                       <td>
                         {row.shadow_metrics ? (
                           <div>
-                            <strong>{row.shadow_metrics.documents_compared} dokumen</strong>
+                            <strong>{row.shadow_metrics.documents_compared} files</strong>
                             <div className="section-caption">
-                              Cocok: {formatPercent(row.shadow_metrics.mean_agreement_rate, 1)}
+                              Agreement: {formatPercent(row.shadow_metrics.mean_agreement_rate, 1)}
                             </div>
                           </div>
                         ) : (
-                          <span className="section-caption">Belum jalan</span>
+                          <span className="section-caption">Not started</span>
                         )}
                       </td>
                       <td className="num-right">
@@ -579,11 +579,11 @@ export function AutoMlPage({ token, user }: Props) {
                                   void handleRowAction(
                                     `eval-${row.id}`,
                                     () => evaluateModelVersion(token, row.id),
-                                    `Evaluasi Gerbang 1 untuk ${row.version_tag} selesai.`
+                                    `Gate 1 evaluation for ${row.version_tag} completed.`
                                   )
                                 }
                               >
-                                {busyAction === `eval-${row.id}` ? "Menguji..." : "Uji Gerbang 1"}
+                                {busyAction === `eval-${row.id}` ? "Testing..." : "Run Gate 1"}
                               </button>
                               <button
                                 type="button"
@@ -591,18 +591,18 @@ export function AutoMlPage({ token, user }: Props) {
                                 disabled={!canManage || !gate1Passed || busyAction !== null}
                                 title={
                                   gate1Passed
-                                    ? "Jalankan Shadow Run paralel tanpa mengubah hasil produksi"
-                                    : "Loloskan Uji Gerbang 1 (0 nilai salah lolos) terlebih dahulu"
+                                    ? "Start parallel Shadow Run without modifying live output"
+                                    : "Pass Gate 1 (0 wrong values passed) first"
                                 }
                                 onClick={() =>
                                   void handleRowAction(
                                     `shadow-${row.id}`,
                                     () => startShadowRun(token, row.id),
-                                    `Shadow Run untuk ${row.version_tag} diaktifkan.`
+                                    `Shadow Run activated for ${row.version_tag}.`
                                   )
                                 }
                               >
-                                {busyAction === `shadow-${row.id}` ? "Memulai..." : "Mulai Shadow Run"}
+                                {busyAction === `shadow-${row.id}` ? "Starting..." : "Start Shadow Run"}
                               </button>
                               <button
                                 type="button"
@@ -610,7 +610,7 @@ export function AutoMlPage({ token, user }: Props) {
                                 disabled
                                 title={deployCheck.reason}
                               >
-                                Terapkan ke Live
+                                Promote to Live
                               </button>
                             </>
                           )}
@@ -625,11 +625,11 @@ export function AutoMlPage({ token, user }: Props) {
                                   void handleRowAction(
                                     `eval-${row.id}`,
                                     () => evaluateModelVersion(token, row.id),
-                                    `Evaluasi ulang Gerbang 1 untuk ${row.version_tag} selesai.`
+                                    `Gate 1 re-evaluation for ${row.version_tag} completed.`
                                   )
                                 }
                               >
-                                {busyAction === `eval-${row.id}` ? "Menguji..." : "Uji Gerbang 1"}
+                                {busyAction === `eval-${row.id}` ? "Testing..." : "Run Gate 1"}
                               </button>
                               <button
                                 type="button"
@@ -640,22 +640,22 @@ export function AutoMlPage({ token, user }: Props) {
                                   void handleRowAction(
                                     `deploy-${row.id}`,
                                     () => deployModelVersion(token, row.id),
-                                    `Versi ${row.version_tag} kini aktif sebagai model Live.`
+                                    `Version ${row.version_tag} is now Live in production.`
                                   )
                                 }
                               >
-                                {busyAction === `deploy-${row.id}` ? "Menerapkan..." : "Terapkan ke Live"}
+                                {busyAction === `deploy-${row.id}` ? "Promoting..." : "Promote to Live"}
                               </button>
                             </>
                           )}
 
                           {row.status === "live" && (
-                            <span className="section-caption">Aktif di produksi</span>
+                            <span className="section-caption">Live in production</span>
                           )}
 
                           {(row.status === "archived" || row.status === "rolled_back") && (
                             <span className="section-caption">
-                              {row.deployed_at ? `Pernah aktif ${formatTimestamp(row.deployed_at)}` : "Riwayat"}
+                              {row.deployed_at ? `Last live ${formatTimestamp(row.deployed_at)}` : "History"}
                             </span>
                           )}
                         </div>
@@ -669,29 +669,29 @@ export function AutoMlPage({ token, user }: Props) {
         )}
       </section>
 
-      {/* Riwayat AutoML & Safeguard Table */}
+      {/* AutoML Run History & Safeguards Table */}
       <section className="panel" aria-labelledby="runs-heading">
         <div className="section-header-inline">
           <h2 id="runs-heading" className="panel-title" style={{ margin: 0 }}>
-            Riwayat Tuning AutoML & Catatan Pengaman ({recent_runs.length})
+            AutoML Tuning History &amp; Safeguards ({recent_runs.length})
           </h2>
-          <span className="section-caption">Setiap proses tuning menyimpan bukti pemeriksaan safeguard</span>
+          <span className="section-caption">Every run stores auditable safeguard verification notes</span>
         </div>
 
         {recent_runs.length === 0 ? (
           <div className="state-box">
-            Belum ada riwayat tuning AutoML. Pilih mesin target di Bagian 2 lalu klik <strong>Jalankan Tuning AutoML</strong> untuk memulai evaluasi kandidat pertama.
+            No AutoML runs recorded yet. Choose a target engine in Part 2 and click <strong>Run AutoML Tuning</strong> to evaluate your first candidate.
           </div>
         ) : (
           <div className="table-scroll">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Waktu Mulai</th>
-                  <th>Pemicu</th>
+                  <th>Started</th>
+                  <th>Trigger</th>
                   <th>Status</th>
                   <th>Safeguard</th>
-                  <th>Ringkasan & Catatan</th>
+                  <th>Summary &amp; Notes</th>
                 </tr>
               </thead>
               <tbody>
@@ -704,10 +704,10 @@ export function AutoMlPage({ token, user }: Props) {
                     </td>
                     <td>
                       <span className={run.safeguard_passed ? "badge badge-ready" : "badge badge-danger"}>
-                        {run.safeguard_passed ? "Lolos pengaman" : "Tertahan"}
+                        {run.safeguard_passed ? "Safeguard passed" : "Held"}
                       </span>
                     </td>
-                    <td>{run.safeguard_notes || "Tercatat tanpa catatan tambahan."}</td>
+                    <td>{run.safeguard_notes || "Recorded with no extra notes."}</td>
                   </tr>
                 ))}
               </tbody>

@@ -59,7 +59,7 @@ export function EvidenceModal({ token, target, onClose }: Props) {
         }
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : "Gagal memuat bukti sumber.");
+          setError(err instanceof Error ? err.message : "Failed to load source evidence.");
         }
       }
 
@@ -71,10 +71,10 @@ export function EvidenceModal({ token, target, onClose }: Props) {
         if (active) {
           if (err instanceof ApiError && err.status === 403) {
             setPagePreviewError(
-              `${err.message}. Akun ini tidak diberi izin membuka halaman identitas asli.`
+              `${err.message}. This account does not have permission to view unmasked identity document pages.`
             );
           } else {
-            setPagePreviewError(err instanceof Error ? err.message : "Pratinjau halaman tidak tersedia.");
+            setPagePreviewError(err instanceof Error ? err.message : "Page preview is unavailable.");
           }
         }
       } finally {
@@ -109,18 +109,18 @@ export function EvidenceModal({ token, target, onClose }: Props) {
               {target.filename} {target.version ? <span className="mono-num">v{target.version}</span> : null}
             </h2>
             <p className="section-caption" style={{ margin: "2px 0 0" }}>
-              Halaman {target.pageNum}
-              {target.evidenceId ? ` · Bukti ${target.evidenceId.slice(0, 8)}` : ""}
+              Page {target.pageNum}
+              {target.evidenceId ? ` · Evidence ${target.evidenceId.slice(0, 8)}` : ""}
             </p>
           </div>
           <button ref={closeBtnRef} type="button" className="btn btn-sm" onClick={onClose}>
-            Tutup (Esc)
+            Close (Esc)
           </button>
         </div>
 
         {loading && (
           <div className="state-box" role="status">
-            Memuat bukti sumber...
+            Loading source evidence...
           </div>
         )}
 
@@ -132,18 +132,18 @@ export function EvidenceModal({ token, target, onClose }: Props) {
 
         {fieldName && (
           <div className="panel-subtle" style={{ marginBottom: "14px" }}>
-            <div className="section-caption">Nilai Terbaca</div>
+            <div className="section-caption">Extracted Value</div>
             <div className="mono-num" style={{ fontWeight: 700, fontSize: "0.96rem", marginTop: "2px" }}>
-              {fieldName}: {fieldValue || "(kosong)"}
+              {fieldName}: {fieldValue || "(empty)"}
             </div>
             {cropB64 ? (
               <div style={{ marginTop: "10px" }}>
                 <div className="section-caption" style={{ marginBottom: "4px" }}>
-                  Potongan area sumber:
+                  Source region crop:
                 </div>
                 <img
                   src={`data:image/png;base64,${cropB64}`}
-                  alt={`Potongan bukti field ${fieldName} halaman ${target.pageNum}`}
+                  alt={`Evidence crop for field ${fieldName} on page ${target.pageNum}`}
                   width={420}
                   height={96}
                   className="evidence-preview-img"
@@ -151,7 +151,7 @@ export function EvidenceModal({ token, target, onClose }: Props) {
               </div>
             ) : (
               <p className="section-caption" style={{ margin: "8px 0 0" }}>
-                Gambar potongan disembunyikan karena akun aktif tidak memegang izin <code>pii:read_unmasked</code> (atau field berasal dari lapisan teks PDF digital).
+                Region crop is hidden because the active account does not hold <code>pii:read_unmasked</code> permission (or this field came from a digital PDF text layer).
               </p>
             )}
           </div>
@@ -159,12 +159,12 @@ export function EvidenceModal({ token, target, onClose }: Props) {
 
         <div>
           <div className="section-caption" style={{ fontWeight: 600, marginBottom: "6px" }}>
-            Halaman Sumber {target.pageNum}
+            Source Page {target.pageNum}
           </div>
           {pagePreviewUrl ? (
             <img
               src={pagePreviewUrl}
-              alt={`Halaman ${target.pageNum} dari ${target.filename}`}
+              alt={`Page ${target.pageNum} of ${target.filename}`}
               width={780}
               height={1100}
               className="evidence-preview-img"

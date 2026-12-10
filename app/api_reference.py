@@ -258,10 +258,42 @@ REVIEW = operation(
 )
 
 DOCUMENT_FLOW = operation(
-    "Dokumen", "Alur yang dilalui satu dokumen",
-    "Langkah demi langkah dari berkas diterima sampai hasilnya siap diekspor: cara tiap halaman dibaca dan lamanya, jenis yang dikenali, nilai yang diambil, dan nilai yang menunggu dicek petugas. Dibangun dari catatan basis data, tidak ada yang dijalankan ulang.",
-    {"document_id": DOCUMENT_ID, "filename": "sertifikat.pdf", "status": "ready", "ready_for_export": True, "total_ms": 2900,
-     "steps": [{"id": "terima", "title": "Terima berkas", "state": "done", "detail": "PDF, 120 KB, 1 halaman. Dienkripsi sebelum disimpan.", "duration_ms": None}]},
+    "Dokumen", "Alur 10 langkah dan posisi siklus model satu dokumen",
+    "Menampilkan 10 langkah pemrosesan berkas (5 tahap pembacaan dengan hanya OCR pada GPU, 5 tahap pemahaman dan pemeriksaan di CPU) serta keterhubungannya dengan siklus 1 Baca, 2 Belajar, dan 3 Rilis (Tinjauan Petugas, Spot Check, Label Store, Shadow Run, dan Registri Model). Dibangun dari catatan basis data, tidak ada yang dijalankan ulang.",
+    {
+        "document_id": DOCUMENT_ID,
+        "filename": "sertifikat.pdf",
+        "doc_type": "sertifikat",
+        "status": "ready",
+        "ready_for_export": True,
+        "total_ms": 2900,
+        "steps": [
+            {
+                "id": "unggah",
+                "step_number": 1,
+                "phase": "pembacaan",
+                "compute": "cpu",
+                "title": "Upload",
+                "subtitle": "PDF, PNG, JPEG",
+                "state": "done",
+                "detail": "PDF, 120 KB, 1 page.",
+                "duration_ms": None,
+            }
+        ],
+        "loop_trace": {
+            "live_model_version": "ppocrv5_mobile-fp16-v1",
+            "live_review_threshold": 0.82,
+            "ocr_summary": "PP-OCRv5 mobile (FP16, GPU)",
+            "ocr_device": "gpu",
+            "auto_accepted_values": 7,
+            "flagged_values_open": 0,
+            "officer_reviews_count": 0,
+            "spot_checks_count": 0,
+            "labels_recorded": 0,
+            "label_split": "train",
+            "shadow_comparison": None,
+        },
+    },
     permission="doc:read", errors=(404,),
 )
 READING_IMAGE = operation(

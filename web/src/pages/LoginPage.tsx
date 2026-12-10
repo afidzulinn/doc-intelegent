@@ -14,9 +14,9 @@ const DEMO_PASSWORD = "EximDemo2026!";
 const DEMO_USERNAME = "admin";
 
 const PROMISES = [
-  { title: "Unggah apa saja", text: "PDF, foto, hasil pindai, Word, dan Excel." },
-  { title: "Data siap pakai", text: "Setiap nilai menunjuk ke tempatnya di halaman, lalu bisa diekspor ke JSON, CSV, atau Excel." },
-  { title: "Tidak menebak", text: "Nilai yang meragukan diserahkan ke petugas untuk dicek." },
+  { title: "Upload any format", text: "PDF, photos, scanned pages, Word, and Excel." },
+  { title: "Ready-to-use data", text: "Every extracted value links back to its page location and exports to JSON or CSV." },
+  { title: "Never guesses", text: "Uncertain values are routed to the officer review desk instead of passing silently." },
 ];
 
 export function LoginPage({ busy, error, theme, onToggleTheme, onLogin }: Props) {
@@ -36,7 +36,7 @@ export function LoginPage({ busy, error, theme, onToggleTheme, onLogin }: Props)
           DocIntel
         </span>
         <h1 id="login-title" className="login-title">
-          Ambil data dari dokumen hasil pindai, tanpa keluar dari komputer ini.
+          Extract structured data from scanned documents, completely offline on this machine.
         </h1>
         <ul className="login-promises">
           {PROMISES.map((p) => (
@@ -46,21 +46,21 @@ export function LoginPage({ busy, error, theme, onToggleTheme, onLogin }: Props)
             </li>
           ))}
         </ul>
-        <p className="login-private">Berjalan sepenuhnya di jaringan internal. Tidak ada data yang dikirim ke internet.</p>
+        <p className="login-private">Runs completely inside your internal network. No data is ever sent to the internet.</p>
       </section>
 
       <main id="main-content" className="login-side">
         <div className="login-side-head">
-          <h2 className="login-side-title">Masuk</h2>
+          <h2 className="login-side-title">Sign In</h2>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onToggleTheme}>
-            {theme === "light" ? "Mode gelap" : "Mode terang"}
+            {theme === "light" ? "Dark mode" : "Light mode"}
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="login-form">
           <div className="field-group">
             <label htmlFor="login-username" className="field-label">
-              Nama pengguna
+              Username
             </label>
             <input
               id="login-username"
@@ -74,7 +74,7 @@ export function LoginPage({ busy, error, theme, onToggleTheme, onLogin }: Props)
           </div>
           <div className="field-group">
             <label htmlFor="login-password" className="field-label">
-              Kata sandi
+              Password
             </label>
             <input
               id="login-password"
@@ -87,9 +87,9 @@ export function LoginPage({ busy, error, theme, onToggleTheme, onLogin }: Props)
             />
           </div>
           <button type="submit" className="btn btn-primary" data-quick-login={DEMO_USERNAME} disabled={busy}>
-            {busy ? "Memeriksa..." : "Masuk"}
+            {busy ? "Signing in..." : "Sign In"}
           </button>
-          <p className="login-note">Akun contoh sudah terisi. Satu akun ini membuka semua halaman, termasuk mengecek dan membetulkan hasil baca.</p>
+          <p className="login-note">Demo credentials are pre-filled. This account has access to all pages, including officer review and model releases.</p>
         </form>
 
         {error && (

@@ -28,29 +28,29 @@ DEFAULT_AUDIT_ERROR_THRESHOLD = 0.02
 DEFAULT_REVIEW_THRESHOLD = 0.82
 
 _BASE_FIELD_LABELS: dict[str, str] = {
-    "nik": "NIK",
-    "npwp": "NPWP",
-    "nomor_npwp": "Nomor NPWP",
-    "nama": "Nama",
-    "nama_wajib_pajak": "Nama wajib pajak",
-    "tanggal_lahir": "Tanggal lahir",
-    "tempat_lahir": "Tempat lahir",
-    "status_perkawinan": "Status perkawinan",
-    "golongan_darah": "Golongan darah",
-    "berlaku_hingga": "Berlaku hingga",
-    "berlaku_sampai": "Berlaku sampai",
-    "alamat": "Alamat",
-    "jenis_kelamin": "Jenis kelamin",
-    "agama": "Agama",
-    "pekerjaan": "Pekerjaan",
-    "kewarganegaraan": "Kewarganegaraan",
-    "kpp": "KPP terdaftar",
-    "tanggal_terdaftar": "Tanggal terdaftar",
-    "jenis_sertifikat": "Jenis sertifikat",
-    "nomor_sertifikat": "Nomor sertifikat",
-    "penerbit": "Penerbit",
-    "tanggal_terbit": "Tanggal terbit",
-    "tipe_sertifikat": "Tipe sertifikat",
+    "nik": "NIK (National ID)",
+    "npwp": "NPWP (Tax ID)",
+    "nomor_npwp": "NPWP Number",
+    "nama": "Full Name",
+    "nama_wajib_pajak": "Taxpayer Name",
+    "tanggal_lahir": "Date of Birth",
+    "tempat_lahir": "Place of Birth",
+    "status_perkawinan": "Marital Status",
+    "golongan_darah": "Blood Type",
+    "berlaku_hingga": "Valid Until",
+    "berlaku_sampai": "Valid Until",
+    "alamat": "Address",
+    "jenis_kelamin": "Gender",
+    "agama": "Religion",
+    "pekerjaan": "Occupation",
+    "kewarganegaraan": "Nationality",
+    "kpp": "Registered Tax Office (KPP)",
+    "tanggal_terdaftar": "Registration Date",
+    "jenis_sertifikat": "Certificate Type",
+    "nomor_sertifikat": "Certificate Number",
+    "penerbit": "Issuer",
+    "tanggal_terbit": "Issue Date",
+    "tipe_sertifikat": "Certificate Category",
 }
 _SCHEMA_FIELD_LABELS: dict[str, str] = {
     spec.name: spec.label for schema in SCHEMAS for spec in schema.fields
@@ -247,7 +247,7 @@ def load_benchmark_summaries(results_dir: Path | None = None) -> dict[str, Any]:
                 "needs_review": max(0, docs_n - ready_cnt),
                 "seconds_total": float(last.get("seconds_total", 0.0)),
                 "ms_per_page": float(last.get("ms_per_page", 0.0)),
-                "source": "raw_data_sample_1 (hitungan dan waktu saja)",
+                "source": "raw_data_sample_1 (counts and timings only)",
             }
     elif real_scans_fallback and isinstance(real_scans_fallback.get("summary"), dict):
         summ = real_scans_fallback["summary"]
@@ -262,7 +262,7 @@ def load_benchmark_summaries(results_dir: Path | None = None) -> dict[str, Any]:
             "needs_review": int(summ.get("files_needs_review", 0)),
             "seconds_total": total_sec,
             "ms_per_page": round((total_sec * 1000.0) / max(pages_n, 1), 1),
-            "source": "real-scans (hitungan dan waktu saja)",
+            "source": "real-scans (counts and timings only)",
         }
 
     return {"synthetic_60": synthetic, "real_scans": real_scans}
@@ -403,7 +403,7 @@ def ensure_default_live_model(db_mgr: DatabaseManager) -> dict[str, Any]:
                 "casc": cascade_on,
                 "sha": checksum,
                 "geval": json.dumps(golden_seed) if golden_seed is not None else "null",
-                "notes": "Versi produksi awal berbasis artefak lokal terverifikasi.",
+                "notes": "Initial production version seeded from verified local artifacts.",
             },
         )
         seeded = s.execute(
@@ -626,7 +626,7 @@ def get_review_queue(
                             "target_type": "kk_member",
                             "target_id": m.target_id,
                             "field_name": f"kk_nik_baris_{m.row_index}",
-                            "field_label": f"Anggota KK baris {m.row_index}",
+                            "field_label": f"Family Card Row {m.row_index}",
                             "field_value": mask_nik(m.nik, allow_unmasked=principal.allow_unmasked_nik),
                             "status": m.status,
                             "confidence": round(float(m.confidence or 0.0), 4),
@@ -714,7 +714,7 @@ def get_review_queue(
                             "target_type": "kk_member",
                             "target_id": m.target_id,
                             "field_name": f"kk_nik_baris_{m.row_index}",
-                            "field_label": f"Anggota KK baris {m.row_index}",
+                            "field_label": f"Family Card Row {m.row_index}",
                             "field_value": mask_nik(m.nik, allow_unmasked=principal.allow_unmasked_nik),
                             "status": m.status,
                             "confidence": round(float(m.confidence or 0.0), 4),
@@ -778,15 +778,15 @@ def compute_drift_status(
     reasons: list[str] = []
     if audit_error_rate is not None and audit_error_rate > audit_error_threshold:
         reasons.append(
-            f"Tingkat kesalahan spot check ({audit_error_rate * 100:.1f}%) melampaui ambang {audit_error_threshold * 100:.1f}%."
+            f"Spot-check error rate ({audit_error_rate * 100:.1f}%) exceeds threshold {audit_error_threshold * 100:.1f}%."
         )
     if flag_rate is not None and flag_rate > flag_rate_threshold:
         reasons.append(
-            f"Rasio field perlu dicek ({flag_rate * 100:.1f}%) melampaui ambang {flag_rate_threshold * 100:.1f}%."
+            f"Flagged field ratio ({flag_rate * 100:.1f}%) exceeds threshold {flag_rate_threshold * 100:.1f}%."
         )
     if bayesian_lb is not None and audit_samples >= 5 and bayesian_lb < 0.90:
         reasons.append(
-            f"Batas bawah kredibel 95% audit ({bayesian_lb * 100:.1f}%) berada di bawah target 90%."
+            f"95% credible audit lower bound ({bayesian_lb * 100:.1f}%) fell below the 90% target."
         )
 
     should_trigger = bool(reasons)
@@ -1218,8 +1218,8 @@ def run_automl_training(
                 "parent": live["id"],
                 "lcnt": len(train_samples),
                 "notes": (
-                    f"Kandidat AutoML ({trigger_reason}): ambang {best_threshold:.2f} "
-                    f"dari {len(train_samples)} label latih (golden holdout terpisah)."
+                    f"AutoML candidate ({trigger_reason}): threshold {best_threshold:.2f} "
+                    f"from {len(train_samples)} training labels (golden holdout isolated)."
                 ),
                 "actor": principal.user_id,
             },
@@ -1229,11 +1229,11 @@ def run_automl_training(
     golden_eval = eval_out["golden_eval"]
     passed = bool(golden_eval["passed"])
     safeguard_notes = (
-        f"Gerbang 1 lulus: {golden_eval['wrong_values_passed']} nilai salah lolos, "
+        f"Gate 1 passed: {golden_eval['wrong_values_passed']} wrong values passed, "
         f"flag rate {golden_eval['flag_rate'] * 100:.1f}%."
         if passed
         else (
-            f"Gerbang 1 menahan kandidat: {golden_eval['wrong_values_passed']} nilai salah lolos, "
+            f"Gate 1 held candidate: {golden_eval['wrong_values_passed']} wrong values passed, "
             f"flag rate {golden_eval['flag_rate'] * 100:.1f}%."
         )
     )
@@ -1914,7 +1914,7 @@ def get_ml_overview(db_mgr: DatabaseManager, principal: Principal) -> dict[str, 
             "train_split_count": int(label_stats.train_cnt or 0),
             "golden_holdout_count": int(label_stats.golden_cnt or 0),
             "latest_label_at": _iso_or_none(label_stats.latest_at),
-            "golden_safeguard": "Split deterministik 80/20 per ID dokumen; golden_holdout tidak pernah dipakai saat training.",
+            "golden_safeguard": "Deterministic 80/20 split by document ID; golden_holdout is never used during training.",
         },
         "registry": registry,
         "recent_runs": [_row_to_automl_run(r) for r in run_rows],

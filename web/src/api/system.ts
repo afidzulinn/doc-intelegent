@@ -22,7 +22,7 @@ const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve
 
 export async function fetchSystemOptions(): Promise<SystemOptions> {
   const resp = await fetch("/api/v1/system/config");
-  if (!resp.ok) throw new Error("Pengaturan sistem tidak tersedia.");
+  if (!resp.ok) throw new Error("System settings are unavailable.");
   return await resp.json();
 }
 
@@ -34,7 +34,7 @@ export async function applySystemConfig(choice: SystemChoice): Promise<void> {
   });
   if (!resp.ok) {
     const body = await resp.json().catch(() => ({}));
-    throw new Error(typeof body.detail === "string" ? body.detail : "Pengaturan ditolak server.");
+    throw new Error(typeof body.detail === "string" ? body.detail : "Settings were rejected by the server.");
   }
 }
 
@@ -52,5 +52,5 @@ export async function waitForRestart(): Promise<SystemOptions> {
       wentDown = true;
     }
   }
-  throw new Error("Server belum kembali setelah 3 menit. Periksa terminal tempat server dijalankan.");
+  throw new Error("Server did not respond after 3 minutes. Check the terminal where the server is running.");
 }

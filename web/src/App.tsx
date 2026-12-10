@@ -12,29 +12,29 @@ type ThemeMode = "light" | "dark";
 
 const PAGE_META: Record<PageKey, Omit<NavItem, "key">> = {
   ringkasan: {
-    group: "Operasional",
-    label: "Ringkasan",
-    hint: "Status antrean, uji data, kapasitas",
+    group: "Operations",
+    label: "Overview",
+    hint: "Queue status, benchmarks, capacity",
   },
   dokumen: {
-    group: "Operasional",
-    label: "Dokumen",
-    hint: "Unggah, baca, dan ekspor hasil",
+    group: "Operations",
+    label: "Documents",
+    hint: "Upload, read, and export results",
   },
   tinjauan: {
-    group: "Operasional",
-    label: "Tinjauan & Audit",
-    hint: "Cek nilai ragu dan spot check acak",
+    group: "Operations",
+    label: "Review & Audit",
+    hint: "Flagged values and random spot checks",
   },
   siklus: {
-    group: "Kualitas & Model",
-    label: "AutoML & Model",
-    hint: "Drift, latih ulang, shadow, rilis",
+    group: "Quality & Models",
+    label: "AutoML & Models",
+    hint: "Drift, retrain, shadow run, release",
   },
   alur: {
-    group: "Kualitas & Model",
-    label: "Alur Dokumen",
-    hint: "Ikuti 10 langkah satu berkas",
+    group: "Quality & Models",
+    label: "Document Flow",
+    hint: "Follow all 10 steps for one file",
   },
 };
 
@@ -57,7 +57,7 @@ function pageFromHash(allowed: string[]): PageKey {
 }
 
 function roleShortLabel(user: UserProfile): string {
-  return user.permissions.includes("doc:review") ? "Akses penuh" : "Akses terbatas";
+  return user.permissions.includes("doc:review") ? "Full access" : "Read-only access";
 }
 
 export function App() {
@@ -110,10 +110,10 @@ export function App() {
 
   useEffect(() => {
     if (!user) {
-      document.title = "Masuk | DocIntel Lokal";
+      document.title = "Sign In | DocIntel Local";
       return;
     }
-    document.title = `${PAGE_META[activePage].label} | DocIntel Lokal`;
+    document.title = `${PAGE_META[activePage].label} | DocIntel Local`;
   }, [user, activePage]);
 
   useEffect(() => {
@@ -132,7 +132,7 @@ export function App() {
       window.sessionStorage.setItem("docintel_token", jwt);
       setToken(jwt);
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : "Gagal masuk ke sesi lokal.");
+      setLoginError(err instanceof Error ? err.message : "Failed to sign in to local session.");
     } finally {
       setLoginBusy(false);
     }
@@ -159,7 +159,7 @@ export function App() {
   if (authChecking) {
     return (
       <div className="state-box boot-state" role="status">
-        Memeriksa sesi lokal...
+        Checking local session...
       </div>
     );
   }
@@ -202,7 +202,7 @@ export function App() {
         <ReviewDeskPage token={token} user={user} onNavigate={navigateTo} />
       )}
       {activePage === "siklus" && <AutoMlPage token={token} user={user} />}
-      {activePage === "alur" && <FlowPage token={token} user={user} />}
+      {activePage === "alur" && <FlowPage token={token} user={user} onNavigate={navigateTo} />}
     </AppShell>
   );
 }

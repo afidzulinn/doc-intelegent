@@ -1,35 +1,48 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DocumentSummary, UserProfile, fetchDocuments, uploadDocumentFile } from "../api/client";
+import {
+  DocumentSummary,
+  PageKey,
+  UserProfile,
+  downloadDocumentExport,
+  fetchDocuments,
+  uploadDocumentFile,
+} from "../api/client";
 import { DocumentFlow, fetchDocumentFlow } from "../api/flow";
-import { FlowLane } from "../components/FlowCanvas";
+import { DocumentLoopMap, TenStepTimeline } from "../components/FlowCanvas";
 import { FlowReadResult } from "../components/FlowReadResult";
-import { plainDuration } from "../labels";
+import { docTypeLabel, plainDuration, statusBadgeClass, statusLabel } from "../labels";
 
 interface Props {
   token: string;
   user: UserProfile;
+  onNavigate?: (page: PageKey) => void;
 }
 
-const INGEST_COLUMNS = [["terima"], ["baca_teks", "baca_gambar"], ["kenali"], ["ambil_nilai"], ["periksa"], ["simpan"]];
 const UPLOAD_ACCEPT = ".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg";
 const POLL_MS = 1500;
 
 function ingestSummary(flow: DocumentFlow): string {
   if (flow.status === "ready") {
-    return flow.total_ms !== null ? `Siap diekspor ${plainDuration(flow.total_ms)} setelah diunggah, termasuk waktu menunggu giliran.` : "Siap diekspor.";
+    return flow.total_ms !== null
+      ? `Finished in ${plainDuration(flow.total_ms)} from upload (including queue time). Ready to export.`
+      : "Reading finished and ready to export.";
   }
-  if (flow.status === "needs_review") return "Selesai dibaca, tetapi ditahan sampai petugas mengecek nilai yang meragukan.";
-  if (flow.status === "failed") return "Pemrosesan gagal.";
-  return "Sedang diproses. Halaman ini memperbarui sendiri.";
+  if (flow.status === "needs_review") {
+    return "Reading finished, but the file is held for the Officer Review Desk because one or more values need verification.";
+  }
+  if (flow.status === "failed") return "Processing stopped with an error. The original file remains safely encrypted.";
+  return "Processing in the local queue. This page refreshes automatically.";
 }
 
-/** Follow one document through the pipeline: how each page was read, what was found, what waits for a person. */
-export function FlowPage({ token, user }: Props) {
+/** Follow one document through the exact 10-step PPT reference flow and the Read -> Learn -> Release loop. */
+export function FlowPage({ token, user, onNavigate }: Props) {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [flow, setFlow] = useState<DocumentFlow | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [exportBusy, setExportBusy] = useState(false);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const canUpload = user.permissions.includes("doc:upload");
 
@@ -42,10 +55,9 @@ export function FlowPage({ token, user }: Props) {
   useEffect(() => {
     loadDocuments()
       .then((list) => setSelectedId((current) => current ?? list[0]?.document_id ?? null))
-      .catch((err) => setError(err instanceof Error ? err.message : "Daftar dokumen gagal dimuat."));
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load document list."));
   }, [loadDocuments]);
 
-  // Load the path of the selected document, and keep refreshing while it is still being processed.
   useEffect(() => {
     if (!selectedId) {
       setFlow(null);
@@ -59,12 +71,15 @@ export function FlowPage({ token, user }: Props) {
         if (!active) return;
         setFlow(next);
         setError(null);
-        if (next.steps.some((s) => s.state === "waiting")) timer = window.setTimeout(load, POLL_MS);
+        if (next.steps.some((s) => s.state === "waiting")) {
+          timer = window.setTimeout(load, POLL_MS);
+        }
       } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "Alur dokumen gagal dimuat.");
+        if (active) setError(err instanceof Error ? err.message : "Failed to load document flow.");
       }
     };
     setFlow(null);
+    setExportNotice(null);
     void load();
     return () => {
       active = false;
@@ -81,10 +96,24 @@ export function FlowPage({ token, user }: Props) {
       await loadDocuments();
       setSelectedId(uploaded.document_id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Berkas gagal diunggah.");
+      setError(err instanceof Error ? err.message : "Failed to upload file.");
     } finally {
       setUploading(false);
       if (fileInput.current) fileInput.current.value = "";
+    }
+  }
+
+  async function handleExport(format: "json" | "csv") {
+    if (!flow) return;
+    setExportBusy(true);
+    setExportNotice(null);
+    try {
+      await downloadDocumentExport(token, flow.document_id, flow.filename, format);
+      setExportNotice(`Started ${format.toUpperCase()} export download for ${flow.filename}.`);
+    } catch (err) {
+      setExportNotice(err instanceof Error ? err.message : "Failed to export document.");
+    } finally {
+      setExportBusy(false);
     }
   }
 
@@ -92,51 +121,100 @@ export function FlowPage({ token, user }: Props) {
     <div className="flow-page">
       <div className="page-intro">
         <div>
-          <h1 className="page-title">Alur Dokumen (Jejak 10 Langkah)</h1>
+          <h1 className="page-title">Document Flow (10 Steps &amp; Model Loop)</h1>
           <p className="page-lead">
-            Pilih satu berkas untuk menelusuri langkah pemrosesan dari unggah, pemisahan halaman digital atau pindaian, OCR lokal, pengenalan jenis, ekstraksi nilai, cek keyakinan, hingga siap diekspor.
+            Trace one document across the reference architecture: 5 reading steps (only OCR runs on GPU), 5 understanding and rule-validation steps on CPU, and its link to Officer Review, Label Store, and Model Registry.
           </p>
         </div>
+        {flow && (
+          <div className="flow-intro-badges">
+            <span className={statusBadgeClass(flow.status)}>{statusLabel(flow.status)}</span>
+            <span className="flow-type-pill">{docTypeLabel(flow.doc_type)}</span>
+          </div>
+        )}
       </div>
 
       <div className="flow-picker">
         <div className="field-group">
           <label className="field-label" htmlFor="flow-document">
-            Berkas
+            Select a document to trace
           </label>
-          <select id="flow-document" className="field-select" value={selectedId ?? ""} onChange={(e) => setSelectedId(e.target.value || null)} disabled={documents.length === 0}>
-            {documents.length === 0 && <option value="">Belum ada berkas</option>}
+          <select
+            id="flow-document"
+            className="field-select"
+            value={selectedId ?? ""}
+            onChange={(e) => setSelectedId(e.target.value || null)}
+            disabled={documents.length === 0}
+          >
+            {documents.length === 0 && <option value="">No documents yet</option>}
             {documents.map((d) => (
               <option key={d.document_id} value={d.document_id}>
-                {d.filename}
+                {d.filename} ({docTypeLabel(d.doc_type)})
               </option>
             ))}
           </select>
         </div>
         {canUpload && (
           <>
-            <input ref={fileInput} id="flow-upload" type="file" accept={UPLOAD_ACCEPT} className="visually-hidden-input" onChange={(e) => void handleFile(e.target.files?.[0])} />
+            <input
+              ref={fileInput}
+              id="flow-upload"
+              type="file"
+              accept={UPLOAD_ACCEPT}
+              className="visually-hidden-input"
+              onChange={(e) => void handleFile(e.target.files?.[0])}
+            />
             <label htmlFor="flow-upload" className="btn btn-primary file-trigger-label" aria-disabled={uploading}>
-              {uploading ? "Mengunggah..." : "Unggah PDF atau gambar"}
+              {uploading ? "Uploading..." : "Upload PDF or image"}
             </label>
           </>
         )}
       </div>
 
-      {error && <div className="state-box state-error">{error}</div>}
-      {!flow && !error && selectedId && (
-        <div className="state-box" role="status">
-          Memuat alur...
+      {error && (
+        <div className="state-box state-error" role="alert">
+          {error}
         </div>
       )}
-      {!selectedId && !error && <div className="state-box">Belum ada berkas. Unggah satu PDF atau gambar untuk memulai.</div>}
+      {exportNotice && (
+        <div className="state-box" role="status">
+          {exportNotice}
+        </div>
+      )}
+      {!flow && !error && selectedId && (
+        <div className="state-box" role="status">
+          Loading 10-step document trace...
+        </div>
+      )}
+      {!selectedId && !error && (
+        <div className="state-box">
+          No documents uploaded yet. Upload a PDF or image to follow its 10-step journey here.
+        </div>
+      )}
 
       {flow && (
         <div className="flow-canvas">
-          <FlowLane title="Perjalanan berkas dari masuk sampai siap pakai" note={ingestSummary(flow)} columns={INGEST_COLUMNS} steps={flow.steps} />
+          <TenStepTimeline summary={ingestSummary(flow)} steps={flow.steps} />
 
-          <section className="flow-panel" aria-label="Hasil baca">
-            <h2>Yang terbaca dari berkas ini</h2>
+          {flow.loop_trace && (
+            <DocumentLoopMap
+              flow={flow}
+              trace={flow.loop_trace}
+              onNavigate={onNavigate}
+              onExport={(fmt) => void handleExport(fmt)}
+              exportBusy={exportBusy}
+            />
+          )}
+
+          <section className="flow-panel" aria-label="Extracted document values">
+            <div className="flow-panel-head">
+              <h2>Extracted from this document</h2>
+              {onNavigate && (
+                <button type="button" className="btn btn-sm" onClick={() => onNavigate("dokumen")}>
+                  View images &amp; evidence in Documents
+                </button>
+              )}
+            </div>
             <FlowReadResult token={token} documentId={flow.document_id} refreshKey={flow.status} />
           </section>
         </div>

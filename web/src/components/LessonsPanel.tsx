@@ -10,11 +10,11 @@ interface Props {
 }
 
 const BASE_KINDS: Record<string, string> = {
-  ktp: "KTP",
-  kk: "Kartu Keluarga",
-  npwp: "NPWP",
-  dokumen_umum: "Dokumen umum",
-  "sertifikat:umum": "Sertifikat lain",
+  ktp: "KTP (National ID)",
+  kk: "Family Card (KK)",
+  npwp: "Tax ID (NPWP)",
+  dokumen_umum: "General document",
+  "sertifikat:umum": "Other certificate",
 };
 
 function kindLabel(docKind: string, certificateTypes: Record<string, string>): string {
@@ -23,7 +23,7 @@ function kindLabel(docKind: string, certificateTypes: Record<string, string>): s
   return certificateTypes[key] ?? key;
 }
 
-/** What people have taught the reader so far, with a way to make it forget. */
+/** What officers have taught the reader so far, with a way to make it forget. */
 export function LessonsPanel({ token, canForget, refreshKey, certificateTypes }: Props) {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +34,7 @@ export function LessonsPanel({ token, canForget, refreshKey, certificateTypes }:
         setLessons(list);
         setError(null);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Daftar gagal dimuat."));
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load taught locations."));
   }, [token]);
 
   useEffect(() => {
@@ -49,7 +49,7 @@ export function LessonsPanel({ token, canForget, refreshKey, certificateTypes }:
       await forgetLesson(token, lesson.id);
       load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menghapus.");
+      setError(err instanceof Error ? err.message : "Failed to remove lesson.");
     }
   }
 
@@ -58,11 +58,10 @@ export function LessonsPanel({ token, canForget, refreshKey, certificateTypes }:
   return (
     <details className="lessons-panel">
       <summary>
-        Yang sudah diajarkan <span className="mono-num">({lessons.length})</span>
+        Taught locations <span className="mono-num">({lessons.length})</span>
       </summary>
       <p className="section-caption">
-        Letak nilai yang pernah Anda tandai atau betulkan. Berkas baru dari jenis yang sama dibaca dengan petunjuk ini. Nilainya tetap ditahan untuk dicek bila tata letak
-        halamannya berbeda.
+        Field locations previously marked or corrected by officers. New files of the same type reuse these hints, and values are still held for review whenever the page layout differs.
       </p>
       {error && (
         <div className="state-box state-error" role="alert">
@@ -73,11 +72,11 @@ export function LessonsPanel({ token, canForget, refreshKey, certificateTypes }:
         <table className="data-table">
           <thead>
             <tr>
-              <th>Jenis dokumen</th>
-              <th>Data</th>
-              <th>Asal</th>
-              <th className="num-right">Sudah dipakai</th>
-              {canForget && <th className="num-right">Aksi</th>}
+              <th>Document type</th>
+              <th>Field</th>
+              <th>Source</th>
+              <th className="num-right">Times used</th>
+              {canForget && <th className="num-right">Action</th>}
             </tr>
           </thead>
           <tbody>
@@ -86,14 +85,14 @@ export function LessonsPanel({ token, canForget, refreshKey, certificateTypes }:
                 <td>{kindLabel(lesson.doc_kind, certificateTypes)}</td>
                 <td>
                   <div style={{ fontWeight: 600 }}>{lesson.label}</div>
-                  <div className="section-caption">Halaman {lesson.page_num}</div>
+                  <div className="section-caption">Page {lesson.page_num}</div>
                 </td>
-                <td>{lesson.source === "digambar" ? "Kotak yang digambar" : "Dari koreksi ketikan"}</td>
-                <td className="num-right mono-num">{lesson.used} nilai</td>
+                <td>{lesson.source === "digambar" ? "Drawn box" : "Typed correction"}</td>
+                <td className="num-right mono-num">{lesson.used} values</td>
                 {canForget && (
                   <td className="num-right">
                     <button type="button" className="btn btn-sm" onClick={() => void handleForget(lesson)}>
-                      Lupakan
+                      Forget
                     </button>
                   </td>
                 )}

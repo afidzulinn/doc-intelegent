@@ -16,7 +16,7 @@ export function FieldsTable({ fields, labels, canReview, onEvidence, onEdit, onT
   if (fields.length === 0) {
     return (
       <div className="state-box">
-        Belum ada nilai yang dikenali untuk dokumen ini. Tandai nilai yang Anda perlukan langsung di gambar halaman, dan dokumen sejenis berikutnya akan dibaca di posisi yang sama.
+        No structured fields were recognized for this document yet. Mark any field directly on the page image, and future files of the same type will be read from that location.
       </div>
     );
   }
@@ -26,24 +26,27 @@ export function FieldsTable({ fields, labels, canReview, onEvidence, onEdit, onT
       <table className="data-table">
         <thead>
           <tr>
-            <th>Data</th>
-            <th>Nilai</th>
+            <th>Field</th>
+            <th>Value</th>
             <th>Status</th>
-            <th>Seberapa yakin</th>
-            <th className="num-right">Aksi</th>
+            <th>Confidence</th>
+            <th className="num-right">Actions</th>
           </tr>
         </thead>
         <tbody>
           {fields.map((f) => {
             const label = labels?.fields[f.field_name] ?? humanizeFieldName(f.field_name);
-            const shown = f.field_name === "tipe_sertifikat" && f.field_value ? labels?.certificateTypes[f.field_value] ?? f.field_value : f.field_value;
+            const shown =
+              f.field_name === "tipe_sertifikat" && f.field_value
+                ? labels?.certificateTypes[f.field_value] ?? f.field_value
+                : f.field_value;
             return (
               <tr key={f.id}>
                 <td>
                   <div style={{ fontWeight: 600 }}>{label}</div>
-                  <div className="section-caption">Halaman {f.page_num}</div>
+                  <div className="section-caption">Page {f.page_num}</div>
                 </td>
-                <td>{shown ? <span className="field-value">{shown}</span> : <span className="field-empty">Tidak tertera</span>}</td>
+                <td>{shown ? <span className="field-value">{shown}</span> : <span className="field-empty">Not found</span>}</td>
                 <td>
                   <span className={statusBadgeClass(f.status)}>{statusLabel(f.status)}</span>
                 </td>
@@ -53,15 +56,15 @@ export function FieldsTable({ fields, labels, canReview, onEvidence, onEdit, onT
                 <td className="num-right">
                   <div className="table-actions" style={{ justifyContent: "flex-end" }}>
                     <button type="button" className="btn btn-sm" onClick={() => onEvidence(f)}>
-                      Bukti
+                      Evidence
                     </button>
                     {canReview && (
                       <>
                         <button type="button" className="btn btn-sm" onClick={() => onEdit(f, label)}>
-                          Periksa
+                          Review
                         </button>
                         <button type="button" className="btn btn-sm" onClick={() => onTeach(f, label)}>
-                          Tandai di gambar
+                          Mark on page
                         </button>
                       </>
                     )}

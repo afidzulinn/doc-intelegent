@@ -5,7 +5,7 @@ import "./styles/app.css";
 
 const container = document.getElementById("root");
 if (!container) {
-  throw new Error("Elemen #root tidak ditemukan pada dokumen HTML.");
+  throw new Error("Root element #root was not found in the HTML document.");
 }
 
 createRoot(container).render(

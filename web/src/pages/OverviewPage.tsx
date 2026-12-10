@@ -17,16 +17,16 @@ const VOLUME_PRESETS = [500, 2000, 10000] as const;
 
 const MODE_INFO: Record<UploadModeSim, { label: string; note: string }> = {
   linear: {
-    label: "Linear (loket)",
-    note: "Satu dokumen diunggah dan ditunggu sampai selesai sebelum berkas berikutnya dikirim.",
+    label: "Linear (counter)",
+    note: "One document is uploaded and awaited before the next file is sent.",
   },
   serial: {
-    label: "Serial (antrean 1 worker)",
-    note: "Banyak dokumen dikirim sekaligus ke antrean, lalu dibaca berurutan oleh satu worker.",
+    label: "Serial (1-worker queue)",
+    note: "Many documents are queued at once and read one after another by a single worker.",
   },
   paralel: {
-    label: "Paralel (multi-worker)",
-    note: "Batch masuk antrean dan dibaca serentak sesuai jumlah worker yang muat di memori GPU.",
+    label: "Parallel (multi-worker)",
+    note: "Batches enter the queue and run in parallel across as many workers as fit in GPU memory.",
   },
 };
 
@@ -35,40 +35,40 @@ const SERVER_INFO: Record<
   { label: string; vramLabel: string; parallelFactor: number; note: string; isMeasuredBase: boolean }
 > = {
   rtx3050: {
-    label: "Laptop uji RTX 3050 (4 GB)",
+    label: "Test laptop RTX 3050 (4 GB)",
     vramLabel: "4 GB VRAM",
     parallelFactor: 1.4,
-    note: "Perangkat acuan terukur lokal (1 worker utama, batas aman 4 GB VRAM).",
+    note: "Local measured baseline (1 primary worker within a 4 GB VRAM budget).",
     isMeasuredBase: true,
   },
   l40s: {
     label: "Server 1x L40S (48 GB)",
     vramLabel: "48 GB VRAM",
     parallelFactor: 6,
-    note: "Proyeksi 6 aliran baca paralel dalam 48 GB VRAM untuk batch harian kantor pusat.",
+    note: "Projected 6 parallel reading streams within 48 GB VRAM for daily head-office batches.",
     isMeasuredBase: false,
   },
   h100: {
     label: "Server 1x H100 (80 GB)",
     vramLabel: "80 GB VRAM",
     parallelFactor: 12,
-    note: "Proyeksi 12 aliran baca paralel dalam 80 GB VRAM untuk beban puncak volume besar.",
+    note: "Projected 12 parallel reading streams within 80 GB VRAM for peak high-volume batches.",
     isMeasuredBase: false,
   },
 };
 
 function formatHumanDurationSec(totalSeconds: number): string {
-  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return "< 1 detik";
+  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return "< 1 s";
   if (totalSeconds < 60) {
-    return `${Math.round(totalSeconds).toLocaleString("id-ID")} detik`;
+    return `${Math.round(totalSeconds).toLocaleString("en-US")} s`;
   }
   const minutes = Math.floor(totalSeconds / 60);
   const remSec = Math.round(totalSeconds % 60);
   if (minutes < 60) {
-    return remSec > 0 ? `${minutes} menit ${remSec} detik` : `${minutes} menit`;
+    return remSec > 0 ? `${minutes} min ${remSec} s` : `${minutes} min`;
   }
   const hours = totalSeconds / 3600;
-  return `${hours.toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} jam`;
+  return `${hours.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} hr`;
 }
 
 export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
@@ -89,7 +89,7 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
       const res = await fetchOpsOverview(token);
       setData(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memuat ringkasan operasional.");
+      setError(err instanceof Error ? err.message : "Failed to load operational overview.");
     } finally {
       setLoading(false);
     }
@@ -139,10 +139,10 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
     const baseMs = measuredBenchMs ?? measuredLiveMs ?? 300;
     const baseSource =
       measuredBenchMs !== null
-        ? `laju uji 60 dokumen (${formatSeconds(measuredBenchMs, 2)}/dokumen)`
+        ? `60-document benchmark rate (${formatSeconds(measuredBenchMs, 2)}/doc)`
         : measuredLiveMs !== null
-          ? `rata-rata ruang kerja (${formatSeconds(measuredLiveMs, 2)}/dokumen)`
-          : "asumsi acuan 0,30 detik/dokumen";
+          ? `workspace average (${formatSeconds(measuredLiveMs, 2)}/doc)`
+          : "baseline assumption 0.30 s/doc";
 
     const server = SERVER_INFO[simServer];
     let effectiveMsPerDoc = baseMs;
@@ -174,7 +174,7 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
   if (loading && !data) {
     return (
       <div className="state-box" role="status">
-        Memuat ringkasan operasional, status antrean, dan data uji lokal...
+        Loading operational overview, queue status, and local benchmark data...
       </div>
     );
   }
@@ -182,10 +182,10 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
   if (error && !data) {
     return (
       <div className="state-box state-error" role="alert">
-        <strong>Gagal memuat ringkasan operasional.</strong> {error}
+        <strong>Failed to load operational overview.</strong> {error}
         <div className="state-actions">
           <button type="button" className="btn btn-sm" onClick={() => void loadOverview()}>
-            Muat ulang
+            Retry
           </button>
         </div>
       </div>
@@ -201,7 +201,7 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
   const realScans = benchmarks.real_scans;
   const speedMs = synth.available && synth.ms_per_document ? synth.ms_per_document : queue.avg_ms_per_document;
   const speedSourceLabel =
-    synth.available && synth.ms_per_document ? "hasil uji 60 dokumen" : "rata-rata dokumen di ruang kerja";
+    synth.available && synth.ms_per_document ? "60-document benchmark" : "workspace document average";
 
   const progression = synth.available && synth.progression && synth.progression.length > 0 ? synth.progression : [];
   const maxProgMs = progression.reduce((acc, item) => Math.max(acc, item.ms_per_doc), 1);
@@ -218,18 +218,18 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
     <div className="page-stack">
       <div className="page-intro">
         <div>
-          <h1 className="page-title">Ringkasan Operasional</h1>
+          <h1 className="page-title">Operational Overview</h1>
           <p className="page-lead">
-            Pantau antrean dokumen, beban tinjauan petugas, ketepatan pembacaan terukur, serta proyeksi kapasitas pemrosesan lokal.
+            Monitor the local document queue, officer review load, measured reading accuracy, and batch processing capacity.
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
           <button type="button" className="btn btn-sm" onClick={() => void loadOverview()} disabled={loading}>
-            {loading ? "Menyegarkan..." : "Segarkan"}
+            {loading ? "Refreshing..." : "Refresh"}
           </button>
           {allowedPages.includes("dokumen") && (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => onNavigate("dokumen")}>
-              Unggah & Baca Dokumen
+              Upload &amp; Read Documents
             </button>
           )}
         </div>
@@ -237,36 +237,36 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
 
       {error && (
         <div className="state-box state-error" role="alert">
-          Gagal menyegarkan data terbaru: {error}
+          Failed to refresh latest data: {error}
         </div>
       )}
 
       {/* Section 1: Slide 1 Executive KPI Strip */}
-      <section aria-label="Ringkasan angka utama">
+      <section aria-label="Key operational figures">
         <div className="kpi-strip">
           <article className="kpi-cell">
-            <span className="kpi-label">Dokumen & Antrean</span>
-            <span className="kpi-value">{queue.total_documents.toLocaleString("id-ID")}</span>
+            <span className="kpi-label">Documents &amp; Queue</span>
+            <span className="kpi-value">{queue.total_documents.toLocaleString("en-US")}</span>
             <p className="kpi-sub">
-              {queue.ready} siap dipakai, {queue.needs_review} perlu dicek
-              {activeInFlight > 0 ? `, ${activeInFlight} sedang diproses` : `, ${queue.total_pages} halaman`}.
+              {queue.ready} ready, {queue.needs_review} need review
+              {activeInFlight > 0 ? `, ${activeInFlight} in flight` : `, ${queue.total_pages} pages`}.
             </p>
           </article>
 
           <article className="kpi-cell kpi-cell-priority">
-            <span className="kpi-label">Tingkat Tinjauan Petugas</span>
+            <span className="kpi-label">Officer Review Rate</span>
             <span className="kpi-value">
               {review_metrics.review_rate !== null ? formatPercent(review_metrics.review_rate, 1) : "-"}
             </span>
             <p className="kpi-sub">
               {openFlagged > 0
-                ? `${openFlagged} nilai masih menunggu verifikasi petugas.`
-                : "Belum ada nilai terbuka yang menunggu pengecekan."}
+                ? `${openFlagged} values currently waiting for officer verification.`
+                : "No open flagged values waiting for review."}
             </p>
           </article>
 
           <article className="kpi-cell">
-            <span className="kpi-label">Ketepatan Uji Data</span>
+            <span className="kpi-label">Benchmark Accuracy</span>
             <span className="kpi-value">
               {synth.available && synth.values_checked
                 ? `${synth.auto_correct ?? 0} / ${synth.values_checked}`
@@ -274,46 +274,46 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
             </span>
             <p className="kpi-sub">
               {synth.available
-                ? `Otomatis tepat dengan ${synth.wrong_passed ?? 0} nilai salah lolos pada ${synth.documents ?? 0} dokumen uji.`
-                : "Berkas hasil uji 60 dokumen belum tersedia di server ini."}
+                ? `Auto-accepted accurately with ${synth.wrong_passed ?? 0} wrong values passed on ${synth.documents ?? 0} test files.`
+                : "60-document benchmark results are not present on this server."}
             </p>
           </article>
 
           <article className="kpi-cell">
-            <span className="kpi-label">Kecepatan Baca</span>
+            <span className="kpi-label">Reading Speed</span>
             <span className="kpi-value">{speedMs !== null ? formatSeconds(speedMs, 2) : "-"}</span>
             <p className="kpi-sub">
               {speedMs !== null
-                ? `Per dokumen (${speedSourceLabel}), ${engineLabel(loop_status.live_ocr_engine)} di ${deviceLabel(loop_status.live_ocr_device)} ${loop_status.live_ocr_precision.toUpperCase()}.`
-                : `Model aktif: ${engineLabel(loop_status.live_ocr_engine)} (${deviceLabel(loop_status.live_ocr_device)}).`}
+                ? `Per document (${speedSourceLabel}), ${engineLabel(loop_status.live_ocr_engine)} on ${deviceLabel(loop_status.live_ocr_device)} ${loop_status.live_ocr_precision.toUpperCase()}.`
+                : `Live engine: ${engineLabel(loop_status.live_ocr_engine)} (${deviceLabel(loop_status.live_ocr_device)}).`}
             </p>
           </article>
         </div>
 
         <div className="priority-callout" style={{ marginTop: "14px" }}>
           <div className="priority-callout-copy">
-            <strong>Prioritas operasional utama: menurunkan porsi dokumen yang harus dicek petugas</strong>
+            <strong>Primary operational priority: cut the share of documents officers must review</strong>
             <span>
-              Mesin OCR lokal sudah membaca di kisaran sepersekian detik per dokumen. Penghematan waktu terbesar berasal dari memperkecil antrean tinjauan sambil menjaga 0 nilai salah lolos.
+              Local OCR already reads at a fraction of a second per document. The largest real-world time savings come from shrinking the officer review queue while keeping 0 wrong values passed.
             </span>
           </div>
           {allowedPages.includes("tinjauan") && (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => onNavigate("tinjauan")}>
-              {openFlagged > 0 ? `Buka Antrean Tinjauan (${openFlagged})` : "Buka Tinjauan & Audit"}
+              {openFlagged > 0 ? `Open Review Queue (${openFlagged})` : "Open Review & Audit"}
             </button>
           )}
         </div>
       </section>
 
-      {/* Section 2: 3-Part Architecture Flow (1 Baca -> 2 Belajar -> 3 Rilis) */}
+      {/* Section 2: 3-Part Architecture Flow (1 Read -> 2 Learn -> 3 Release) */}
       <section className="panel" aria-labelledby="loop-flow-heading">
         <div className="section-header-inline">
           <div>
             <h2 id="loop-flow-heading" className="panel-title" style={{ marginBottom: "2px" }}>
-              Siklus Kerja 3 Bagian: Baca, Belajar, dan Rilis
+              Three-Part Loop: Read, Learn, and Release
             </h2>
             <p className="section-caption">
-              Setiap dokumen masuk dibaca secara lokal, koreksi petugas disimpan ke Label Store, lalu pembaruan model melewati dua gerbang sebelum aktif.
+              Every uploaded file is read locally, officer corrections are stored in the Label Store, and model updates pass two safety gates before going live.
             </p>
           </div>
           <span className={statusBadgeClass(loop_status.drift_status)}>
@@ -326,29 +326,29 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
             <div>
               <div className="loop-card-head">
                 <span className="loop-step-num" aria-hidden="true">1</span>
-                <h3 className="loop-card-title">Baca Dokumen</h3>
+                <h3 className="loop-card-title">Read Documents</h3>
               </div>
               <p className="loop-card-desc">
-                Memisahkan PDF teks asli dan hasil pindai, membaca dengan OCR lokal, mengekstrak kolom penting, lalu menahan nilai yang meragukan.
+                Separates digital PDFs from scanned pages, runs local GPU OCR, extracts structured fields, and flags uncertain values.
               </p>
             </div>
             <dl className="loop-metrics">
               <div>
-                <dt>Dokumen siap dipakai</dt>
+                <dt>Ready documents</dt>
                 <dd>{queue.ready}</dd>
               </div>
               <div>
-                <dt>Antre / diproses</dt>
+                <dt>Queued / processing</dt>
                 <dd>{activeInFlight}</dd>
               </div>
               <div>
-                <dt>Worker aktif</dt>
+                <dt>Active workers</dt>
                 <dd>{queue.active_workers}</dd>
               </div>
             </dl>
             {allowedPages.includes("dokumen") && (
               <button type="button" className="btn btn-sm" onClick={() => onNavigate("dokumen")}>
-                Buka Halaman Dokumen
+                Open Documents
               </button>
             )}
           </article>
@@ -357,31 +357,31 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
             <div>
               <div className="loop-card-head">
                 <span className="loop-step-num" aria-hidden="true">2</span>
-                <h3 className="loop-card-title">Belajar dari Petugas</h3>
+                <h3 className="loop-card-title">Learn from Officers</h3>
               </div>
               <p className="loop-card-desc">
-                Nilai ragu dan sampel spot check acak dicek oleh petugas bank, lalu dicatat berversi ke Label Store tanpa menyentuh Data Emas.
+                Bank officers verify flagged values and random spot checks, adding versioned labels to the Label Store while keeping the Frozen Golden Set untouched.
               </p>
             </div>
             <dl className="loop-metrics">
               <div>
-                <dt>Menunggu dicek</dt>
-                <dd>{openFlagged} nilai</dd>
+                <dt>Waiting for review</dt>
+                <dd>{openFlagged} values</dd>
               </div>
               <div>
-                <dt>Label terverifikasi</dt>
+                <dt>Verified labels</dt>
                 <dd>{loop_status.label_store_count}</dd>
               </div>
               <div>
-                <dt>Sampel audit acak</dt>
+                <dt>Random audit samples</dt>
                 <dd>
-                  {review_metrics.audit_samples_checked} ({review_metrics.audit_errors_found} koreksi)
+                  {review_metrics.audit_samples_checked} ({review_metrics.audit_errors_found} fixed)
                 </dd>
               </div>
             </dl>
             {allowedPages.includes("tinjauan") && (
               <button type="button" className="btn btn-sm" onClick={() => onNavigate("tinjauan")}>
-                Buka Tinjauan & Audit
+                Open Review &amp; Audit
               </button>
             )}
           </article>
@@ -390,62 +390,62 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
             <div>
               <div className="loop-card-head">
                 <span className="loop-step-num" aria-hidden="true">3</span>
-                <h3 className="loop-card-title">Rilis Dua Gerbang</h3>
+                <h3 className="loop-card-title">Two-Gate Release</h3>
               </div>
               <p className="loop-card-desc">
-                Kandidat baru wajib lolos Uji Data Emas (0 nilai salah lolos) dan Shadow Run paralel sebelum diaktifkan, dengan rollback 1 langkah.
+                Candidates must pass the Frozen Golden Test Set (0 wrong values passed) and a parallel Shadow Run before deployment, with one-step rollback.
               </p>
             </div>
             <dl className="loop-metrics">
               <div>
-                <dt>Versi aktif</dt>
+                <dt>Live version</dt>
                 <dd className="mono-num">{loop_status.live_model_version}</dd>
               </div>
               <div>
-                <dt>Data Emas terkunci</dt>
+                <dt>Frozen Golden Set</dt>
                 <dd>{loop_status.golden_set_count}</dd>
               </div>
               <div>
-                <dt>Status Shadow Run</dt>
-                <dd>{loop_status.shadow_active ? "Sedang berjalan" : "Tidak aktif"}</dd>
+                <dt>Shadow Run status</dt>
+                <dd>{loop_status.shadow_active ? "Running" : "Inactive"}</dd>
               </div>
             </dl>
             {allowedPages.includes("siklus") && (
               <button type="button" className="btn btn-sm" onClick={() => onNavigate("siklus")}>
-                Kelola AutoML & Model
+                Manage AutoML &amp; Models
               </button>
             )}
           </article>
         </div>
 
         <details className="tech-details" style={{ marginTop: "12px" }}>
-          <summary>Rincian perangkat keras & mode offline</summary>
+          <summary>Hardware &amp; offline runtime details</summary>
           <dl>
             <div>
-              <dt>Prosesor</dt>
+              <dt>Processor (CPU)</dt>
               <dd>
-                {hardware.cpu_name} ({hardware.cpu_threads} thread)
+                {hardware.cpu_name} ({hardware.cpu_threads} threads)
               </dd>
             </div>
             <div>
-              <dt>Memori RAM</dt>
+              <dt>System RAM</dt>
               <dd>{hardware.ram_total_gb} GB</dd>
             </div>
             <div>
-              <dt>Kartu grafis (GPU)</dt>
+              <dt>Graphics card (GPU)</dt>
               <dd>
                 {hardware.gpu_name
                   ? `${hardware.gpu_name} (${hardware.gpu_vram_total_mb ?? "-"} MB VRAM)`
-                  : "Tidak terdeteksi (mode CPU)"}
+                  : "Not detected (CPU mode)"}
               </dd>
             </div>
             <div>
-              <dt>Ambang tinjauan aktif</dt>
+              <dt>Live review threshold</dt>
               <dd className="mono-num">{loop_status.live_review_threshold.toFixed(2)}</dd>
             </div>
             <div>
-              <dt>Mode jaringan</dt>
-              <dd>{hardware.offline_mode ? "Offline penuh (hanya loopback lokal)" : "Lokal"}</dd>
+              <dt>Network mode</dt>
+              <dd>{hardware.offline_mode ? "Strict offline (loopback only)" : "Local"}</dd>
             </div>
           </dl>
         </details>
@@ -458,13 +458,13 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
           <div className="section-header-inline">
             <div>
               <h2 id="waffle-heading" className="panel-title" style={{ marginBottom: "2px" }}>
-                Sebaran {synth.values_checked ?? 0} Nilai Uji: Berapa yang Langsung Tepat?
+                Breakdown of {synth.values_checked ?? 0} Test Values: How Many Passed Automatically?
               </h2>
               <p className="section-caption">
-                Setiap kotak mewakili 1 nilai terukur pada paket uji {synth.documents ?? 60} dokumen (KTP, KK, NPWP, dan sertifikat).
+                Each square represents 1 measured field from the {synth.documents ?? 60}-document benchmark set (KTP, KK, NPWP, and certificates).
               </p>
             </div>
-            <span className="badge badge-measured">Terukur</span>
+            <span className="badge badge-measured">Measured</span>
           </div>
 
           {synth.available && waffleCells.length > 0 ? (
@@ -472,7 +472,7 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
               <div
                 className="waffle-grid"
                 role="img"
-                aria-label={`Grid ${waffleCells.length} nilai uji: ${synth.auto_correct ?? 0} langsung tepat otomatis, ${synth.reviewed_correct ?? 0} tepat setelah dicek petugas, ${synth.held ?? 0} ditahan, ${synth.wrong_passed ?? 0} salah lolos.`}
+                aria-label={`Grid of ${waffleCells.length} test values: ${synth.auto_correct ?? 0} auto-accepted correct, ${synth.reviewed_correct ?? 0} verified correct by officer, ${synth.held ?? 0} held, ${synth.wrong_passed ?? 0} wrong values passed.`}
               >
                 {waffleCells.map((kind, idx) => (
                   <span key={idx} className="waffle-cell" data-kind={kind} />
@@ -483,47 +483,47 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
                 <li>
                   <span className="waffle-swatch" data-kind="auto" aria-hidden="true" />
                   <span>
-                    Otomatis tepat: <strong>{synth.auto_correct ?? 0}</strong> (
+                    Auto-accepted correct: <strong>{synth.auto_correct ?? 0}</strong> (
                     {formatPercent((synth.auto_correct ?? 0) / waffleCells.length, 1)})
                   </span>
                 </li>
                 <li>
                   <span className="waffle-swatch" data-kind="reviewed" aria-hidden="true" />
                   <span>
-                    Dicek petugas dan tepat: <strong>{synth.reviewed_correct ?? 0}</strong>
+                    Officer-reviewed correct: <strong>{synth.reviewed_correct ?? 0}</strong>
                   </span>
                 </li>
                 {(synth.held ?? 0) > 0 && (
                   <li>
                     <span className="waffle-swatch" data-kind="held" aria-hidden="true" />
                     <span>
-                      Ditahan untuk verifikasi: <strong>{synth.held ?? 0}</strong>
+                      Held for verification: <strong>{synth.held ?? 0}</strong>
                     </span>
                   </li>
                 )}
                 <li>
                   <span className="waffle-swatch" data-kind="wrong" aria-hidden="true" />
                   <span>
-                    Salah lolos: <strong>{synth.wrong_passed ?? 0}</strong>
+                    Wrong values passed: <strong>{synth.wrong_passed ?? 0}</strong>
                   </span>
                 </li>
               </ul>
             </div>
           ) : (
             <div className="state-box">
-              Data benchmark 60 dokumen belum ditemukan di server lokal. Jalankan skrip benchmark membaca untuk mengisi sebaran nilai uji.
+              60-document benchmark data is not present on this local server. Run the reading benchmark script to populate this chart.
             </div>
           )}
 
           {realScans.available && (
             <div className="real-scan-note" style={{ marginTop: "16px" }}>
               <strong>
-                Uji pindaian dokumen nyata ({realScans.documents} berkas, {realScans.pages} halaman)
+                Real scanned document test ({realScans.documents} files, {realScans.pages} pages)
               </strong>
               <span>
-                {realScans.ready ?? 0} berkas langsung siap dipakai, {realScans.needs_review ?? 0} berkas ditahan untuk dicek petugas
-                {realScans.ms_per_page ? `, laju ${formatSeconds(realScans.ms_per_page, 2)} per halaman` : ""}
-                {realScans.seconds_total ? ` (total ${realScans.seconds_total.toLocaleString("id-ID", { maximumFractionDigits: 1 })} detik)` : ""}.
+                {realScans.ready ?? 0} files ready immediately, {realScans.needs_review ?? 0} files held for officer review
+                {realScans.ms_per_page ? `, rate ${formatSeconds(realScans.ms_per_page, 2)} per page` : ""}
+                {realScans.seconds_total ? ` (total ${realScans.seconds_total.toLocaleString("en-US", { maximumFractionDigits: 1 })} s)` : ""}.
               </span>
             </div>
           )}
@@ -535,13 +535,13 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
             <div className="section-header-inline">
               <div>
                 <h2 id="speed-prog-heading" className="panel-title" style={{ marginBottom: "2px" }}>
-                  Optimasi Kecepatan Baca per Dokumen
+                  Reading Speed Optimization per Document
                 </h2>
                 <p className="section-caption">
-                  Perbandingan waktu baca rata-rata per dokumen pada mesin uji lokal tanpa mengorbankan batas 0 salah lolos.
+                  Measured average time per document on the local test machine while holding 0 wrong values passed.
                 </p>
               </div>
-              <span className="badge badge-measured">Terukur</span>
+              <span className="badge badge-measured">Measured</span>
             </div>
 
             {progression.length > 0 ? (
@@ -554,7 +554,7 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
                       <div className="bar-row-top">
                         <span className="bar-row-label">{row.label}</span>
                         <span className="bar-row-meta">
-                          <strong>{formatSeconds(row.ms_per_doc, 2)}</strong> ({row.auto_correct} tepat, {row.wrong_passed} salah lolos)
+                          <strong>{formatSeconds(row.ms_per_doc, 2)}</strong> ({row.auto_correct} right, {row.wrong_passed} wrong passed)
                         </span>
                       </div>
                       <div className="bar-track" aria-hidden="true">
@@ -572,7 +572,7 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
                       {engineLabel(loop_status.live_ocr_engine)} ({deviceLabel(loop_status.live_ocr_device)})
                     </span>
                     <span className="bar-row-meta">
-                      <strong>{formatSeconds(speedMs, 2)}</strong> per dokumen
+                      <strong>{formatSeconds(speedMs, 2)}</strong> per document
                     </span>
                   </div>
                   <div className="bar-track" aria-hidden="true">
@@ -581,7 +581,7 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
                 </div>
               </div>
             ) : (
-              <div className="state-box">Belum ada data kecepatan terukur. Unggah dokumen atau jalankan benchmark untuk merekam durasi baca.</div>
+              <div className="state-box">No speed measurements recorded yet. Upload a document or run a benchmark to measure latency.</div>
             )}
           </section>
 
@@ -589,21 +589,21 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
             <div className="section-header-inline">
               <div>
                 <h2 id="vram-heading" className="panel-title" style={{ marginBottom: "2px" }}>
-                  Batas Memori GPU {Math.round(vramCapMb / 1024)} GB
+                  {Math.round(vramCapMb / 1024)} GB GPU Memory Headroom
                 </h2>
                 <p className="section-caption">
-                  Alokasi memori OCR dan model visual lokal dijaga di bawah kapasitas kartu grafis {vramCapMb.toLocaleString("id-ID")} MB.
+                  Local OCR and optional vision model memory limits stay within the {vramCapMb.toLocaleString("en-US")} MB GPU budget.
                 </p>
               </div>
-              <span className="badge badge-measured">Terukur</span>
+              <span className="badge badge-measured">Measured</span>
             </div>
 
             <div className="vram-bars">
               <div className="bar-row">
                 <div className="bar-row-top">
-                  <span className="bar-row-label">Batas kerja mesin OCR lokal</span>
+                  <span className="bar-row-label">Local OCR working budget</span>
                   <span className="bar-row-meta">
-                    <strong>{hardware.ocr_vram_limit_mb.toLocaleString("id-ID")} MB</strong> ({ocrVramPct}%)
+                    <strong>{hardware.ocr_vram_limit_mb.toLocaleString("en-US")} MB</strong> ({ocrVramPct}%)
                   </span>
                 </div>
                 <div className="bar-track" aria-hidden="true">
@@ -614,9 +614,9 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
               {hardware.vlm_vram_measured_mb !== null && vlmVramPct !== null && (
                 <div className="bar-row">
                   <div className="bar-row-top">
-                    <span className="bar-row-label">Model visual lokal (opsional)</span>
+                    <span className="bar-row-label">Local vision model (optional)</span>
                     <span className="bar-row-meta">
-                      <strong>{hardware.vlm_vram_measured_mb.toLocaleString("id-ID")} MB</strong> ({vlmVramPct}%)
+                      <strong>{hardware.vlm_vram_measured_mb.toLocaleString("en-US")} MB</strong> ({vlmVramPct}%)
                     </span>
                   </div>
                   <div className="bar-track" aria-hidden="true">
@@ -630,7 +630,7 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
 
               <div className="vram-limit-line">
                 <span>0 MB</span>
-                <span>Batas perangkat: {vramCapMb.toLocaleString("id-ID")} MB</span>
+                <span>Hardware limit: {vramCapMb.toLocaleString("en-US")} MB</span>
               </div>
             </div>
           </section>
@@ -642,20 +642,20 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
         <div className="section-header-inline">
           <div>
             <h2 id="sim-heading" className="panel-title" style={{ marginBottom: "2px" }}>
-              Simulator Kapasitas Batch dan Beban Tinjauan
+              Batch Capacity &amp; Review Workload Simulator
             </h2>
             <p className="section-caption">
-              Proyeksi dari {simulation.baseSource}. Semua angka di kotak hasil adalah estimasi rumus, bukan uji langsung pada server tujuan.
+              Projected from {simulation.baseSource}. All result numbers below are formula estimates, not direct tests on target servers.
             </p>
           </div>
-          <span className="badge badge-projected">Estimasi dari laju terukur</span>
+          <span className="badge badge-projected">Projected from measured rate</span>
         </div>
 
         <div className="sim-grid">
           <div className="sim-controls">
             <div className="sim-control-block">
-              <span className="field-label">1. Jumlah dokumen dalam satu batch</span>
-              <div className="sim-btn-row" role="group" aria-label="Pilih volume dokumen">
+              <span className="field-label">1. Documents in one batch</span>
+              <div className="sim-btn-row" role="group" aria-label="Select document volume">
                 {VOLUME_PRESETS.map((vol) => (
                   <button
                     key={vol}
@@ -664,15 +664,15 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
                     aria-pressed={simVolume === vol}
                     onClick={() => setSimVolume(vol)}
                   >
-                    {vol.toLocaleString("id-ID")} PDF
+                    {vol.toLocaleString("en-US")} PDFs
                   </button>
                 ))}
               </div>
             </div>
 
             <div className="sim-control-block">
-              <span className="field-label">2. Cara unggah dan antrean</span>
-              <div className="sim-btn-row" role="group" aria-label="Pilih cara unggah">
+              <span className="field-label">2. Upload &amp; queue mode</span>
+              <div className="sim-btn-row" role="group" aria-label="Select upload mode">
                 {(Object.keys(MODE_INFO) as UploadModeSim[]).map((modeKey) => (
                   <button
                     key={modeKey}
@@ -689,8 +689,8 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
             </div>
 
             <div className="sim-control-block">
-              <span className="field-label">3. Perangkat target</span>
-              <div className="sim-btn-row" role="group" aria-label="Pilih perangkat target">
+              <span className="field-label">3. Target server</span>
+              <div className="sim-btn-row" role="group" aria-label="Select target server">
                 {(Object.keys(SERVER_INFO) as TargetServerSim[]).map((srvKey) => (
                   <button
                     key={srvKey}
@@ -708,7 +708,7 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
 
             <div className="sim-control-block">
               <label htmlFor="sim-review-slider" className="field-label">
-                4. Asumsi tingkat tinjauan petugas: <strong>{simReviewPct}%</strong> ({simulation.docsHeld.toLocaleString("id-ID")} dari {simVolume.toLocaleString("id-ID")} berkas ditahan)
+                4. Assumed officer review rate: <strong>{simReviewPct}%</strong> ({simulation.docsHeld.toLocaleString("en-US")} of {simVolume.toLocaleString("en-US")} files held)
               </label>
               <input
                 id="sim-review-slider"
@@ -724,7 +724,7 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
                 }}
               />
               <span className="section-caption">
-                Geser untuk melihat dampak penurunan tingkat tinjauan terhadap jam kerja petugas.
+                Drag to see how lowering the review rate reduces total officer review hours.
               </span>
             </div>
           </div>
@@ -732,31 +732,31 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
           <div className="sim-results" aria-live="polite">
             <div className="sim-result-card">
               <div className="sim-result-label">
-                <span>Estimasi waktu baca mesin</span>
-                <span className="badge badge-projected">Estimasi</span>
+                <span>Estimated machine reading time</span>
+                <span className="badge badge-projected">Estimate</span>
               </div>
               <div className="sim-result-value">{formatHumanDurationSec(simulation.machineSeconds)}</div>
               <p className="sim-result-note">
-                Laju efektif {formatSeconds(simulation.effectiveMsPerDoc, 2)} per dokumen pada {simulation.server.label} ({MODE_INFO[simMode].label}).
+                Effective rate {formatSeconds(simulation.effectiveMsPerDoc, 2)} per document on {simulation.server.label} ({MODE_INFO[simMode].label}).
               </p>
             </div>
 
             <div className="sim-result-card sim-result-card-accent">
               <div className="sim-result-label">
-                <span>Estimasi jam kerja tinjauan petugas</span>
-                <span className="badge badge-projected">Asumsi 20 dtk/berkas</span>
+                <span>Estimated officer review time</span>
+                <span className="badge badge-projected">Assumes 20 s/file</span>
               </div>
               <div className="sim-result-value">{formatHumanDurationSec(simulation.officerSeconds)}</div>
               <p className="sim-result-note">
-                {simulation.docsHeld.toLocaleString("id-ID")} dokumen perlu dicek dari {simVolume.toLocaleString("id-ID")} PDF pada tingkat tinjauan {simReviewPct}%.
+                {simulation.docsHeld.toLocaleString("en-US")} documents require review out of {simVolume.toLocaleString("en-US")} PDFs at a {simReviewPct}% review rate.
               </p>
             </div>
 
             <div className="state-box">
-              <strong>Hambatan utama pada skenario ini:</strong>{" "}
+              <strong>Primary bottleneck in this scenario:</strong>{" "}
               {simulation.officerDominates
-                ? `Waktu tinjauan petugas (${formatHumanDurationSec(simulation.officerSeconds)}) lebih lama daripada waktu baca mesin (${formatHumanDurationSec(simulation.machineSeconds)}). Menurunkan porsi tinjauan melalui AutoML memberi penghematan terbesar.`
-                : `Waktu baca mesin (${formatHumanDurationSec(simulation.machineSeconds)}) mendominasi. Beralih ke antrean paralel atau server VRAM lebih besar mempercepat penyelesaian batch.`}
+                ? `Officer review time (${formatHumanDurationSec(simulation.officerSeconds)}) exceeds machine reading time (${formatHumanDurationSec(simulation.machineSeconds)}). Reducing the review rate via AutoML yields the largest operational gain.`
+                : `Machine reading time (${formatHumanDurationSec(simulation.machineSeconds)}) dominates. Switching to parallel workers or higher-VRAM hardware speeds up batch completion.`}
             </div>
           </div>
         </div>

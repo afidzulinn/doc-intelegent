@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { DocumentDetail, FieldLabels, fetchDocumentDetail, fetchFieldLabels } from "../api/client";
+import { humanizeFieldName } from "../labels";
 import { ConfidenceMark } from "./ConfidenceMark";
 
 interface Props {
@@ -39,7 +40,11 @@ export function FlowReadResult({ token, documentId, refreshKey }: Props) {
   const values = detail.fields.filter((f) => f.field_value);
   const members = detail.kk_members.length;
   if (values.length === 0 && members === 0) {
-    return <p className="flow-result-empty">Belum ada nilai yang dikenali untuk dokumen ini. Nilai bisa ditandai di gambar halaman pada halaman Dokumen.</p>;
+    return (
+      <p className="flow-result-empty">
+        No structured values were recognized for this document yet. You can mark fields directly on the page image on the Documents page.
+      </p>
+    );
   }
 
   return (
@@ -48,10 +53,12 @@ export function FlowReadResult({ token, documentId, refreshKey }: Props) {
         <dl className="flow-values">
           {values.slice(0, SHOWN_VALUES).map((f) => (
             <div key={f.id} data-review={f.status === "perlu_verifikasi" ? "true" : "false"}>
-              <dt>{labels?.fields[f.field_name] ?? f.field_name}</dt>
+              <dt>{labels?.fields[f.field_name] ?? humanizeFieldName(f.field_name)}</dt>
               <dd>
                 <span className="field-value">
-                  {f.field_name === "jenis_sertifikat" ? labels?.certificateTypes[f.field_value ?? ""] ?? f.field_value : f.field_value}
+                  {f.field_name === "jenis_sertifikat" || f.field_name === "tipe_sertifikat"
+                    ? labels?.certificateTypes[f.field_value ?? ""] ?? f.field_value
+                    : f.field_value}
                 </span>
                 <ConfidenceMark value={f.confidence} />
               </dd>
@@ -60,9 +67,9 @@ export function FlowReadResult({ token, documentId, refreshKey }: Props) {
         </dl>
       )}
       <p className="flow-result-more">
-        {values.length > SHOWN_VALUES && `${values.length - SHOWN_VALUES} nilai lain tidak ditampilkan di sini. `}
-        {members > 0 && `${members} baris anggota keluarga terbaca. `}
-        <a href="#/dokumen">Lihat semuanya dan gambar halamannya di halaman Dokumen</a>
+        {values.length > SHOWN_VALUES && `${values.length - SHOWN_VALUES} more values are not shown here. `}
+        {members > 0 && `${members} family member rows extracted. `}
+        <a href="#/dokumen">View all values and page images on the Documents page</a>
       </p>
     </div>
   );

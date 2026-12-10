@@ -1,47 +1,47 @@
-/** Plain-language names for values the API reports in technical shorthand. */
+/** Plain-language English names for values the API reports in technical shorthand. */
 
-/** A duration the way people say it: "kurang dari 1 detik", "2,4 detik", "31 detik". */
+/** A duration in plain words: "under 1 s", "2.4 s", "31 s". */
 export function plainDuration(ms: number | null): string {
   if (ms === null) return "-";
-  if (ms < 1000) return "kurang dari 1 detik";
+  if (ms < 1000) return "under 1 s";
   const seconds = ms / 1000;
-  return `${seconds < 10 ? seconds.toFixed(1).replace(".", ",") : Math.round(seconds)} detik`;
+  return `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s`;
 }
 
-/** Human-readable Indonesian document type labels. */
+/** Human-readable English document type labels. */
 export const DOC_TYPE_LABELS: Record<string, string> = {
-  ktp: "KTP",
-  kk: "Kartu Keluarga",
-  npwp: "NPWP",
-  sertifikat: "Sertifikat",
-  dokumen_umum: "Dokumen umum",
-  unrecognized: "Belum dikenali",
+  ktp: "KTP (National ID)",
+  kk: "Family Card (KK)",
+  npwp: "Tax ID (NPWP)",
+  sertifikat: "Certificate",
+  dokumen_umum: "General document",
+  unrecognized: "Unrecognized",
 };
 
 export function docTypeLabel(docType: string): string {
   return DOC_TYPE_LABELS[docType] ?? docType;
 }
 
-/** Format a 0..1 ratio into Indonesian percentage text (e.g. "12,3%"). */
+/** Format a 0..1 ratio into English percentage text (e.g. "12.3%"). */
 export function formatPercent(ratio: number | null | undefined, digits = 1): string {
   if (ratio === null || ratio === undefined || Number.isNaN(ratio)) return "-";
   const pct = ratio * 100;
-  return `${pct.toLocaleString("id-ID", { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
+  return `${pct.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}%`;
 }
 
-/** Format milliseconds into plain seconds (e.g. "0,30 detik"). */
+/** Format milliseconds into plain seconds (e.g. "0.30 s"). */
 export function formatSeconds(ms: number | null | undefined, digits = 2): string {
   if (ms === null || ms === undefined || Number.isNaN(ms)) return "-";
   const sec = ms / 1000;
-  return `${sec.toLocaleString("id-ID", { minimumFractionDigits: digits, maximumFractionDigits: digits })} detik`;
+  return `${sec.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })} s`;
 }
 
-/** Format ISO timestamp into compact Indonesian local date-time. */
+/** Format ISO timestamp into compact English local date-time. */
 export function formatTimestamp(iso: string | null | undefined): string {
   if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("id-ID", {
+  return d.toLocaleString("en-US", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -78,56 +78,71 @@ export function statusBadgeClass(status: string): string {
   return "badge badge-neutral";
 }
 
-/** A document, field, drift, or model status in words a non-technical reader uses. */
+/** A document, field, drift, or model status in plain English. */
 export function statusLabel(status: string): string {
   switch (status) {
     case "ready":
-      return "Siap dipakai";
+      return "Ready";
     case "needs_review":
     case "perlu_verifikasi":
-      return "Perlu dicek";
+      return "Needs review";
     case "ditemukan":
-      return "Terbaca";
+      return "Extracted";
     case "tidak_ditemukan":
-      return "Kosong";
+      return "Missing";
     case "terverifikasi":
-      return "Terverifikasi";
+      return "Verified";
     case "completed":
     case "done":
-      return "Selesai";
+      return "Done";
     case "processing":
-      return "Diproses";
+      return "Processing";
     case "queued":
     case "pending":
-      return "Antrean";
+      return "Queued";
     case "failed":
-      return "Gagal";
+      return "Failed";
     case "live":
-      return "Aktif (Live)";
+      return "Live";
     case "shadow":
-      return "Uji Shadow";
+      return "Shadow Run";
     case "candidate":
-      return "Kandidat";
+      return "Candidate";
     case "archived":
-      return "Arsip";
+      return "Archived";
     case "rolled_back":
-      return "Dikembalikan";
+      return "Rolled Back";
     case "normal":
-      return "Stabil";
+      return "Normal";
     case "warning":
-      return "Waspada";
+      return "Warning";
     case "alert":
-      return "Perlu latih ulang";
+      return "Retrain Needed";
     case "passed":
-      return "Lolos";
+      return "Passed";
     case "blocked":
-      return "Ditahan";
+      return "Blocked";
     default:
       return status;
   }
 }
 
-/** "pelabuhan_muat" as "Pelabuhan muat", for fields a person added that no schema names. */
+/** English stage description derived from document status and page counters. */
+export function stageLabel(
+  status: string,
+  processedPages: number,
+  pageCount: number,
+  errorMessage?: string | null
+): string {
+  if (status === "queued") return "Queued for processing";
+  if (status === "processing") return `Processing page ${processedPages} of ${Math.max(pageCount, 1)}`;
+  if (status === "needs_review") return "Needs officer review";
+  if (status === "ready") return "Ready for export";
+  if (status === "failed") return errorMessage || "Processing failed";
+  return statusLabel(status);
+}
+
+/** "pelabuhan_muat" as "Pelabuhan muat", for custom fields not listed in built-in labels. */
 export function humanizeFieldName(name: string): string {
   const spaced = name.replace(/_/g, " ").trim();
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);

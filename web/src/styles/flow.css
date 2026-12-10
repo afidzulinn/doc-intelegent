@@ -1,174 +1,500 @@
-/* Alur page: a canvas with two lanes of nodes. The dotted ground marks it as a diagram, the
-   nodes are ordinary sheets. A node's state is carried by its label and marker, never colour alone. */
+/* Alur Dokumen page: PPT Slide 5 two-row 10-step timeline + Slide 6/7 Read -> Learn -> Release loop map.
+   Pure crisp sheets without decorative dot grids; every state carries both marker and text label. */
+
+.flow-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.flow-intro-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.flow-type-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--quiet-soft);
+  color: var(--quiet);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
 
 .flow-picker {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 12px;
-  margin-bottom: 18px;
 }
 
 .flow-picker .field-group {
-  flex: 1 1 280px;
-  max-width: 520px;
+  flex: 1 1 300px;
+  max-width: 560px;
   margin: 0;
 }
 
 .flow-canvas {
-  display: grid;
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-.flow-lane {
-  padding: 18px 20px 22px;
+/* --- Slide 5: Ten-step two-row timeline sheet --- */
+.flow-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px 22px 22px;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background-color: var(--sheet-2);
-  background-image: radial-gradient(var(--line-strong) 1px, transparent 1px);
-  background-size: 18px 18px;
+  border-top: 2.5px solid var(--rule-strong);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--sheet);
 }
 
-.flow-lane-head {
-  margin-bottom: 16px;
+.flow-sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
 }
 
-.flow-lane-head h2,
+.flow-sheet-head h2,
 .flow-panel h2 {
   margin: 0;
-  font-size: 1.02rem;
-  font-weight: 650;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--ink);
 }
 
-.flow-lane-head p {
-  display: inline-block;
+.flow-sheet-summary {
   margin: 4px 0 0;
-  max-width: 78ch;
+  max-width: 74ch;
   color: var(--ink-2);
-  background: var(--sheet-2);
+  font-size: 0.88rem;
+  line-height: 1.5;
 }
 
-.flow-track {
+.flow-legend {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.flow-legend-item {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 4px;
 }
 
-.flow-col {
-  display: grid;
+.flow-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.flow-legend-dot-gpu {
+  background: var(--brand);
+}
+
+.flow-legend-dot-done {
+  background: var(--sheet);
+  border: 2px solid var(--ink);
+}
+
+.flow-legend-dot-warn {
+  background: var(--sheet);
+  border: 2px solid var(--warn);
+}
+
+.flow-legend-dot-skip {
+  background: var(--sheet-2);
+  border: 1.5px dashed var(--quiet);
+}
+
+.flow-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.flow-row-block {
+  display: flex;
+  flex-direction: column;
   gap: 10px;
-  flex: 1 1 0;
-  min-width: 168px;
+}
+
+.flow-row-eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+/* Horizontal 5-column step track mirroring Slide 5 */
+.flow-rail {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.flow-arrow {
-  flex: none;
-  display: grid;
-  place-items: center;
-  color: var(--ink-3);
+.flow-rail-step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
 }
 
-.flow-node {
+.flow-rail-head {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.flow-rail-dot {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
   display: grid;
-  gap: 4px;
-  align-content: start;
-  padding: 12px 14px;
-  border: 1px solid var(--line-strong);
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border: 2px solid var(--ink);
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.flow-rail-track {
+  flex: 1;
+  height: 2px;
+  margin-left: 4px;
+  background: var(--rule-strong);
+}
+
+.flow-rail-step:last-child .flow-rail-track {
+  background: var(--line);
+}
+
+/* Highlight Step 4 (OCR di GPU) in solid cobalt blue like Slide 5 */
+.flow-rail-step-gpu .flow-rail-dot {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.flow-rail-step[data-state="attention"] .flow-rail-dot {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.flow-rail-step[data-state="waiting"] .flow-rail-dot {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.flow-rail-step[data-state="skipped"] .flow-rail-dot,
+.flow-rail-step[data-state="idle"] .flow-rail-dot {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: var(--sheet-2);
+  color: var(--ink-2);
+}
+
+.flow-rail-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--sheet);
+  min-width: 0;
+}
+
+.flow-rail-step-gpu .flow-rail-card {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.flow-rail-step[data-state="attention"] .flow-rail-card {
+  border-color: var(--warn);
+}
+
+.flow-rail-step[data-state="waiting"] .flow-rail-card {
+  border-color: var(--brand);
+}
+
+.flow-rail-step[data-state="skipped"] .flow-rail-card,
+.flow-rail-step[data-state="idle"] .flow-rail-card {
+  border-style: dashed;
+  background: var(--sheet-2);
+}
+
+.flow-rail-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .flow-node-state {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   font-size: 0.74rem;
   font-weight: 650;
   color: var(--ok);
 }
 
 .flow-node-state i {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: currentColor;
 }
 
-.flow-node-title {
-  margin: 0;
-  font-size: 0.94rem;
-  font-weight: 650;
-  line-height: 1.3;
-}
-
-.flow-node-detail {
-  margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.45;
-  color: var(--ink-2);
-}
-
-.flow-node-time {
-  justify-self: start;
-  margin-top: 4px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-size: 0.78rem;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-
-.flow-node[data-state="skipped"],
-.flow-node[data-state="idle"] {
-  border-style: dashed;
-  background: var(--sheet-2);
-}
-
-.flow-node[data-state="skipped"] .flow-node-state,
-.flow-node[data-state="idle"] .flow-node-state {
+.flow-rail-step[data-state="skipped"] .flow-node-state,
+.flow-rail-step[data-state="idle"] .flow-node-state {
   color: var(--quiet);
 }
 
-.flow-node[data-state="skipped"] .flow-node-state i,
-.flow-node[data-state="idle"] .flow-node-state i {
+.flow-rail-step[data-state="skipped"] .flow-node-state i,
+.flow-rail-step[data-state="idle"] .flow-node-state i {
   background: transparent;
   border: 1.5px solid currentColor;
 }
 
-.flow-node[data-state="attention"] {
-  border-color: var(--warn);
-}
-
-.flow-node[data-state="attention"] .flow-node-state {
+.flow-rail-step[data-state="attention"] .flow-node-state {
   color: var(--warn);
 }
 
-.flow-node[data-state="waiting"] {
-  border-color: var(--brand);
-}
-
-.flow-node[data-state="waiting"] .flow-node-state {
+.flow-rail-step[data-state="waiting"] .flow-node-state {
   color: var(--brand);
 }
 
-.flow-node[data-state="waiting"] .flow-node-state i {
-  background: transparent;
-  border: 2px solid currentColor;
-  box-shadow: 0 0 0 2px var(--brand-soft);
+.flow-compute-tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--line-strong);
+  background: var(--sheet-2);
+  color: var(--ink-2);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
 }
 
+.flow-compute-gpu {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.flow-node-title {
+  margin: 2px 0 0;
+  font-size: 0.93rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.flow-node-title-gpu {
+  color: var(--brand);
+}
+
+.flow-node-sub {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.flow-node-detail {
+  margin: 2px 0 0;
+  font-size: 0.81rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.flow-node-time {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sheet-2);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-rail-step-gpu .flow-node-time {
+  background: var(--sheet);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.flow-sheet-foot {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+/* --- Slide 6 & Slide 7: Read -> Learn -> Release continuation map --- */
+.flow-loop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.flow-loop-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px solid var(--brand);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  min-width: 0;
+}
+
+.flow-loop-col-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.flow-loop-num {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.flow-loop-col-head h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.flow-loop-col-head p {
+  margin: 2px 0 0;
+  font-size: 0.79rem;
+  color: var(--ink-2);
+}
+
+.flow-diagram-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.flow-box {
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--sheet-2);
+}
+
+.flow-box-active {
+  border-color: var(--brand);
+  background: var(--sheet);
+}
+
+.flow-box-highlight {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.flow-box-ok {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.flow-box-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.flow-box-body {
+  margin-top: 3px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.flow-box-highlight .flow-box-body,
+.flow-box-highlight .flow-box-title {
+  color: var(--warn);
+}
+
+.flow-box-ok .flow-box-body,
+.flow-box-ok .flow-box-title {
+  color: var(--ok);
+}
+
+.flow-connector {
+  width: 0;
+  height: 14px;
+  margin: 0 auto;
+  border-left: 2px dotted var(--brand);
+}
+
+.flow-loop-actions {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --- Extracted values footer panel --- */
 .flow-panel {
   padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--sheet);
+}
+
+.flow-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .flow-result-empty,
@@ -203,31 +529,40 @@
   border-left: 3px solid var(--warn);
 }
 
-@media (max-width: 760px) {
-  .flow-lane,
+/* --- Tablet breakpoint (700px to 1099px) --- */
+@media (max-width: 1099px) {
+  .flow-rail {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .flow-loop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --- Phone breakpoint (< 700px) --- */
+@media (max-width: 699px) {
+  .flow-sheet,
   .flow-panel {
     padding: 14px;
   }
 
-  .flow-track {
-    flex-direction: column;
-    align-items: stretch;
-    overflow-x: visible;
+  .flow-rail {
+    grid-template-columns: 1fr;
   }
 
-  .flow-col {
-    min-width: 0;
+  .flow-rail-track {
+    display: none;
   }
 
-  .flow-arrow {
-    transform: rotate(90deg);
-    height: 22px;
+  .flow-loop-grid {
+    grid-template-columns: 1fr;
   }
-
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flow-node {
+  .flow-rail-card,
+  .flow-box {
     transition: none;
   }
 }

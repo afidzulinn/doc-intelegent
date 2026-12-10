@@ -4,13 +4,32 @@ import { SystemOptions, applySystemConfig, fetchSystemOptions, waitForRestart } 
 type Phase = "idle" | "restarting" | "done" | "error";
 type Device = "cpu" | "gpu";
 
-const DATABASE_SUMMARY: Record<string, string> = { builtin: "penyimpanan bawaan", docker: "PostgreSQL di Docker" };
-const DEVICE_SUMMARY: Record<Device, string> = { cpu: "di prosesor", gpu: "di kartu grafis" };
+const DATABASE_LABELS: Record<string, { label: string; noteUp: string; noteDown: string }> = {
+  builtin: {
+    label: "Built-in storage",
+    noteUp: "Stored inside the project folder. No extra setup required.",
+    noteDown: "Stored inside the project folder.",
+  },
+  docker: {
+    label: "PostgreSQL in Docker",
+    noteUp: "PostgreSQL container on port 5432.",
+    noteDown: "Container is not running. Start with: docker compose up -d postgres",
+  },
+};
+
+const ENGINE_NOTES: Record<string, string> = {
+  ppocrv5_mobile: "Fast Latin OCR reader. Default production engine.",
+  ppocrv6_small: "Newer generation, single model for 50 languages. Medium footprint.",
+  ppocrv6_medium: "Newer generation, highest detail and heavier compute footprint.",
+  ocria_nano: "LlamaIndex 8.1M param (ONNX, light on CPU). Free for research/benchmarks; commercial use over USD 2M requires a license.",
+};
+
+const DEVICE_SUMMARY: Record<Device, string> = { cpu: "on CPU", gpu: "on GPU" };
 
 function summary(options: SystemOptions): string {
-  const db = DATABASE_SUMMARY[options.current.database] ?? options.current.database;
+  const db = DATABASE_LABELS[options.current.database]?.label ?? options.current.database;
   const ocr = options.ocr_engines.find((e) => e.id === options.current.ocr_engine)?.label ?? options.current.ocr_engine;
-  return `${db}, pembaca ${ocr} ${DEVICE_SUMMARY[options.current.ocr_device] ?? ""}`.trim();
+  return `${db}, ${ocr} ${DEVICE_SUMMARY[options.current.ocr_device] ?? ""}`.trim();
 }
 
 /** Where the data lives, which OCR engine reads the pages, and on which device, chosen before signing in. */
@@ -51,47 +70,52 @@ export function SystemSettings() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setPhase("restarting");
-    setMessage("Memulai ulang dengan pilihan baru. Biasanya 10 sampai 30 detik...");
+    setMessage("Restarting server with the new settings. Usually takes 10 to 30 seconds...");
     try {
       await applySystemConfig({ database, ocr_engine: ocrEngine, ocr_device: device });
       adopt(await waitForRestart());
       setPhase("done");
-      setMessage("Pilihan baru sudah aktif. Silakan masuk.");
+      setMessage("New settings are active. You can sign in now.");
     } catch (err) {
       setPhase("error");
-      setMessage(err instanceof Error ? err.message : "Pengaturan gagal diterapkan.");
+      setMessage(err instanceof Error ? err.message : "Failed to apply settings.");
     }
   }
 
   return (
     <details className="system-settings">
       <summary>
-        Pengaturan sistem <span className="system-settings-current">{summary(options)}</span>
+        System settings <span className="system-settings-current">{summary(options)}</span>
       </summary>
 
       <form onSubmit={(e) => void handleSubmit(e)} className="system-settings-form">
         <fieldset disabled={phase === "restarting"}>
-          <legend>Tempat menyimpan data</legend>
-          {options.databases.map((db) => (
-            <label key={db.id} className="choice" data-disabled={!db.available}>
-              <input
-                type="radio"
-                name="system-database"
-                value={db.id}
-                checked={database === db.id}
-                disabled={!db.available}
-                onChange={() => setDatabase(db.id)}
-              />
-              <span>
-                <strong>{db.label}</strong>
-                <span className="choice-note">{db.note}</span>
-              </span>
-            </label>
-          ))}
+          <legend>Database storage</legend>
+          {options.databases.map((db) => {
+            const mapped = DATABASE_LABELS[db.id];
+            const label = mapped ? mapped.label : db.label;
+            const note = mapped ? (db.available ? mapped.noteUp : mapped.noteDown) : db.note;
+            return (
+              <label key={db.id} className="choice" data-disabled={!db.available}>
+                <input
+                  type="radio"
+                  name="system-database"
+                  value={db.id}
+                  checked={database === db.id}
+                  disabled={!db.available}
+                  onChange={() => setDatabase(db.id)}
+                />
+                <span>
+                  <strong>{label}</strong>
+                  <span className="choice-note">{note}</span>
+                </span>
+              </label>
+            );
+          })}
         </fieldset>
 
         <fieldset disabled={phase === "restarting"}>
-          <legend>Pembaca tulisan pada gambar (OCR)</legend>
+          <legend>OCR engine</legend>
           {options.ocr_engines.map((engine) => (
             <label key={engine.id} className="choice" data-disabled={!engine.available}>
               <input
@@ -104,14 +128,16 @@ export function SystemSettings() {
               />
               <span>
                 <strong>{engine.label}</strong>
-                <span className="choice-note">{engine.available ? engine.note : "Berkas modelnya belum ada di komputer ini."}</span>
+                <span className="choice-note">
+                  {engine.available ? (ENGINE_NOTES[engine.id] ?? engine.note) : "Model weights are not installed on this machine."}
+                </span>
               </span>
             </label>
           ))}
         </fieldset>
 
         <fieldset disabled={phase === "restarting"}>
-          <legend>Tempat membaca</legend>
+          <legend>OCR compute device</legend>
           <label className="choice" data-disabled={!options.gpu_available}>
             <input
               type="radio"
@@ -122,25 +148,25 @@ export function SystemSettings() {
               onChange={() => setDevice("gpu")}
             />
             <span>
-              <strong>Kartu grafis (GPU)</strong>
+              <strong>Graphics card (GPU)</strong>
               <span className="choice-note">
                 {options.gpu_available
-                  ? "Sekitar 3 sampai 10 kali lebih cepat daripada prosesor pada laptop uji, hasil baca sama."
-                  : "Paket onnxruntime-gpu belum terpasang di komputer ini."}
+                  ? "Roughly 3 to 10 times faster than CPU on the test laptop with matching reading accuracy."
+                  : "Package onnxruntime-gpu is not installed on this machine."}
               </span>
             </span>
           </label>
           <label className="choice">
             <input type="radio" name="system-device" value="cpu" checked={device === "cpu"} onChange={() => setDevice("cpu")} />
             <span>
-              <strong>Prosesor (CPU)</strong>
-              <span className="choice-note">Tidak butuh kartu grafis. Lebih lambat untuk halaman hasil pindai.</span>
+              <strong>Processor (CPU)</strong>
+              <span className="choice-note">Works without a GPU. Slower on scanned pages.</span>
             </span>
           </label>
         </fieldset>
 
         <button type="submit" className="btn btn-primary" disabled={unchanged || phase === "restarting"}>
-          {phase === "restarting" ? "Memulai ulang..." : "Terapkan dan mulai ulang"}
+          {phase === "restarting" ? "Restarting..." : "Apply and restart"}
         </button>
         {message && (
           <p className={phase === "error" ? "state-box state-error" : "state-box"} role="status">
@@ -148,8 +174,7 @@ export function SystemSettings() {
           </p>
         )}
         <p className="section-caption">
-          Dokumen yang diunggah tersimpan di tempat yang dipilih saat itu. Berganti tempat penyimpanan tidak memindahkan
-          dokumen.
+          Uploaded documents stay in whichever database was active when uploaded. Switching storage does not move existing documents.
         </p>
       </form>
     </details>

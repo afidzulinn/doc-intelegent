@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 
 export interface NavItem {
   key: string;
-  group: "Operasional" | "Kualitas & Model";
+  group: "Operations" | "Quality & Models";
   label: string;
   hint: string;
 }
@@ -28,7 +28,7 @@ const ICON_PATHS: Record<string, string> = {
   alur: "M3 5h6v5H3zM15 14h6v5h-6zM9 7.5h3.5a2.5 2.5 0 0 1 2.5 2.5v4",
 };
 
-const GROUP_ORDER: Array<NavItem["group"]> = ["Operasional", "Kualitas & Model"];
+const GROUP_ORDER: Array<NavItem["group"]> = ["Operations", "Quality & Models"];
 
 function NavIcon({ name }: { name: string }) {
   return (
@@ -108,7 +108,7 @@ export function AppShell({
   return (
     <div className="shell" data-collapsed={collapsed ? "true" : "false"}>
       <a href="#main-content" className="skip-link">
-        Lewati ke konten utama
+        Skip to main content
       </a>
 
       <aside className="rail" data-open={menuOpen ? "true" : "false"}>
@@ -122,8 +122,8 @@ export function AppShell({
             type="button"
             className="rail-collapse-btn"
             aria-expanded={!collapsed}
-            aria-label={collapsed ? "Perlebar panel navigasi" : "Ciutkan panel navigasi"}
-            title={collapsed ? "Perlebar navigasi" : "Ciutkan navigasi"}
+            aria-label={collapsed ? "Expand navigation sidebar" : "Collapse navigation sidebar"}
+            title={collapsed ? "Expand navigation" : "Collapse navigation"}
             onClick={() => setCollapsed((v) => !v)}
           >
             <CollapseIcon collapsed={collapsed} />
@@ -137,12 +137,12 @@ export function AppShell({
             aria-controls="rail-body"
             onClick={() => setMenuOpen((v) => !v)}
           >
-            {menuOpen ? "Tutup" : "Menu"}
+            {menuOpen ? "Close" : "Menu"}
           </button>
         </header>
 
         <div id="rail-body" className="rail-body">
-          <nav className="rail-nav" aria-label="Navigasi utama">
+          <nav className="rail-nav" aria-label="Main navigation">
             {groups.map((group) => (
               <div key={group.name} className="rail-group" role="group" aria-label={group.name}>
                 <span className="rail-group-label">{group.name}</span>
@@ -172,7 +172,7 @@ export function AppShell({
 
           <div className="rail-foot">
             <p className="rail-private">
-              Berjalan lokal tanpa internet. Semua data dokumen dan model tetap di komputer ini.
+              Runs locally with no internet access. All documents and models stay on this machine.
             </p>
             <div className="rail-user">
               <span className="rail-user-name">{userName}</span>
@@ -182,20 +182,20 @@ export function AppShell({
               <button
                 type="button"
                 className="rail-btn"
-                aria-label={theme === "light" ? "Ubah ke mode gelap" : "Ubah ke mode terang"}
-                title={theme === "light" ? "Mode gelap" : "Mode terang"}
+                aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+                title={theme === "light" ? "Dark mode" : "Light mode"}
                 onClick={onToggleTheme}
               >
-                {collapsed ? (theme === "light" ? "Gelap" : "Terang") : theme === "light" ? "Mode gelap" : "Mode terang"}
+                {collapsed ? (theme === "light" ? "Dark" : "Light") : theme === "light" ? "Dark mode" : "Light mode"}
               </button>
               <button
                 type="button"
                 className="rail-btn"
-                aria-label="Keluar dari sesi"
-                title="Keluar"
+                aria-label="Sign out of session"
+                title="Sign out"
                 onClick={onLogout}
               >
-                Keluar
+                Sign out
               </button>
             </div>
           </div>

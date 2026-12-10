@@ -105,7 +105,7 @@ export class ApiError extends Error {
 }
 
 export async function parseError(resp: Response): Promise<never> {
-  let detail = `Permintaan gagal dengan kode HTTP ${resp.status}`;
+  let detail = `Request failed with HTTP ${resp.status}`;
   try {
     const body = await resp.json();
     if (typeof body?.detail === "string") {
@@ -247,11 +247,11 @@ export async function downloadDocumentExport(
   );
   if (!resp.ok) await parseError(resp);
   const blob = await resp.blob();
-  const baseName = filename.replace(/\.[^.]+$/, "") || "dokumen";
+  const baseName = filename.replace(/\.[^.]+$/, "") || "document";
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${baseName}-ekstraksi.${format}`;
+  a.download = `${baseName}-extraction.${format}`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -307,33 +307,112 @@ export interface FieldLabels {
 }
 
 const BASE_FIELD_LABELS: Record<string, string> = {
-  nik: "NIK",
-  npwp: "NPWP",
-  nomor_npwp: "Nomor NPWP",
-  nama: "Nama",
-  nama_wajib_pajak: "Nama wajib pajak",
-  tanggal_lahir: "Tanggal lahir",
-  tempat_lahir: "Tempat lahir",
-  status_perkawinan: "Status perkawinan",
-  golongan_darah: "Golongan darah",
-  berlaku_hingga: "Berlaku hingga",
-  alamat: "Alamat",
-  jenis_kelamin: "Jenis kelamin",
-  agama: "Agama",
-  pekerjaan: "Pekerjaan",
-  kewarganegaraan: "Kewarganegaraan",
-  kpp: "KPP terdaftar",
-  tanggal_terdaftar: "Tanggal terdaftar",
-  jenis_sertifikat: "Jenis sertifikat",
-  nomor_sertifikat: "Nomor sertifikat",
-  penerbit: "Penerbit",
-  tanggal_terbit: "Tanggal terbit",
-  tipe_sertifikat: "Tipe sertifikat",
+  nik: "NIK (National ID)",
+  npwp: "NPWP (Tax ID)",
+  nomor_npwp: "NPWP Number",
+  nama: "Full Name",
+  nama_wajib_pajak: "Taxpayer Name",
+  tanggal_lahir: "Date of Birth",
+  tempat_lahir: "Place of Birth",
+  status_perkawinan: "Marital Status",
+  golongan_darah: "Blood Type",
+  berlaku_hingga: "Valid Until",
+  berlaku_sampai: "Valid Until",
+  alamat: "Address",
+  alamat_pabrik: "Factory Address",
+  alamat_usaha: "Business Address",
+  jenis_kelamin: "Gender",
+  agama: "Religion",
+  pekerjaan: "Occupation",
+  kewarganegaraan: "Nationality",
+  kpp: "Registered Tax Office (KPP)",
+  tanggal_terdaftar: "Registration Date",
+  jenis_sertifikat: "Certificate Type",
+  nomor_sertifikat: "Certificate Number",
+  penerbit: "Issuer",
+  tanggal_terbit: "Issue Date",
+  tipe_sertifikat: "Certificate Category",
+  bahan_fumigan: "Fumigant",
+  barang_difumigasi: "Fumigated Goods",
+  barang_dipertanggungkan: "Insured Goods",
+  berat: "Weight",
+  deskripsi_barang: "Goods Description",
+  dosis: "Dosage",
+  durasi: "Exposure Duration",
+  eksportir: "Exporter",
+  hasil: "Result",
+  jenis_hak: "Land Right Type",
+  jenis_risiko: "Covered Risk",
+  jumlah_barang: "Quantity",
+  kapal: "Vessel",
+  kbli: "KBLI Code",
+  kesimpulan: "Conclusion",
+  kode_hs: "HS Code",
+  komoditas: "Commodity",
+  kondisi: "Coverage Conditions",
+  lokasi: "Fumigation Location",
+  lokasi_inspeksi: "Inspection Location",
+  lokasi_tanah: "Land Location",
+  luas_tanah: "Land Area",
+  merek: "Brand",
+  model_rantai_pasok: "Supply Chain Model",
+  nama_pelaku_usaha: "Business Name",
+  nama_pemegang: "Certificate Holder",
+  negara_asal: "Country of Origin",
+  negara_pembeli: "Buyer Country",
+  negara_tujuan: "Destination Country",
+  nib_bidang: "Land Parcel ID (NIB)",
+  nilai_pertanggungan: "Insured Value",
+  nomor_batch: "Batch / Lot Number",
+  nomor_bl: "B/L Number",
+  nomor_invoice: "Invoice Number",
+  nomor_kontainer: "Container Number",
+  nomor_sni: "SNI Number",
+  nomor_surat_ukur: "Survey Letter Number",
+  pelanggan: "Customer",
+  pembeli_luar_negeri: "Foreign Buyer",
+  pemegang_hak: "Rights Holder",
+  penerima_barang: "Consignee",
+  persentase_pertanggungan: "Coverage Percentage",
+  produk: "Product",
+  ruang_lingkup: "Scope",
+  rute: "Shipping Route",
+  skala_usaha: "Business Scale",
+  standar_iso: "ISO Standard",
+  suhu: "Temperature",
+  tanggal_akhir: "Valid Until",
+  tanggal_analisis: "Analysis Date",
+  tanggal_fumigasi: "Fumigation Date",
+  tanggal_inspeksi: "Inspection Date",
+  tanggal_mulai: "Valid From",
+  tanggal_sampel: "Sample Date",
+  tanggal_sertifikasi_awal: "Initial Certification Date",
+  tertanggung: "Insured Party",
 };
 
-/** Human labels for extracted fields. Falls back to the built-in list when the server has no schema catalog. */
+const BASE_CERTIFICATE_TYPES: Record<string, string> = {
+  coo_ska: "Certificate of Origin (SKA)",
+  coa: "Certificate of Analysis (Lab Test)",
+  inspeksi: "Certificate of Inspection / Quality",
+  fitosanitari: "Phytosanitary / Health Certificate",
+  fumigasi: "Fumigation Certificate",
+  asuransi_kargo: "Marine Cargo Insurance Policy",
+  nib: "Business Identification Number (NIB / OSS)",
+  halal: "Halal Certificate",
+  sni: "SNI Product Compliance Certificate",
+  iso: "ISO Management System Certificate",
+  svlk: "Timber Legality Certificate (SVLK / PHPL)",
+  rspo: "RSPO Sustainability Certificate",
+  shm_shgb: "Land Title Certificate (SHM / SHGB)",
+  polis_penjaminan: "Export Credit Guarantee / Insurance Policy (LPEI)",
+};
+
+/** Human English labels for extracted fields. Falls back cleanly when custom schemas add new fields. */
 export async function fetchFieldLabels(token: string): Promise<FieldLabels> {
-  const labels: FieldLabels = { fields: { ...BASE_FIELD_LABELS }, certificateTypes: {} };
+  const labels: FieldLabels = {
+    fields: { ...BASE_FIELD_LABELS },
+    certificateTypes: { ...BASE_CERTIFICATE_TYPES },
+  };
   try {
     const resp = await fetch("/api/v1/certificate-schemas", { headers: authHeaders(token) });
     if (!resp.ok) return labels;
@@ -341,7 +420,9 @@ export async function fetchFieldLabels(token: string): Promise<FieldLabels> {
       schemas: { key: string; title: string; fields: { name: string; label: string }[] }[];
     };
     for (const schema of data.schemas) {
-      labels.certificateTypes[schema.key] = schema.title;
+      if (!(schema.key in labels.certificateTypes)) {
+        labels.certificateTypes[schema.key] = schema.title;
+      }
       for (const f of schema.fields) {
         if (!(f.name in labels.fields)) labels.fields[f.name] = f.label;
       }
