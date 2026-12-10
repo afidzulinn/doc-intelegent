@@ -1,38 +1,44 @@
-/* Design tokens. Layout concept: a dark side rail holds navigation; the work happens on a quiet
-   cool-grey desk with white sheets. One ink colour (stamp indigo) marks what can be pressed;
-   green, amber and red are reserved for the state of a document. */
+/* Design tokens for DocIntel Lokal.
+   Visual direction: crisp white ledger sheets on a quiet cool-grey desk, strong slate ink,
+   thin dark top-rule executive KPI headers, and a single cobalt-blue accent for interactive actions.
+   Green, amber, and red are reserved strictly for real operational and document statuses. */
 :root,
 [data-theme="light"] {
-  --desk: #f1f3f6;
+  --desk: #f4f6f9;
   --sheet: #ffffff;
-  --sheet-2: #f6f7f9;
-  --line: #e2e6ec;
-  --line-strong: #c5ccd6;
-  --ink: #141a23;
-  --ink-2: #4b5565;
-  --ink-3: #667085;
+  --sheet-2: #f8fafc;
+  --line: #e2e8f0;
+  --line-strong: #7c8b9f;
+  --rule-strong: #0f172a;
+  --ink: #0f172a;
+  --ink-2: #475569;
+  --ink-3: #526075;
 
-  --brand: #3538a5;
-  --brand-hover: #2a2d86;
-  --brand-soft: #ecedfb;
+  --brand: #1d4ed8;
+  --brand-hover: #1e40af;
+  --brand-soft: #eef2ff;
   --on-brand: #ffffff;
 
-  --rail: #15172b;
-  --rail-ink: #c7cae3;
+  --rail: #0f172a;
+  --rail-ink: #cbd5e1;
   --rail-ink-strong: #ffffff;
-  --rail-active: rgba(255, 255, 255, 0.11);
-  --rail-line: rgba(255, 255, 255, 0.12);
+  --rail-active: rgba(96, 165, 250, 0.16);
+  --rail-active-bar: #60a5fa;
+  --rail-line: rgba(203, 213, 225, 0.16);
 
-  --ok: #17663a;
+  --ok: #166534;
   --ok-soft: #e7f5ec;
-  --warn: #8a4b00;
-  --warn-soft: #fdf1dc;
-  --bad: #a32020;
-  --bad-soft: #fdecec;
-  --quiet: #4b5565;
-  --quiet-soft: #eceff3;
+  --ok-bar: #15803d;
+  --warn: #854d0e;
+  --warn-soft: #fef3c7;
+  --warn-bar: #b45309;
+  --bad: #991b1b;
+  --bad-soft: #fee2e2;
+  --bad-bar: #b91c1c;
+  --quiet: #334155;
+  --quiet-soft: #e2e8f0;
 
-  --shadow-float: 0 12px 32px rgba(20, 26, 35, 0.14);
+  --shadow-float: 0 14px 34px rgba(15, 23, 42, 0.16);
   --radius: 10px;
   --radius-sm: 8px;
 
@@ -40,7 +46,7 @@
   --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
 
-  /* Names the page components already use inline */
+  /* Compatibility aliases used by existing components */
   --text-primary: var(--ink);
   --text-secondary: var(--ink-2);
   --text-muted: var(--ink-3);
@@ -61,33 +67,41 @@
 }
 
 [data-theme="dark"] {
-  --desk: #0e1118;
-  --sheet: #171b25;
-  --sheet-2: #1d222e;
-  --line: #2a3140;
-  --line-strong: #3d4658;
-  --ink: #eceff5;
-  --ink-2: #aab3c3;
-  --ink-3: #8f99ab;
+  --desk: #0b1120;
+  --sheet: #111827;
+  --sheet-2: #1e293b;
+  --line: #273449;
+  --line-strong: #64748b;
+  --rule-strong: #cbd5e1;
+  --ink: #f1f5f9;
+  --ink-2: #cbd5e1;
+  --ink-3: #94a3b8;
 
-  --brand: #9da0f6;
-  --brand-hover: #b5b7f9;
-  --brand-soft: #24264a;
-  --on-brand: #12142e;
+  --brand: #60a5fa;
+  --brand-hover: #93c5fd;
+  --brand-soft: #1e293b;
+  --on-brand: #0b1120;
 
-  --rail: #0a0c14;
-  --rail-ink: #b3b8cf;
-  --rail-active: rgba(255, 255, 255, 0.1);
+  --rail: #070d19;
+  --rail-ink: #cbd5e1;
+  --rail-ink-strong: #ffffff;
+  --rail-active: rgba(96, 165, 250, 0.18);
+  --rail-active-bar: #60a5fa;
+  --rail-line: rgba(148, 163, 184, 0.2);
 
-  --ok: #7ddc9f;
-  --ok-soft: #12301f;
-  --warn: #f5c56b;
-  --warn-soft: #3a2a0c;
-  --bad: #ff9c9c;
-  --bad-soft: #3a1518;
-  --quiet: #aab3c3;
-  --quiet-soft: #232936;
+  --ok: #86efac;
+  --ok-soft: #112c1d;
+  --ok-bar: #4ade80;
+  --warn: #fcd34d;
+  --warn-soft: #352408;
+  --warn-bar: #f59e0b;
+  --bad: #fca5a5;
+  --bad-soft: #3b1519;
+  --bad-bar: #f87171;
+  --quiet: #cbd5e1;
+  --quiet-soft: #1e293b;
 
-  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-float: 0 14px 34px rgba(0, 0, 0, 0.56);
+  --focus-ring: #93c5fd;
   color-scheme: dark;
 }

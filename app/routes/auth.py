@@ -70,7 +70,7 @@ def login(req: LoginRequest, db_mgr: Database) -> dict[str, Any]:
 def get_me(principal: CurrentPrincipal, db_mgr: Database) -> dict[str, Any]:
     # "evaluator" is kept as the name of the full-access view so existing clients keep working
     view_mode = "evaluator" if principal.has_permission("doc:review") else "client"
-    allowed_pages = ["dokumen", "alur"]
+    allowed_pages = ["ringkasan", "dokumen", "tinjauan", "siklus", "alur"]
     return {
         "user_id": principal.user_id,
         "username": resolve_username(db_mgr, principal.user_id) or principal.user_id,

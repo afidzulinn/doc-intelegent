@@ -23,6 +23,7 @@ from app.extractors import (
     extract_kk_members,
     extract_kk_members_by_nik_anchor,
     extract_ktp_fields,
+    extract_npwp_fields,
 )
 from app.field_regions import RegionTemplate, apply_templates, doc_kind_key
 from app.ocr_engines import active_engine
@@ -97,7 +98,10 @@ def extract_version(
     store: EncryptedFileStore,
     version_prefix: str,
     taught_templates: TaughtLookup | None = None,
+    review_threshold: float | None = None,
 ) -> ExtractedVersion:
+    id_threshold = 0.82 if review_threshold is None else float(review_threshold)
+    cert_threshold = 0.80 if review_threshold is None else float(review_threshold)
     combined_text = "\n".join(page.full_text for page in pages)
     classification = classify_document(combined_text)
     if classification.doc_type == "unrecognized":
@@ -120,7 +124,7 @@ def extract_version(
         if target_type == "unrecognized":
             # A page that is not itself an identity card must not be parsed as one just because the
             # file is. An NPWP or cover letter inside a KTP/KK bundle is kept as readable text.
-            if classification.doc_type in ("ktp", "kk"):
+            if classification.doc_type in ("ktp", "kk", "npwp"):
                 readable = sum(1 for tok in page.full_text.split() if sum(ch.isalpha() for ch in tok) >= 2)
                 target_type = "dokumen_umum" if readable >= GENERIC_DOCUMENT_MIN_WORDS else "unrecognized"
             else:
@@ -137,7 +141,12 @@ def extract_version(
         page_ocr_engine = _page_ocr_engine(page)
 
         if target_type == "ktp":
-            for fc in extract_ktp_fields(page.words, page_num=page_num, page_image=page.rendered_image):
+            for fc in extract_ktp_fields(
+                page.words,
+                page_num=page_num,
+                page_image=page.rendered_image,
+                review_threshold=id_threshold,
+            ):
                 fc.schema_version = EXTRACTOR_SCHEMA_VERSION
                 fc.ocr_engine = page_ocr_engine
                 if page.low_resolution and fc.status == "ditemukan":
@@ -147,8 +156,29 @@ def extract_version(
                 if fc.field_name not in fields or fc.status == "ditemukan":
                     crop_key = _save_crop(store, version_prefix, f"field_{fc.field_name}_p{page_num}", page.rendered_image, fc.bbox)
                     fields[fc.field_name] = (fc, crop_key)
+        elif target_type == "npwp":
+            for fc in extract_npwp_fields(
+                page.words,
+                page_num=page_num,
+                page_image=page.rendered_image,
+                review_threshold=id_threshold,
+            ):
+                fc.schema_version = EXTRACTOR_SCHEMA_VERSION
+                fc.ocr_engine = page_ocr_engine
+                if page.low_resolution and fc.status == "ditemukan":
+                    fc.status = "perlu_verifikasi"
+                if fc.field_name in ("nomor_npwp", "nama_wajib_pajak") and not fc.field_value:
+                    incomplete_pages.append(page_num)
+                if fc.field_name not in fields or fc.status == "ditemukan":
+                    crop_key = _save_crop(store, version_prefix, f"npwp_{fc.field_name}_p{page_num}", page.rendered_image, fc.bbox)
+                    fields[fc.field_name] = (fc, crop_key)
         elif target_type == "kk":
-            members = extract_kk_members(page.words, page_num=page_num, mode="structure_grid")
+            members = extract_kk_members(
+                page.words,
+                page_num=page_num,
+                mode="structure_grid",
+                review_threshold=id_threshold,
+            )
             if not members:
                 members = extract_kk_members_by_nik_anchor(page.words, page_num=page_num)
             if not members:
@@ -161,7 +191,13 @@ def extract_version(
                 crop_key = _save_crop(store, version_prefix, f"kk_row_{mc.row_index}_p{page_num}", page.rendered_image, mc.bbox)
                 members_by_row.append((mc, crop_key))
         elif target_type == "sertifikat":
-            f_list = extract_certificate_fields(page.words, page.full_text, page_num=page_num, page_image=page.rendered_image)
+            f_list = extract_certificate_fields(
+                page.words,
+                page.full_text,
+                page_num=page_num,
+                review_threshold=cert_threshold,
+                page_image=page.rendered_image,
+            )
             for fc in f_list:
                 fc.schema_version = CERTIFICATE_SCHEMA_VERSION
                 fc.ocr_engine = page_ocr_engine
@@ -179,9 +215,14 @@ def extract_version(
     if taught_templates is not None and classification.doc_type != "unrecognized":
         _apply_taught_regions(taught_templates, classification.doc_type, pages, fields, store, version_prefix)
 
-    required_field = {"ktp": "nik", "sertifikat": "nomor_sertifikat"}.get(classification.doc_type)
-    missing_required = required_field is not None and (
-        required_field not in fields or not fields[required_field][0].field_value
+    required_fields = {
+        "ktp": ("nik",),
+        "npwp": ("nomor_npwp", "nama_wajib_pajak"),
+        "sertifikat": ("nomor_sertifikat",),
+    }.get(classification.doc_type, ())
+    missing_required = any(
+        rf not in fields or not fields[rf][0].field_value or fields[rf][0].status == "tidak_ditemukan"
+        for rf in required_fields
     )
     needs_review = (
         classification.doc_type == "unrecognized"
@@ -193,10 +234,10 @@ def extract_version(
     )
     final_status = "needs_review" if needs_review else "ready"
 
-    # A bundle inherits the strictest page or extracted PII field: KTP/KK/NIK/NPWP -> sensitive_pii,
+    # A bundle inherits the strictest page or extracted PII field: KTP/KK/NPWP/NIK -> sensitive_pii,
     # and any populated sensitive field (such as insured party or land-title holder) -> at least confidential.
-    has_id_pii = any(t in ("ktp", "kk") for t in page_types.values()) or any(
-        fc.field_name in ("nik", "npwp") and bool(fc.field_value) for fc, _ in fields.values()
+    has_id_pii = any(t in ("ktp", "kk", "npwp") for t in page_types.values()) or any(
+        fc.field_name in ("nik", "npwp", "nomor_npwp") and bool(fc.field_value) for fc, _ in fields.values()
     )
     if classification.sensitivity != "sensitive_pii" and has_id_pii:
         classification = ClassificationResult(classification.doc_type, "sensitive_pii", classification.confidence)

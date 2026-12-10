@@ -59,14 +59,14 @@ def test_auth_me_separates_client_vs_evaluator_views(pg_db: DatabaseManager, tmp
     body_c = me_client.json()
     assert body_c["username"] == "klien-demo"
     assert body_c["view_mode"] == "client"
-    assert body_c["allowed_pages"] == ["dokumen", "alur"]
+    assert body_c["allowed_pages"] == ["ringkasan", "dokumen", "tinjauan", "siklus", "alur"]
 
     me_eval = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {tok_eval}"})
     assert me_eval.status_code == 200
     body_e = me_eval.json()
     assert body_e["username"] == "evaluator-admin"
     assert body_e["view_mode"] == "evaluator"
-    assert body_e["allowed_pages"] == ["dokumen", "alur"]
+    assert body_e["allowed_pages"] == ["ringkasan", "dokumen", "tinjauan", "siklus", "alur"]
 
 
 def test_demo_flag_ocr_summary_and_page_preview_rbac(pg_db: DatabaseManager, tmp_path: Path) -> None:

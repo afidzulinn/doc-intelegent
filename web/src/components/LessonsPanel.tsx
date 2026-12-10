@@ -9,7 +9,13 @@ interface Props {
   certificateTypes: Record<string, string>;
 }
 
-const BASE_KINDS: Record<string, string> = { ktp: "KTP", kk: "Kartu Keluarga", dokumen_umum: "Dokumen umum", "sertifikat:umum": "Sertifikat lain" };
+const BASE_KINDS: Record<string, string> = {
+  ktp: "KTP",
+  kk: "Kartu Keluarga",
+  npwp: "NPWP",
+  dokumen_umum: "Dokumen umum",
+  "sertifikat:umum": "Sertifikat lain",
+};
 
 function kindLabel(docKind: string, certificateTypes: Record<string, string>): string {
   if (BASE_KINDS[docKind]) return BASE_KINDS[docKind];

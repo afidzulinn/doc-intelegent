@@ -1,0 +1,682 @@
+/* Executive Overview (Ringkasan), Officer Review Desk (Tinjauan & Audit), and AutoML Control Plane (AutoML & Model). */
+
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* --- Slide 1 Executive KPI Strip (top-rule ledger motif) --- */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.kpi-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--line);
+  border-top: 2.5px solid var(--rule-strong);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--sheet);
+  min-width: 0;
+}
+
+.kpi-cell-priority {
+  border-top-color: var(--brand);
+}
+
+.kpi-label {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.kpi-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.3vw, 2.05rem);
+  font-weight: 750;
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-sub {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.priority-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--brand);
+  border-radius: var(--radius-sm);
+  background: var(--brand-soft);
+}
+
+.priority-callout-copy {
+  display: grid;
+  gap: 2px;
+  max-width: 72ch;
+}
+
+.priority-callout-copy strong {
+  color: var(--ink);
+  font-size: 0.94rem;
+}
+
+.priority-callout-copy span {
+  color: var(--ink-2);
+  font-size: 0.86rem;
+}
+
+/* --- 3-Part Architecture Flow (1 Baca -> 2 Belajar -> 3 Rilis) --- */
+.loop-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.loop-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  min-width: 0;
+}
+
+.loop-card-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.loop-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-weight: 750;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.loop-card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.loop-card-desc {
+  margin: 8px 0 0;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.loop-metrics {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--sheet-2);
+  font-size: 0.84rem;
+}
+
+.loop-metrics > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.loop-metrics dt {
+  color: var(--ink-2);
+}
+
+.loop-metrics dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Asymmetric Evidence Section (Waffle + Speed & VRAM) --- */
+.evidence-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.evidence-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+/* 20x21 Waffle Unit Grid (Slide 15) */
+.waffle-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.waffle-grid {
+  display: grid;
+  grid-template-columns: repeat(21, minmax(0, 1fr));
+  gap: 3px;
+  width: 100%;
+  max-width: 440px;
+}
+
+.waffle-cell {
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: var(--quiet-soft);
+}
+
+.waffle-cell[data-kind="auto"] {
+  background: var(--brand);
+}
+
+.waffle-cell[data-kind="reviewed"] {
+  background: var(--warn-bar);
+}
+
+.waffle-cell[data-kind="held"] {
+  background: var(--line-strong);
+}
+
+.waffle-cell[data-kind="wrong"] {
+  background: var(--bad-bar);
+}
+
+.waffle-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.84rem;
+}
+
+.waffle-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+}
+
+.waffle-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.waffle-swatch[data-kind="auto"] {
+  background: var(--brand);
+}
+
+.waffle-swatch[data-kind="reviewed"] {
+  background: var(--warn-bar);
+}
+
+.waffle-swatch[data-kind="held"] {
+  background: var(--line-strong);
+}
+
+.waffle-swatch[data-kind="wrong"] {
+  background: var(--bad-bar);
+}
+
+.real-scan-note {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--sheet-2);
+  font-size: 0.85rem;
+}
+
+.real-scan-note strong {
+  display: block;
+  margin-bottom: 3px;
+}
+
+/* Horizontal Speed Optimization Bars (Slide 11) */
+.bar-list {
+  display: grid;
+  gap: 12px;
+}
+
+.bar-row {
+  display: grid;
+  gap: 5px;
+}
+
+.bar-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.bar-row-label {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.bar-row-meta {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-track {
+  position: relative;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--quiet-soft);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--line-strong);
+}
+
+.bar-fill-best {
+  background: var(--brand);
+}
+
+.bar-fill-ok {
+  background: var(--ok-bar);
+}
+
+.bar-fill-warn {
+  background: var(--warn-bar);
+}
+
+/* VRAM 4 GB Limit Meter (Slide 10) */
+.vram-bars {
+  display: grid;
+  gap: 12px;
+}
+
+.vram-limit-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  border-top: 1px dashed var(--line-strong);
+  padding-top: 6px;
+}
+
+/* --- Interactive Capacity & Upload Simulator (Slides 16, 18, 22, 24) --- */
+.sim-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.sim-controls {
+  display: grid;
+  gap: 16px;
+}
+
+.sim-control-block {
+  display: grid;
+  gap: 7px;
+}
+
+.sim-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sim-results {
+  display: grid;
+  gap: 12px;
+}
+
+.sim-result-card {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-top: 2.5px solid var(--rule-strong);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: var(--sheet-2);
+}
+
+.sim-result-card-accent {
+  border-top-color: var(--brand);
+}
+
+.sim-result-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 650;
+  color: var(--ink-2);
+}
+
+.sim-result-value {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 750;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-result-note {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.sim-range {
+  width: 100%;
+  accent-color: var(--brand);
+  min-height: 36px;
+}
+
+/* --- Documents Upload Mode Selector --- */
+.upload-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.upload-mode-caption {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ink-2);
+}
+
+/* --- Review Desk (Tinjauan & Audit) --- */
+.safeguard-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--sheet);
+  font-size: 0.875rem;
+}
+
+.review-list {
+  display: grid;
+  gap: 14px;
+}
+
+.review-card {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+
+.review-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.review-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.review-card-field {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.review-value-box {
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--sheet-2);
+}
+
+.review-value-text {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.review-snippet {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.review-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 10px 12px;
+}
+
+.review-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.review-action-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* --- AutoML & Model Console (Bagian 2 & 3) --- */
+.ml-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.drift-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.mini-stat {
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--sheet-2);
+}
+
+.mini-stat-label {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--ink-2);
+}
+
+.mini-stat-val {
+  display: block;
+  margin-top: 2px;
+  font-size: 1.15rem;
+  font-weight: 750;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-stat-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.76rem;
+  color: var(--ink-2);
+}
+
+.split-bar {
+  display: flex;
+  height: 14px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--quiet-soft);
+  margin: 10px 0 8px;
+}
+
+.split-bar-train {
+  background: var(--brand);
+}
+
+.split-bar-golden {
+  background: var(--ok-bar);
+}
+
+/* 2-Gate Release Visual Stepper */
+.gate-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.gate-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--line-strong);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: var(--sheet-2);
+}
+
+.gate-step[data-state="passed"] {
+  border-top-color: var(--ok-bar);
+  background: var(--sheet);
+}
+
+.gate-step[data-state="active"] {
+  border-top-color: var(--brand);
+  background: var(--sheet);
+}
+
+.gate-step[data-state="blocked"] {
+  border-top-color: var(--bad-bar);
+  background: var(--sheet);
+}
+
+.gate-step-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.gate-step-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.gate-step-desc {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+.train-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.train-form-row .field-group {
+  flex: 1 1 200px;
+}
+
+/* --- Tablet Breakpoint (700px to 1099px) --- */
+@media (max-width: 1099px) {
+  .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .loop-grid,
+  .gate-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .evidence-grid,
+  .sim-grid,
+  .ml-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- Phone Breakpoint (< 700px) --- */
+@media (max-width: 699px) {
+  .kpi-strip,
+  .loop-grid,
+  .gate-stepper,
+  .drift-metrics-grid,
+  .review-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .review-card {
+    padding: 15px;
+  }
+
+  .waffle-grid {
+    gap: 2px;
+  }
+}

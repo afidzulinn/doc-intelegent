@@ -1,3 +1,5 @@
+export type PageKey = "ringkasan" | "dokumen" | "tinjauan" | "siklus" | "alur";
+
 export interface UserProfile {
   user_id: string;
   username: string;
@@ -5,7 +7,7 @@ export interface UserProfile {
   role: string;
   permissions: string[];
   view_mode: "client" | "evaluator";
-  allowed_pages: Array<"dokumen" | "alur">;
+  allowed_pages: PageKey[];
 }
 
 export interface DocumentSummary {
@@ -233,6 +235,29 @@ export async function fetchPagePreviewObjectUrl(
   return URL.createObjectURL(blob);
 }
 
+export async function downloadDocumentExport(
+  token: string,
+  documentId: string,
+  filename: string,
+  format: "json" | "csv"
+): Promise<void> {
+  const resp = await fetch(
+    `/api/v1/documents/${encodeURIComponent(documentId)}/export?format=${format}`,
+    { headers: authHeaders(token) }
+  );
+  if (!resp.ok) await parseError(resp);
+  const blob = await resp.blob();
+  const baseName = filename.replace(/\.[^.]+$/, "") || "dokumen";
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${baseName}-ekstraksi.${format}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export interface FieldQualityRow {
   fields_reviewed: number;
   auto_accepted_total: number;
@@ -283,7 +308,10 @@ export interface FieldLabels {
 
 const BASE_FIELD_LABELS: Record<string, string> = {
   nik: "NIK",
+  npwp: "NPWP",
+  nomor_npwp: "Nomor NPWP",
   nama: "Nama",
+  nama_wajib_pajak: "Nama wajib pajak",
   tanggal_lahir: "Tanggal lahir",
   tempat_lahir: "Tempat lahir",
   status_perkawinan: "Status perkawinan",
@@ -294,6 +322,8 @@ const BASE_FIELD_LABELS: Record<string, string> = {
   agama: "Agama",
   pekerjaan: "Pekerjaan",
   kewarganegaraan: "Kewarganegaraan",
+  kpp: "KPP terdaftar",
+  tanggal_terdaftar: "Tanggal terdaftar",
   jenis_sertifikat: "Jenis sertifikat",
   nomor_sertifikat: "Nomor sertifikat",
   penerbit: "Penerbit",

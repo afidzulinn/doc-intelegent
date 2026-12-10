@@ -11,6 +11,7 @@ interface Props {
 const BASE_TYPE_LABELS: Record<string, string> = {
   ktp: "KTP",
   kk: "Kartu Keluarga",
+  npwp: "NPWP",
   dokumen_umum: "Dokumen umum",
   unrecognized: "Belum dikenali",
 };

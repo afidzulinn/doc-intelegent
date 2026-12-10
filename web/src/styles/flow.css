@@ -159,13 +159,9 @@
 }
 
 .flow-node[data-state="waiting"] .flow-node-state i {
-  animation: flow-pulse 1.1s ease-in-out infinite;
-}
-
-@keyframes flow-pulse {
-  50% {
-    opacity: 0.25;
-  }
+  background: transparent;
+  border: 2px solid currentColor;
+  box-shadow: 0 0 0 2px var(--brand-soft);
 }
 
 .flow-panel {
@@ -231,7 +227,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .flow-node[data-state="waiting"] .flow-node-state i {
-    animation: none;
+  .flow-node {
+    transition: none;
   }
 }

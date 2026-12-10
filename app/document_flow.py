@@ -18,8 +18,8 @@ from app.db import DatabaseManager
 from app.security import Principal
 
 OCR_METHOD = "paddleocr_ppocrv5"
-PAGE_TYPE_LABELS = {"ktp": "KTP", "kk": "Kartu Keluarga", "sertifikat": "sertifikat", "dokumen_umum": "tulisan biasa", "unrecognized": "belum dikenali"}
-DOC_TYPE_LABELS = {"ktp": "KTP", "kk": "Kartu Keluarga", "sertifikat": "Sertifikat", "dokumen_umum": "Dokumen umum", "unrecognized": "Belum dikenali"}
+PAGE_TYPE_LABELS = {"ktp": "KTP", "kk": "Kartu Keluarga", "npwp": "NPWP", "sertifikat": "sertifikat", "dokumen_umum": "tulisan biasa", "unrecognized": "belum dikenali"}
+DOC_TYPE_LABELS = {"ktp": "KTP", "kk": "Kartu Keluarga", "npwp": "NPWP", "sertifikat": "Sertifikat", "dokumen_umum": "Dokumen umum", "unrecognized": "Belum dikenali"}
 ACCESS_LABELS = {"general": "umum", "confidential": "rahasia", "sensitive_pii": "data pribadi"}
 FILE_KIND_LABELS = {"application/pdf": "PDF", "image/png": "gambar PNG", "image/jpeg": "gambar JPEG"}
 

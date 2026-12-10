@@ -35,7 +35,7 @@ AMBIGUOUS_CHAR_MAP = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "|":
 
 @dataclass
 class ClassificationResult:
-    doc_type: str  # 'ktp' | 'kk' | 'sertifikat' | 'dokumen_umum' | 'unrecognized'
+    doc_type: str  # 'ktp' | 'kk' | 'npwp' | 'sertifikat' | 'dokumen_umum' | 'unrecognized'
     sensitivity: str  # 'sensitive_pii' | 'confidential' | 'general'
     confidence: float
 
@@ -85,8 +85,18 @@ PUBLIC_MARKERS = (
     "KLASIFIKASI: UMUM",
     "UNTUK PUBLIK",
 )
+NPWP_FORMATTED_RE = re.compile(r"\b\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}\b")
+NPWP_LOOSE_15_RE = re.compile(r"(?<!\d)\d{2}[\s.]\d{3}[\s.]\d{3}[\s.]\d[\s.-]\d{3}[\s.]\d{3}(?!\d)")
 NPWP_RE = re.compile(r"\b\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}\b|\bNPWP\b\W{0,4}\d{15,16}\b")
 ACCOUNT_RE = re.compile(r"\b(?:NO\.?|NOMOR)\s*REK(?:ENING)?\b\.?\W{0,4}\d[\d -]{7,}")
+_KTP_EXCLUSIVE_MARKERS = ("TEMPAT/TGL", "JENIS KELAMIN", "BERLAKU HINGGA", "SEUMUR HIDUP", "KEWARGANEGARAAN", "GOL. DARAH")
+
+
+def _has_npwp_number(text_upper: str) -> bool:
+    """True when text contains a 15-digit formatted/compact NPWP or a 16-digit NPWP number."""
+    if NPWP_FORMATTED_RE.search(text_upper) or NPWP_LOOSE_15_RE.search(text_upper):
+        return True
+    return bool(re.search(r"(?<!\d)\d{15,16}(?!\d)", text_upper))
 
 
 def contains_personal_identifiers(full_text: str) -> bool:
@@ -140,7 +150,7 @@ def _classify_by_rules(full_text: str) -> ClassificationResult:
         return ClassificationResult(doc_type="kk", sensitivity="sensitive_pii", confidence=0.85)
 
     # A land title or insurance policy also prints "Provinsi" and sometimes "NIK", so a clearly
-    # recognised certificate type is decided before the KTP signals are counted.
+    # recognised certificate type is decided before the KTP/NPWP signals are counted.
     schema = classify_as_certificate(full_text)
     if schema is not None:
         return ClassificationResult(
@@ -148,6 +158,16 @@ def _classify_by_rules(full_text: str) -> ClassificationResult:
             sensitivity="confidential" if is_conf else schema.default_sensitivity,
             confidence=0.9,
         )
+
+    is_generic_cert = (
+        "SERTIFIKAT" in up and any(k in up for k in ("NOMOR", "PENERBIT", "DITERBITKAN", "TANGGAL"))
+    ) or (
+        "CERTIFICATE" in up and any(k in up for k in ("ISSUED", "DATE", "AWARDED", "CERTIFY", "COMPLETION", "ACHIEVEMENT", "NUMBER"))
+    )
+    has_ktp_exclusive = any(kw in up for kw in _KTP_EXCLUSIVE_MARKERS)
+    has_npwp_marker = any(k in up for k in ("NOMOR POKOK WAJIB PAJAK", "DIREKTORAT JENDERAL PAJAK", "NPWP"))
+    if has_npwp_marker and _has_npwp_number(up) and not has_ktp_exclusive and not is_generic_cert:
+        return ClassificationResult(doc_type="npwp", sensitivity="sensitive_pii", confidence=0.95)
 
     ktp_signals = sum(
         1
@@ -157,11 +177,7 @@ def _classify_by_rules(full_text: str) -> ClassificationResult:
     if ktp_signals >= 2 and "NIK" in up:
         return ClassificationResult(doc_type="ktp", sensitivity="sensitive_pii", confidence=0.95)
 
-    if (
-        "SERTIFIKAT" in up and any(k in up for k in ("NOMOR", "PENERBIT", "DITERBITKAN", "TANGGAL"))
-    ) or (
-        "CERTIFICATE" in up and any(k in up for k in ("ISSUED", "DATE", "AWARDED", "CERTIFY", "COMPLETION", "ACHIEVEMENT", "NUMBER"))
-    ):
+    if is_generic_cert:
         return ClassificationResult(
             doc_type="sertifikat",
             sensitivity="confidential" if is_conf else "general",
@@ -749,6 +765,310 @@ def extract_kk_members_by_nik_anchor(words: list[OCRWord], page_num: int = 1) ->
     return members
 
 
+def format_npwp_15(digits: str) -> str:
+    """Format a 15-digit NPWP string into XX.XXX.XXX.X-XXX.XXX."""
+    return f"{digits[0:2]}.{digits[2:5]}.{digits[5:8]}.{digits[8]}-{digits[9:12]}.{digits[12:15]}"
+
+
+def normalize_npwp_number(raw: str) -> tuple[str | None, bool]:
+    """Normalize a 15-digit NPWP (XX.XXX.XXX.X-XXX.XXX) or 16-digit NIK-NPWP."""
+    cleaned = " ".join(raw.split()).strip(" :")
+    if not cleaned:
+        return None, False
+
+    m_fmt = NPWP_FORMATTED_RE.search(cleaned)
+    if m_fmt:
+        return m_fmt.group(0), True
+
+    m_loose = NPWP_LOOSE_15_RE.search(cleaned)
+    if m_loose:
+        digits = re.sub(r"\D", "", m_loose.group(0))
+        if len(digits) == 15:
+            return format_npwp_15(digits), True
+
+    # Pull digit-like tokens when OCR prints spaces or ambiguous letters
+    translated = cleaned.translate(AMBIGUOUS_CHAR_MAP)
+    m_digits = re.search(r"(?<!\d)(\d{15,16})(?!\d)", translated)
+    if m_digits:
+        digits = m_digits.group(1)
+        if len(digits) == 15:
+            return format_npwp_15(digits), True
+        if len(digits) == 16:
+            return digits, is_valid_indonesian_nik_format(digits)
+
+    only_digits = re.sub(r"\D", "", translated)
+    if len(only_digits) == 15:
+        return format_npwp_15(only_digits), True
+    if len(only_digits) == 16:
+        return only_digits, is_valid_indonesian_nik_format(only_digits)
+
+    return cleaned, False
+
+
+def _npwp_digits_only(value: str | None) -> str:
+    return re.sub(r"\D", "", value or "")
+
+
+_NPWP_HEADER_OR_LABEL_MARKERS = (
+    "KEMENTERIAN KEUANGAN",
+    "DIREKTORAT JENDERAL PAJAK",
+    "REPUBLIK INDONESIA",
+    "NOMOR POKOK WAJIB PAJAK",
+    "KARTU NPWP",
+    "NPWP",
+    "NIK",
+    "ALAMAT",
+    "KPP",
+    "KANTOR PELAYANAN",
+    "TERDAFTAR",
+    "TANGGAL",
+    "REGISTERED",
+)
+
+
+def extract_npwp_fields(
+    words: list[OCRWord],
+    page_num: int = 1,
+    page_image: np.ndarray | None = None,
+    review_threshold: float = 0.82,
+    enable_crop_reocr: bool = True,
+) -> list[ExtractedFieldCandidate]:
+    """Extract Indonesian NPWP card fields (15-digit formatted or 16-digit NIK-NPWP).
+
+    All personal/taxpayer identifiers are marked is_sensitive=True. Missing required fields
+    (nomor_npwp, nama_wajib_pajak) are emitted as tidak_ditemukan so the document routes to review.
+    """
+    heights = sorted((w.bbox[3] - w.bbox[1]) for w in words if (w.bbox[3] - w.bbox[1]) > 2.0)
+    median_h = heights[len(heights) // 2] if heights else 18.0
+    line_y_tol = max(12.0, round(median_h * 0.72, 1))
+    lines = _group_words_into_lines(words, y_tol=line_y_tol)
+    found: dict[str, ExtractedFieldCandidate] = {}
+    npwp_line_idx: int | None = None
+
+    for idx_line, line in enumerate(lines):
+        line_text = " ".join(w.text for w in line).strip()
+        joined_upper = line_text.upper()
+
+        # 1. Nomor NPWP
+        if "nomor_npwp" not in found:
+            is_npwp_label = bool(re.search(r"\bNPWP(?:16)?\b", joined_upper)) or "NOMOR POKOK WAJIB PAJAK" in joined_upper
+            has_fmt_npwp = bool(NPWP_FORMATTED_RE.search(line_text) or NPWP_LOOSE_15_RE.search(line_text))
+            is_pure_nik_line = bool(re.match(r"^\s*NIK\b", joined_upper)) and not is_npwp_label
+
+            if (is_npwp_label or has_fmt_npwp) and not is_pure_nik_line:
+                raw_val = ""
+                val_words: list[OCRWord] = []
+                conf = 0.0
+                if is_npwp_label:
+                    label_idx = max(
+                        (
+                            i
+                            for i, w in enumerate(line)
+                            if any(tok in w.text.upper() for tok in ("NPWP", "PAJAK"))
+                        ),
+                        default=0,
+                    )
+                    raw_val, val_words, conf = _clean_after_colon(line, label_idx + 1)
+                    if not raw_val and idx_line + 1 < len(lines):
+                        next_line = lines[idx_line + 1]
+                        next_text = " ".join(w.text for w in next_line).strip()
+                        if _has_npwp_number(next_text.upper()) and not next_text.upper().startswith("NIK"):
+                            raw_val = next_text
+                            val_words = next_line
+                            conf = round(sum(w.confidence for w in next_line) / max(len(next_line), 1), 4)
+                elif has_fmt_npwp:
+                    raw_val = line_text
+                    val_words = line
+                    conf = round(sum(w.confidence for w in line) / max(len(line), 1), 4)
+
+                norm_val, is_valid = normalize_npwp_number(raw_val)
+                if norm_val and (is_valid or any(ch.isdigit() for ch in norm_val)):
+                    bbox = _union_bbox(val_words) or _union_bbox(line)
+                    disagreed = False
+                    if (
+                        (not is_valid or conf < 0.92)
+                        and enable_crop_reocr
+                        and page_image is not None
+                        and bbox is not None
+                    ):
+                        crop_txt, crop_conf = reocr_field_crop(page_image, bbox)
+                        crop_val, crop_valid = normalize_npwp_number(crop_txt)
+                        if not is_valid and crop_valid:
+                            norm_val = crop_val
+                            conf = crop_conf
+                            is_valid = True
+                        elif is_valid and crop_valid:
+                            if _npwp_digits_only(crop_val) != _npwp_digits_only(norm_val):
+                                disagreed = True
+                            elif crop_conf > conf:
+                                conf = crop_conf
+
+                    if is_valid and conf >= review_threshold and not disagreed:
+                        status = "ditemukan"
+                    else:
+                        status = "perlu_verifikasi"
+
+                    snippet = line_text
+                    if disagreed:
+                        snippet = f"{snippet} | Dua kali baca NPWP memberi hasil berbeda"
+                    found["nomor_npwp"] = ExtractedFieldCandidate(
+                        field_name="nomor_npwp",
+                        field_value=norm_val,
+                        status=status,
+                        confidence=conf,
+                        page_num=page_num,
+                        bbox=bbox,
+                        evidence_snippet=snippet,
+                        is_sensitive=True,
+                    )
+                    npwp_line_idx = idx_line
+                    continue
+
+        # 2. NIK (optional on NPWP16 card)
+        if re.search(r"\bNIK\b", joined_upper) and "nik" not in found:
+            nik_idx = next((i for i, w in enumerate(line) if "NIK" in w.text.upper()), 0)
+            raw_val, vw, conf = _clean_after_colon(line, nik_idx + 1)
+            compact = re.sub(r"\s+", "", raw_val).translate(AMBIGUOUS_CHAR_MAP)
+            if compact:
+                valid_nik = is_valid_indonesian_nik_format(compact)
+                found["nik"] = ExtractedFieldCandidate(
+                    field_name="nik",
+                    field_value=compact,
+                    status="ditemukan" if (valid_nik and conf >= review_threshold) else "perlu_verifikasi",
+                    confidence=conf,
+                    page_num=page_num,
+                    bbox=_union_bbox(vw) or _union_bbox(line),
+                    evidence_snippet=line_text,
+                    is_sensitive=True,
+                )
+                continue
+
+        # 3. Nama Wajib Pajak (explicit label)
+        if (
+            (re.search(r"\bNAMA\s+WAJIB\s+PAJAK\b", joined_upper) or re.search(r"\bNAMA\b", joined_upper))
+            and "nama_wajib_pajak" not in found
+        ):
+            label_idx = max(
+                (i for i, w in enumerate(line) if w.text.upper().rstrip(":") in ("NAMA", "WAJIB", "PAJAK")),
+                default=0,
+            )
+            val, vw, conf = _clean_after_colon(line, label_idx + 1)
+            if val:
+                found["nama_wajib_pajak"] = ExtractedFieldCandidate(
+                    field_name="nama_wajib_pajak",
+                    field_value=val,
+                    status=(
+                        "ditemukan"
+                        if (conf >= review_threshold and not name_needs_review(val))
+                        else "perlu_verifikasi"
+                    ),
+                    confidence=conf,
+                    page_num=page_num,
+                    bbox=_union_bbox(vw) or _union_bbox(line),
+                    evidence_snippet=line_text,
+                    is_sensitive=True,
+                )
+                continue
+
+        # 4. Alamat
+        if re.search(r"\bALAMAT\b", joined_upper) and "alamat" not in found:
+            idx = next((i for i, w in enumerate(line) if "ALAMAT" in w.text.upper()), 0)
+            val, vw, conf = _clean_after_colon(line, idx + 1)
+            if val:
+                found["alamat"] = ExtractedFieldCandidate(
+                    field_name="alamat",
+                    field_value=val,
+                    status="ditemukan" if conf >= review_threshold else "perlu_verifikasi",
+                    confidence=conf,
+                    page_num=page_num,
+                    bbox=_union_bbox(vw) or _union_bbox(line),
+                    evidence_snippet=line_text,
+                    is_sensitive=True,
+                )
+                continue
+
+        # 5. KPP
+        if (re.search(r"\bKPP\b", joined_upper) or "KANTOR PELAYANAN PAJAK" in joined_upper) and "kpp" not in found:
+            if ":" in line_text:
+                colon_idx = next((i for i, w in enumerate(line) if ":" in w.text), 0)
+                after = line[colon_idx].text.split(":", 1)[1].strip()
+                vw = ([line[colon_idx]] if after else []) + line[colon_idx + 1 :]
+                val = (after + " " + " ".join(w.text for w in line[colon_idx + 1 :])).strip()
+            else:
+                vw = line
+                val = line_text
+            if val:
+                conf = round(sum(w.confidence for w in vw) / max(len(vw), 1), 4)
+                found["kpp"] = ExtractedFieldCandidate(
+                    field_name="kpp",
+                    field_value=val,
+                    status="ditemukan" if conf >= review_threshold else "perlu_verifikasi",
+                    confidence=conf,
+                    page_num=page_num,
+                    bbox=_union_bbox(vw) or _union_bbox(line),
+                    evidence_snippet=line_text,
+                    is_sensitive=True,
+                )
+                continue
+
+        # 6. Tanggal Terdaftar
+        if ("TERDAFTAR" in joined_upper or "REGISTERED" in joined_upper) and "tanggal_terdaftar" not in found:
+            label_idx = max(
+                (i for i, w in enumerate(line) if any(k in w.text.upper() for k in ("TERDAFTAR", "REGISTERED", "TANGGAL", "TGL"))),
+                default=0,
+            )
+            val, vw, conf = _clean_after_colon(line, label_idx + 1)
+            iso_date = _normalize_date_iso(val or line_text)
+            if iso_date or val:
+                found["tanggal_terdaftar"] = ExtractedFieldCandidate(
+                    field_name="tanggal_terdaftar",
+                    field_value=iso_date or val,
+                    status="ditemukan" if (iso_date and conf >= review_threshold) else "perlu_verifikasi",
+                    confidence=conf or round(sum(w.confidence for w in line) / max(len(line), 1), 4),
+                    page_num=page_num,
+                    bbox=_union_bbox(vw) or _union_bbox(line),
+                    evidence_snippet=line_text,
+                    is_sensitive=True,
+                )
+
+    # Unlabelled NPWP card fallback: taxpayer name printed right below the NPWP number line
+    if "nama_wajib_pajak" not in found and npwp_line_idx is not None:
+        for cand_idx in range(npwp_line_idx + 1, min(npwp_line_idx + 3, len(lines))):
+            cand_line = lines[cand_idx]
+            cand_text = " ".join(w.text for w in cand_line).strip()
+            cand_up = cand_text.upper()
+            if not cand_text or any(m in cand_up for m in _NPWP_HEADER_OR_LABEL_MARKERS):
+                continue
+            if re.search(r"\d{6,}", cand_text):
+                continue
+            conf = round(sum(w.confidence for w in cand_line) / max(len(cand_line), 1), 4)
+            found["nama_wajib_pajak"] = ExtractedFieldCandidate(
+                field_name="nama_wajib_pajak",
+                field_value=cand_text,
+                status="ditemukan" if (conf >= review_threshold and not name_needs_review(cand_text)) else "perlu_verifikasi",
+                confidence=conf,
+                page_num=page_num,
+                bbox=_union_bbox(cand_line),
+                evidence_snippet=cand_text,
+                is_sensitive=True,
+            )
+            break
+
+    for required in ("nomor_npwp", "nama_wajib_pajak"):
+        if required not in found:
+            found[required] = ExtractedFieldCandidate(
+                field_name=required,
+                field_value=None,
+                status="tidak_ditemukan",
+                confidence=0.0,
+                page_num=page_num,
+                bbox=None,
+                is_sensitive=True,
+            )
+
+    return list(found.values())
+
+
 def _fill_unlabelled_certificate_fields(
     found: dict[str, ExtractedFieldCandidate],
     lines: list[list[OCRWord]],
@@ -791,6 +1111,65 @@ def _fill_unlabelled_certificate_fields(
                 break
 
 
+_CERT_NUMERIC_DOUBLE_READ_FIELDS = frozenset(
+    {"nilai", "jumlah", "jumlah_barang", "total", "nilai_pertanggungan", "nilai_fob", "berat", "nomor_sertifikat"}
+)
+_ISO_DATE_EXACT_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _is_numeric_double_read_field(field_name: str) -> bool:
+    return (
+        field_name in _CERT_NUMERIC_DOUBLE_READ_FIELDS
+        or field_name.startswith(("nilai_", "jumlah_", "total_"))
+    )
+
+
+def _apply_certificate_audit_rules(
+    found: dict[str, ExtractedFieldCandidate],
+    page_image: np.ndarray | None,
+    enable_crop_reocr: bool,
+) -> None:
+    """Enforce auditable cross-field date order and scanned numeric double-read rules."""
+    issue = found.get("tanggal_terbit")
+    for expiry_key in ("berlaku_sampai", "tanggal_akhir"):
+        expiry = found.get(expiry_key)
+        if (
+            issue is not None
+            and expiry is not None
+            and issue.field_value
+            and expiry.field_value
+            and _ISO_DATE_EXACT_RE.match(issue.field_value)
+            and _ISO_DATE_EXACT_RE.match(expiry.field_value)
+            and expiry.field_value < issue.field_value
+        ):
+            expiry.status = "perlu_verifikasi"
+            note = "Tanggal berlaku lebih awal dari tanggal terbit"
+            if note not in (expiry.evidence_snippet or ""):
+                expiry.evidence_snippet = f"{expiry.evidence_snippet or ''} | {note}".strip(" |")
+
+    if not (enable_crop_reocr and page_image is not None):
+        return
+
+    for fname, cand in found.items():
+        if not _is_numeric_double_read_field(fname):
+            continue
+        if not cand.field_value or cand.bbox is None or cand.confidence >= 0.90:
+            continue
+        if "Dua kali baca" in (cand.evidence_snippet or ""):
+            continue
+        second_raw, _ = reocr_field_crop(page_image, cand.bbox)
+        if not second_raw:
+            continue
+        first_key = re.sub(r"[^A-Z0-9]", "", cand.field_value.upper())
+        second_key = re.sub(r"[^A-Z0-9]", "", second_raw.upper())
+        first_digits = re.sub(r"\D", "", first_key)
+        second_digits = re.sub(r"\D", "", second_key)
+        digits_disagree = bool(first_digits and second_digits and first_digits != second_digits)
+        if first_key and second_key and (digits_disagree or first_key != second_key):
+            cand.status = "perlu_verifikasi"
+            cand.evidence_snippet = f"{cand.evidence_snippet or ''} | Dua kali baca memberi hasil berbeda".strip(" |")
+
+
 def extract_certificate_fields(
     words: list[OCRWord],
     full_text: str,
@@ -801,6 +1180,7 @@ def extract_certificate_fields(
 ) -> list[ExtractedFieldCandidate]:
     """Extract certificate metadata when label and value exist."""
     lines = _group_words_into_lines(words, y_tol=10.0)
+    required_base_fields = ("jenis_sertifikat", "nomor_sertifikat", "penerbit", "tanggal_terbit")
     spec_map = [
         ("jenis_sertifikat", ("JENIS SERTIFIKAT", "CERTIFICATE TYPE")),
         (
@@ -809,6 +1189,10 @@ def extract_certificate_fields(
         ),
         ("penerbit", ("PENERBIT", "DITERBITKAN OLEH", "ISSUED BY", "ISSUING BODY")),
         ("tanggal_terbit", ("TANGGAL TERBIT", "TANGGAL DITERBITKAN", "DATE OF ISSUE", "ISSUE DATE", "ISSUED ON")),
+        (
+            "berlaku_sampai",
+            ("BERLAKU SAMPAI", "MASA BERLAKU SAMPAI", "BERLAKU HINGGA", "VALID UNTIL", "VALID TO", "EXPIRY DATE", "DATE OF EXPIRY", "EXPIRATION DATE"),
+        ),
     ]
     from app.certificate_fields import apply_certificate_schema, extra_base_patterns
 
@@ -878,7 +1262,7 @@ def extract_certificate_fields(
 
                 if fname == "nomor_sertifikat" and not any(ch.isdigit() or ch in "-/." for ch in raw_val):
                     continue  # a bare word such as "(NIB)" in a title is not a number; keep looking
-                if fname == "tanggal_terbit" and raw_val:
+                if fname in ("tanggal_terbit", "berlaku_sampai") and raw_val:
                     raw_val = _normalize_date_iso(raw_val) or raw_val
                 conf = round(sum(w.confidence for w in (val_words or line)) / max(len(val_words or line), 1), 4)
                 bbox = _union_bbox(val_words) or _union_bbox(line)
@@ -914,7 +1298,7 @@ def extract_certificate_fields(
             page_image if enable_crop_reocr else None,
         )
 
-    for fname, _ in spec_map:
+    for fname in required_base_fields:
         if fname not in found:
             found[fname] = ExtractedFieldCandidate(
                 field_name=fname,
@@ -925,5 +1309,7 @@ def extract_certificate_fields(
                 bbox=None,
                 is_sensitive=False,
             )
+
+    _apply_certificate_audit_rules(found, page_image, enable_crop_reocr)
 
     return list(found.values())

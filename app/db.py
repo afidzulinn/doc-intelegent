@@ -197,6 +197,10 @@ class DatabaseManager:
                 text(
                     """
                     TRUNCATE TABLE
+                      shadow_comparisons,
+                      automl_runs,
+                      model_versions,
+                      training_labels,
                       field_regions,
                       review_history,
                       kk_members,

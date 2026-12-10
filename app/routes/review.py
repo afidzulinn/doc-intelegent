@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app import api_reference
 from app.field_quality import values_differ
+from app.ml_loop import record_training_label
 from app.routes.auth import CurrentPrincipal, require_perm
 from app.region_teaching import learn_from_correction
 from app.routes.dependencies import Database, FileStore
@@ -141,6 +142,11 @@ def apply_field_review(
         ),
         {"nv": str(req.new_value), "uid": principal.user_id, "tid": req.target_id},
     )
+    masked_old = mask_sensitive_field(row.field_name, row.field_value, is_sensitive=is_sens, allow_unmasked=False)
+    masked_new = mask_sensitive_field(row.field_name, req.new_value, is_sensitive=is_sens, allow_unmasked=False)
+    # Compared before masking: a corrected middle digit of a NIK/NPWP must count as a change
+    changed = values_differ(row.field_value, req.new_value)
+
     s.execute(
         text(
             """
@@ -161,21 +167,37 @@ def apply_field_review(
             "tid_tenant": principal.tenant_id,
             "tid": req.target_id,
             "fname": row.field_name,
-            "ov": mask_sensitive_field(row.field_name, row.field_value, is_sensitive=is_sens, allow_unmasked=False),
-            "nv": mask_sensitive_field(row.field_name, req.new_value, is_sensitive=is_sens, allow_unmasked=False),
+            "ov": masked_old,
+            "nv": masked_new,
             "uid": principal.user_id,
             "reason": req.reason,
             "pnum": row.page_num,
             "bbox": json.dumps(row.bbox_json) if row.bbox_json is not None else "null",
             "old_status": row.status,
             "old_conf": row.confidence,
-            # Compared before masking: a corrected middle digit of a NIK/NPWP must count as a change
-            "changed": values_differ(row.field_value, req.new_value),
+            "changed": changed,
             "dt_snap": doc_type_snap,
             "sver": row.schema_version,
             "oeng": row.ocr_engine,
             "audit": bool(req.is_audit_sample),
         },
+    )
+    record_training_label(
+        s,
+        tenant_id=principal.tenant_id,
+        document_id=document_id,
+        version_id=row.version_id,
+        target_type="field",
+        target_id=req.target_id,
+        doc_type=doc_type_snap,
+        field_name=row.field_name,
+        masked_old_value=masked_old,
+        masked_new_value=masked_new,
+        value_changed=changed,
+        old_confidence=row.confidence,
+        old_status=row.status,
+        is_audit_sample=bool(req.is_audit_sample),
+        created_by=principal.user_id,
     )
 
     _mark_ready_if_verification_complete(s, document_id)
@@ -198,7 +220,7 @@ def apply_field_review(
 
 
 def _review_doc_type(s: Session, document_id: str, doc_type: str) -> dict[str, Any]:
-    if doc_type not in {"ktp", "kk", "sertifikat", "dokumen_umum"}:
+    if doc_type not in {"ktp", "kk", "npwp", "sertifikat", "dokumen_umum"}:
         raise HTTPException(status_code=422, detail="Jenis dokumen tidak didukung")
     s.execute(
         text(
@@ -206,7 +228,7 @@ def _review_doc_type(s: Session, document_id: str, doc_type: str) -> dict[str, A
             UPDATE documents
             SET doc_type = :nv,
                 sensitivity = CASE
-                    WHEN :nv IN ('ktp', 'kk') AND sensitivity = 'general' THEN 'sensitive_pii'
+                    WHEN :nv IN ('ktp', 'kk', 'npwp') THEN 'sensitive_pii'
                     ELSE sensitivity
                 END,
                 status = 'ready', updated_at = now()
@@ -255,6 +277,11 @@ def _review_member(
         ),
         {"nik_val": updated_nik, "uid": principal.user_id, "tid": req.target_id, "did": document_id},
     )
+    masked_old_nik = mask_nik(row.nik, allow_unmasked=False)
+    masked_new_nik = mask_nik(updated_nik, allow_unmasked=False)
+    changed_nik = values_differ(row.nik, updated_nik)
+    member_fname = f"kk_nik_baris_{row.row_index}"
+
     s.execute(
         text(
             """
@@ -274,21 +301,38 @@ def _review_member(
             "vid": row.version_id,
             "tid_tenant": principal.tenant_id,
             "tid": req.target_id,
-            "fname": f"kk_nik_baris_{row.row_index}",
-            "ov": mask_nik(row.nik, allow_unmasked=False),
-            "nv": mask_nik(updated_nik, allow_unmasked=False),
+            "fname": member_fname,
+            "ov": masked_old_nik,
+            "nv": masked_new_nik,
             "uid": principal.user_id,
             "reason": req.reason,
             "pnum": row.page_num,
             "bbox": json.dumps(row.bbox_json) if row.bbox_json is not None else "null",
             "old_status": row.status,
             "old_conf": row.confidence,
-            "changed": values_differ(row.nik, updated_nik),
+            "changed": changed_nik,
             "dt_snap": doc_type_snap,
             "sver": row.schema_version,
             "oeng": row.ocr_engine,
             "audit": bool(req.is_audit_sample),
         },
+    )
+    record_training_label(
+        s,
+        tenant_id=principal.tenant_id,
+        document_id=document_id,
+        version_id=row.version_id,
+        target_type="kk_member",
+        target_id=req.target_id,
+        doc_type=doc_type_snap,
+        field_name=member_fname,
+        masked_old_value=masked_old_nik,
+        masked_new_value=masked_new_nik,
+        value_changed=changed_nik,
+        old_confidence=row.confidence,
+        old_status=row.status,
+        is_audit_sample=bool(req.is_audit_sample),
+        created_by=principal.user_id,
     )
 
     _mark_ready_if_verification_complete(s, document_id)

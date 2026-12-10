@@ -7,6 +7,9 @@ export interface EvidenceTarget {
   pageNum: number;
   evidenceId?: string;
   version?: number;
+  label?: string;
+  fieldValue?: string | null;
+  bbox?: number[] | null;
 }
 
 interface Props {
@@ -88,8 +91,8 @@ export function EvidenceModal({ token, target, onClose }: Props) {
   if (!target) return null;
 
   const cropB64 = typeof evidenceData?.crop_png_base64 === "string" ? evidenceData.crop_png_base64 : null;
-  const fieldName = typeof evidenceData?.field_name === "string" ? evidenceData.field_name : null;
-  const fieldValue = typeof evidenceData?.field_value === "string" ? evidenceData.field_value : null;
+  const fieldName = typeof evidenceData?.field_name === "string" ? evidenceData.field_name : (target.label ?? null);
+  const fieldValue = typeof evidenceData?.field_value === "string" ? evidenceData.field_value : (target.fieldValue ?? null);
 
   return (
     <div

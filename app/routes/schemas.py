@@ -63,3 +63,21 @@ class RegionTeachRequest(BaseModel):
     value: str = Field(min_length=1, max_length=400, description="Nilai yang benar, setelah dicek petugas.")
     field_id: str | None = Field(default=None, description="ID field yang dibetulkan. Kosongkan untuk menambah field baru.")
     label: str | None = Field(default=None, min_length=2, max_length=60, description="Nama field baru, wajib bila field_id kosong.")
+
+
+class AutoMlTrainRequest(BaseModel):
+    model_config = ConfigDict(json_schema_extra={"examples": [
+        {"trigger_reason": "manual", "target_engine": None},
+        {"trigger_reason": "drift_alert", "target_engine": "ppocrv5_mobile"},
+    ]})
+
+    trigger_reason: str = Field(
+        default="manual",
+        pattern="^(manual|drift_alert)$",
+        description="Pemicu latihan kalibrasi: manual atau drift_alert.",
+    )
+    target_engine: str | None = Field(
+        default=None,
+        max_length=64,
+        description="Opsional: kunci mesin OCR target (bawaan memakai mesin versi live saat ini).",
+    )

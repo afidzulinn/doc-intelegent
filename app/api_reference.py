@@ -14,8 +14,10 @@ USER_ID = "10000000-0000-4000-8000-000000000006"
 TAGS = [
     {"name": "Status", "description": "Status proses API dan mode offline."},
     {"name": "Autentikasi", "description": "Penerbitan token Bearer untuk akun lokal."},
-    {"name": "Dokumen", "description": "Upload, versi, detail dokumen, dan akses sumber."},
-    {"name": "Review", "description": "Verifikasi manual atas hasil ekstraksi."},
+    {"name": "Dokumen", "description": "Upload, versi, detail dokumen, ekspor, dan akses sumber."},
+    {"name": "Review", "description": "Antrean tinjauan petugas, audit acak, dan verifikasi manual atas hasil ekstraksi."},
+    {"name": "Operasional", "description": "Ringkasan antrean, kecepatan baca, perangkat keras, dan tolok ukur terukur."},
+    {"name": "AutoML", "description": "Siklus Read -> Learn -> Release: label store, drift, evaluasi golden set, shadow run, rilis, dan rollback."},
     {"name": "Katalog", "description": "Skema dokumen yang dikenali dan field yang dibaca."},
     {"name": "Administrasi", "description": "Operasi yang memerlukan hak administratif."},
 ]
@@ -25,6 +27,7 @@ ERRORS = {
     401: ("Kredensial salah atau Bearer token tidak tersedia, tidak valid, atau kedaluwarsa.", "Token Bearer diperlukan"),
     403: ("Akun dicabut atau izin yang dibutuhkan tidak tersedia.", "Akses ditolak"),
     404: ("Resource tidak ditemukan atau tidak terlihat oleh akun pemanggil.", "Dokumen tidak ditemukan"),
+    409: ("Status alur atau gerbang pengaman belum terpenuhi.", "Gerbang pengaman belum terpenuhi"),
     422: ("Validasi request atau pemeriksaan dokumen gagal.", "File kosong tidak diizinkan"),
 }
 
@@ -102,7 +105,7 @@ AUTH_ME = operation(
     {
         "user_id": USER_ID, "username": "admin", "tenant_id": "exim-demo", "role": "admin",
         "permissions": ["confidential:read", "doc:read", "doc:review", "doc:upload", "pii:read_sensitive", "pii:read_unmasked"],
-        "view_mode": "evaluator", "allowed_pages": ["dokumen", "alur"],
+        "view_mode": "evaluator", "allowed_pages": ["ringkasan", "dokumen", "tinjauan", "siklus", "alur"],
     },
     errors=(401, 403),
 )
@@ -180,6 +183,70 @@ DELETE = operation(
     "Menghapus dokumen, metadata turunannya, dan blob aktif. Operasi menghapus sumber yang dipakai indexing. Retensi cadangan berjalan terpisah.",
     {"status": "deleted", "document_id": DOCUMENT_ID, "wiped_encrypted_blobs": 4, "backup_retention_days": 30},
     permission="doc:delete", errors=(404,),
+)
+EXPORT_DOCUMENT = operation(
+    "Dokumen", "Ekspor hasil ekstraksi dokumen sebagai JSON atau CSV",
+    "Mengunduh hasil ekstraksi dokumen terstruktur beserta bukti lokasi (halaman dan bbox) dalam format JSON atau CSV UTF-8. Nilai PII disamarkan otomatis kecuali akun memiliki izin pii:read_unmasked.",
+    permission="doc:read",
+    errors=(404, 422),
+    response_content={
+        "application/json": {"example": {"document_id": DOCUMENT_ID, "filename": "sertifikat-demo.pdf", "fields": []}},
+        "text/csv": {"schema": {"type": "string", "format": "binary"}},
+    },
+)
+OPS_OVERVIEW = operation(
+    "Operasional", "Ringkasan operasional antrean, mutu, perangkat keras, dan tolok ukur",
+    "Menggabungkan hitungan nyata dari basis data PostgreSQL, profil perangkat keras lokal, dan hasil tolok ukur terukur dari benchmarks/results tanpa data pribadi.",
+    {"queue": {"queued": 0, "processing": 0, "ready": 10, "needs_review": 2, "failed": 0, "total_documents": 12, "total_pages": 18, "active_workers": 1, "avg_ms_per_page": 194.0, "avg_ms_per_document": 291.0}},
+    permission="doc:read",
+)
+REVIEW_QUEUE = operation(
+    "Review", "Antrean tinjauan petugas dan sampel spot check acak",
+    "mode=flagged menampilkan field dan baris KK berstatus perlu_verifikasi. mode=spot_check mengambil sampel dari nilai yang diterima otomatis untuk audit berkala.",
+    {"mode": "flagged", "total_open_flagged": 2, "total_eligible_spot_check": 14, "items": []},
+    permission="doc:read",
+    errors=(422,),
+)
+ML_OVERVIEW = operation(
+    "AutoML", "Status siklus Read -> Learn -> Release, drift, label store, dan registri model",
+    "Menampilkan pemantauan drift nyata, jumlah label latih vs golden holdout, daftar versi model beserta hasil Gerbang 1 dan Gerbang 2, serta ringkasan shadow run aktif.",
+    {"drift": {"status": "normal", "should_trigger_retrain": False, "trigger_reasons": []}, "label_store": {"total_labels": 0}, "registry": [], "recent_runs": [], "shadow_summary": {"active_version_id": None, "documents_compared": 0, "ready_to_promote": False}},
+    permission="doc:read",
+)
+ML_TRAIN = operation(
+    "AutoML", "Jalankan AutoML kalibrasi ambang dan evaluasi Gerbang 1",
+    "Mengoptimalkan ambang review hanya pada split train di training_labels, lalu langsung menguji kandidat pada golden holdout (Gerbang 1) tanpa menyentuh model live.",
+    {"run": {"id": JOB_ID, "status": "completed", "safeguard_passed": True}, "candidate": {"id": VERSION_ID, "version_tag": "ppocrv5_mobile-fp16-v2", "status": "candidate"}},
+    permission="doc:review",
+    errors=(422,),
+)
+ML_EVALUATE = operation(
+    "AutoML", "Evaluasi ulang kandidat pada Frozen Golden Set (Gerbang 1)",
+    "Menjalankan evaluasi Gerbang 1 secara deterministik terhadap golden holdout dan menyimpan hasil golden_eval_json.",
+    {"version": {"id": VERSION_ID, "status": "candidate"}, "golden_eval": {"passed": True, "wrong_values_passed": 0}},
+    permission="doc:review",
+    errors=(404,),
+)
+ML_SHADOW = operation(
+    "AutoML", "Aktifkan Shadow Run non-destruktif (Gerbang 2)",
+    "Memerlukan Gerbang 1 lulus dengan 0 nilai salah lolos. Membandingkan kandidat dengan model live pada dokumen terbaru tanpa mengubah hasil live.",
+    {"version": {"id": VERSION_ID, "status": "shadow"}, "shadow_summary": {"documents_compared": 5, "mean_agreement_rate": 0.96, "ready_to_promote": True}},
+    permission="doc:review",
+    errors=(404, 409),
+)
+ML_DEPLOY = operation(
+    "AutoML", "Promosikan versi model ke produksi (live)",
+    "Menegakkan dua gerbang pengaman: Gerbang 1 lulus (0 salah lolos) dan Gerbang 2 shadow run aktif. Memindahkan versi live lama ke archived untuk rollback satu langkah.",
+    {"deployed": {"id": VERSION_ID, "status": "live"}, "archived_version_id": DOCUMENT_ID},
+    permission="doc:review",
+    errors=(404, 409),
+)
+ML_ROLLBACK = operation(
+    "AutoML", "Rollback satu langkah ke versi model live sebelumnya",
+    "Mengembalikan versi induk atau versi archived terakhir menjadi live dan menandai versi aktif saat ini sebagai rolled_back.",
+    {"restored": {"id": DOCUMENT_ID, "status": "live"}, "rolled_back_version_id": VERSION_ID},
+    permission="doc:review",
+    errors=(409,),
 )
 
 REVIEW = operation(

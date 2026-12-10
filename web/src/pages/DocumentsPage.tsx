@@ -5,6 +5,7 @@ import {
   ExtractedFieldItem,
   KKMemberItem,
   UserProfile,
+  downloadDocumentExport,
   fetchDocumentDetail,
   fetchFieldLabels,
   FieldLabels,
@@ -43,6 +44,7 @@ interface UploadItemProgress {
 const DOC_TYPE_HUMAN: Record<string, string> = {
   ktp: "KTP",
   kk: "Kartu Keluarga",
+  npwp: "NPWP",
   sertifikat: "Sertifikat",
   dokumen_umum: "Dokumen umum",
   unrecognized: "Belum Dikenali",
@@ -72,8 +74,11 @@ export function DocumentsPage({ token, user }: Props) {
   const [dragActive, setDragActive] = useState(false);
 
   const [markAsDemo, setMarkAsDemo] = useState(false);
+  const [uploadMode, setUploadMode] = useState<"single" | "batch">("single");
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadItemProgress[]>([]);
+  const [exportBusy, setExportBusy] = useState<"json" | "csv" | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [autoPollEnabled, setAutoPollEnabled] = useState(true);
   const [liveElapsedMs, setLiveElapsedMs] = useState<number | null>(null);
   const processingStartRef = useRef<number | null>(null);
@@ -159,6 +164,7 @@ export function DocumentsPage({ token, user }: Props) {
     setEditingTarget(null);
     setReviewNotice(null);
     setVersionMessage(null);
+    setExportError(null);
     setShowVersionForm(false);
     void loadDetail(selectedDocId, false);
   }, [selectedDocId, loadDetail]);
@@ -218,13 +224,14 @@ export function DocumentsPage({ token, user }: Props) {
 
   async function processUploadedFiles(files: File[]) {
     if (files.length === 0 || uploading) return;
+    const queueFiles = uploadMode === "single" ? files.slice(0, 1) : files;
 
     setUploading(true);
     setResultTab("extracted");
     processingStartRef.current = performance.now();
     setLiveElapsedMs(0);
     setUploadProgress(
-      files.map((f) => ({
+      queueFiles.map((f) => ({
         name: f.name,
         sizeKb: Math.max(1, Math.round(f.size / 1024)),
         state: "waiting",
@@ -233,30 +240,66 @@ export function DocumentsPage({ token, user }: Props) {
     );
 
     let lastCreatedId: string | null = null;
-    for (let i = 0; i < files.length; i += 1) {
-      const file = files[i];
-      setUploadProgress((prev) =>
-        prev.map((item, idx) => (idx === i ? { ...item, state: "uploading", detail: "Mengunggah & memproses..." } : item))
-      );
-      try {
-        const res = await uploadDocumentFile(token, file, markAsDemo);
-        lastCreatedId = res.document_id;
-        setUploadProgress((prev) =>
-          prev.map((item, idx) =>
-            idx === i
-              ? {
-                  ...item,
-                  state: "queued",
-                  detail: `${res.page_count} hal · ${statusLabel(res.status)}`,
-                }
-              : item
-          )
+    if (uploadMode === "batch" && queueFiles.length > 1) {
+      // Batch mode: dispatch in small parallel waves (up to 3) so the queue fills promptly
+      const batchSize = 3;
+      for (let start = 0; start < queueFiles.length; start += batchSize) {
+        const wave = queueFiles.slice(start, start + batchSize);
+        await Promise.all(
+          wave.map(async (file, offset) => {
+            const idx = start + offset;
+            setUploadProgress((prev) =>
+              prev.map((item, j) => (j === idx ? { ...item, state: "uploading", detail: "Mengirim ke antrean batch..." } : item))
+            );
+            try {
+              const res = await uploadDocumentFile(token, file, markAsDemo);
+              lastCreatedId = res.document_id;
+              setUploadProgress((prev) =>
+                prev.map((item, j) =>
+                  j === idx
+                    ? {
+                        ...item,
+                        state: "queued",
+                        detail: `${res.page_count} hal · ${statusLabel(res.status)}`,
+                      }
+                    : item
+                )
+              );
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : "Gagal mengunggah";
+              setUploadProgress((prev) =>
+                prev.map((item, j) => (j === idx ? { ...item, state: "error", detail: msg } : item))
+              );
+            }
+          })
         );
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : "Gagal mengunggah";
+      }
+    } else {
+      for (let i = 0; i < queueFiles.length; i += 1) {
+        const file = queueFiles[i];
         setUploadProgress((prev) =>
-          prev.map((item, idx) => (idx === i ? { ...item, state: "error", detail: msg } : item))
+          prev.map((item, idx) => (idx === i ? { ...item, state: "uploading", detail: "Mengunggah & memproses..." } : item))
         );
+        try {
+          const res = await uploadDocumentFile(token, file, markAsDemo);
+          lastCreatedId = res.document_id;
+          setUploadProgress((prev) =>
+            prev.map((item, idx) =>
+              idx === i
+                ? {
+                    ...item,
+                    state: "queued",
+                    detail: `${res.page_count} hal · ${statusLabel(res.status)}`,
+                  }
+                : item
+            )
+          );
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "Gagal mengunggah";
+          setUploadProgress((prev) =>
+            prev.map((item, idx) => (idx === i ? { ...item, state: "error", detail: msg } : item))
+          );
+        }
       }
     }
 
@@ -267,6 +310,19 @@ export function DocumentsPage({ token, user }: Props) {
     if (lastCreatedId) {
       setSelectedDocId(lastCreatedId);
       void loadDetail(lastCreatedId, false);
+    }
+  }
+
+  async function handleExport(format: "json" | "csv") {
+    if (!detail || exportBusy) return;
+    setExportBusy(format);
+    setExportError(null);
+    try {
+      await downloadDocumentExport(token, detail.document_id, detail.filename, format);
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : `Gagal mengunduh ekspor ${format.toUpperCase()}.`);
+    } finally {
+      setExportBusy(null);
     }
   }
 
@@ -376,7 +432,7 @@ export function DocumentsPage({ token, user }: Props) {
               <input
                 id="batch-upload-files"
                 type="file"
-                multiple
+                multiple={uploadMode === "batch"}
                 accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,application/pdf,image/png,image/jpeg"
                 className="visually-hidden-input"
                 onChange={(e) => {
@@ -387,7 +443,7 @@ export function DocumentsPage({ token, user }: Props) {
                 }}
               />
               <label htmlFor="batch-upload-files" className="btn btn-primary file-trigger-label">
-                {uploading ? "Memproses..." : "+ Unggah Dokumen"}
+                {uploading ? "Memproses..." : uploadMode === "batch" ? "+ Unggah Batch" : "+ Unggah Dokumen"}
               </label>
             </>
           )}
@@ -468,11 +524,36 @@ export function DocumentsPage({ token, user }: Props) {
             >
               <div className="upload-dropzone-copy">
                 <strong>Unggah dokumen untuk langsung dibaca</strong>
-                <span>KTP, KK, sertifikat, faktur, surat, atau berkas bebas (PDF, PNG, JPG, DOCX, XLSX).</span>
+                <span>KTP, KK, NPWP, sertifikat, faktur, surat, atau berkas bebas (PDF, PNG, JPG, DOCX, XLSX).</span>
               </div>
+              <div className="upload-mode-bar">
+                <div className="segmented-group" role="group" aria-label="Mode unggah dokumen">
+                  <button
+                    type="button"
+                    className="segmented-btn"
+                    aria-pressed={uploadMode === "single"}
+                    onClick={() => setUploadMode("single")}
+                  >
+                    Tunggal (Loket)
+                  </button>
+                  <button
+                    type="button"
+                    className="segmented-btn"
+                    aria-pressed={uploadMode === "batch"}
+                    onClick={() => setUploadMode("batch")}
+                  >
+                    Batch (Antrean)
+                  </button>
+                </div>
+              </div>
+              <p className="upload-mode-caption">
+                {uploadMode === "single"
+                  ? "Mode tunggal (linear): pilih 1 berkas untuk langsung dibaca dan dibuka hasilnya."
+                  : "Mode batch (serial/paralel): pilih banyak berkas sekaligus untuk masuk antrean pemrosesan."}
+              </p>
               <div className="upload-dropzone-actions">
                 <label htmlFor="batch-upload-files" className="btn btn-primary btn-sm file-trigger-label">
-                  {uploading ? "Mengunggah..." : "Pilih Berkas"}
+                  {uploading ? "Mengunggah..." : uploadMode === "batch" ? "Pilih Banyak Berkas" : "Pilih 1 Berkas"}
                 </label>
                 <label htmlFor="mark-demo-checkbox" className="upload-demo-check">
                   <input
@@ -624,7 +705,23 @@ export function DocumentsPage({ token, user }: Props) {
                     {detail.is_demo_data && <span className="badge badge-demo">DATA DEMO</span>}
                   </div>
 
-                  <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={exportBusy !== null}
+                      onClick={() => void handleExport("json")}
+                    >
+                      {exportBusy === "json" ? "Mengunduh..." : "Unduh JSON"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      disabled={exportBusy !== null}
+                      onClick={() => void handleExport("csv")}
+                    >
+                      {exportBusy === "csv" ? "Mengunduh..." : "Unduh CSV"}
+                    </button>
                     <button
                       type="button"
                       className="btn btn-sm"
@@ -651,6 +748,12 @@ export function DocumentsPage({ token, user }: Props) {
                     )}
                   </div>
                 </div>
+
+                {exportError && (
+                  <div className="state-box state-error" role="alert" style={{ marginTop: "10px" }}>
+                    {exportError}
+                  </div>
+                )}
 
                 {/* Speed & OCR Engine Banner */}
                 <SpeedSummaryBar detail={detail} liveElapsedMs={liveElapsedMs} />

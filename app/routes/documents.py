@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import base64
+import csv
 import io
+import json
+import re
+from pathlib import Path
 from typing import Any
 
 import fitz
-from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile, status
 from PIL import Image
 from sqlalchemy import text
 
@@ -172,14 +176,15 @@ def list_documents(principal: CurrentPrincipal, db_mgr: Database) -> dict[str, A
         ]
     }
 
-@router.get("/{document_id}", **api_reference.DETAIL_DOCUMENT)
-def get_document_detail(
+def _load_document_detail(
     db_mgr: Database,
     file_store: FileStore,
     document_id: str,
     principal: CurrentPrincipal,
+    *,
+    audit_action: str,
+    audit_metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    require_perm(principal, "doc:read")
     with db_mgr.principal_session(principal) as s:
         doc = s.execute(
             text(
@@ -232,16 +237,17 @@ def get_document_detail(
 
     db_mgr.record_audit_event(
         actor_id=principal.user_id,
-        action="document.read",
+        action=audit_action,
         tenant_id=principal.tenant_id,
         document_id=document_id,
+        metadata=audit_metadata,
     )
 
     page_count = max(len(pages), 1)
     ocr_pages_count = sum(1 for p in pages if p.extraction_method == "paddleocr_ppocrv5")
     processed_pages_count = sum(1 for p in pages if p.status in ("completed", "done"))
     total_processing_ms = round(sum(float(p.processing_ms or 0.0) for p in pages), 2)
-    is_pii_doc = doc.sensitivity == "sensitive_pii" or doc.doc_type in {"ktp", "kk"}
+    is_pii_doc = doc.sensitivity == "sensitive_pii" or doc.doc_type in {"ktp", "kk", "npwp"}
     allow_raw_text = (not is_pii_doc) or principal.allow_unmasked_nik
 
     enriched_pages, detected_tables, generic_pairs, total_words = load_pages_reading_content(
@@ -313,6 +319,115 @@ def get_document_detail(
             for m in kk_rows
         ],
     }
+
+
+def _safe_filename_stem(filename: str) -> str:
+    stem = Path(filename or "dokumen").stem
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._-")
+    return cleaned or "dokumen"
+
+
+@router.get("/{document_id}", **api_reference.DETAIL_DOCUMENT)
+def get_document_detail(
+    db_mgr: Database,
+    file_store: FileStore,
+    document_id: str,
+    principal: CurrentPrincipal,
+) -> dict[str, Any]:
+    require_perm(principal, "doc:read")
+    return _load_document_detail(
+        db_mgr, file_store, document_id, principal, audit_action="document.read"
+    )
+
+
+@router.get("/{document_id}/export", response_class=Response, **api_reference.EXPORT_DOCUMENT)
+def export_document_extraction(
+    db_mgr: Database,
+    file_store: FileStore,
+    document_id: str,
+    principal: CurrentPrincipal,
+    format: str = Query(default="json", pattern="^(json|csv)$"),
+) -> Response:
+    require_perm(principal, "doc:read")
+    detail = _load_document_detail(
+        db_mgr,
+        file_store,
+        document_id,
+        principal,
+        audit_action="document.export",
+        audit_metadata={"format": format},
+    )
+    safe_stem = _safe_filename_stem(detail["filename"])
+
+    if format == "json":
+        payload = {
+            "document_id": detail["document_id"],
+            "filename": detail["filename"],
+            "mime_type": detail["mime_type"],
+            "doc_type": detail["doc_type"],
+            "sensitivity": detail["sensitivity"],
+            "status": detail["status"],
+            "version": detail["version"],
+            "page_count": detail["page_count"],
+            "processing_ms": detail["processing_ms"],
+            "ocr_engine": detail["ocr_engine"],
+            "ocr_device": detail["ocr_device"],
+            "fields": detail["fields"],
+            "kk_members": detail["kk_members"],
+            "detected_tables": detail["detected_tables"],
+            "generic_pairs": detail["generic_pairs"],
+        }
+        return Response(
+            content=json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8"),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{safe_stem}-ekstraksi.json"'},
+        )
+
+    buf = io.StringIO()
+    buf.write("\ufeff")
+    writer = csv.writer(buf)
+    writer.writerow(["section", "field_or_row", "value", "status", "confidence", "page_num", "bbox"])
+    for f in detail["fields"]:
+        writer.writerow([
+            "field",
+            f["field_name"],
+            "" if f["field_value"] is None else str(f["field_value"]),
+            f["status"],
+            f["confidence"],
+            f["page_num"],
+            json.dumps(f["bbox"]) if f["bbox"] is not None else "",
+        ])
+    for m in detail["kk_members"]:
+        summary_val = " | ".join(
+            part for part in (m.get("nama_lengkap"), m.get("nik"), m.get("tanggal_lahir")) if part
+        )
+        writer.writerow([
+            "kk_member",
+            f"baris_{m['row_index']}",
+            summary_val,
+            m["status"],
+            m["confidence"],
+            m["page_num"],
+            json.dumps(m["bbox"]) if m.get("bbox") is not None else "",
+        ])
+    for p in detail["generic_pairs"]:
+        writer.writerow(["generic_pair", p["label"], p["value"], "ditemukan", "", p["page_num"], ""])
+    for t in detail["detected_tables"]:
+        for r_idx, row in enumerate(t.get("rows", []), start=1):
+            writer.writerow([
+                "table",
+                f"{t['table_id']}:row_{r_idx}",
+                " | ".join(str(cell) for cell in row),
+                "ditemukan",
+                "",
+                t["page_num"],
+                "",
+            ])
+    return Response(
+        content=buf.getvalue().encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{safe_stem}-ekstraksi.csv"'},
+    )
 
 
 @router.get("/{document_id}/evidence/{target_id}", **api_reference.EVIDENCE)
@@ -426,10 +541,10 @@ def download_original_file(
 
     if row is None:
         raise HTTPException(status_code=404, detail="File tidak ditemukan atau akses ditolak")
-    if (row.sensitivity == "sensitive_pii" or row.doc_type in {"ktp", "kk"}) and not principal.allow_unmasked_nik:
+    if (row.sensitivity == "sensitive_pii" or row.doc_type in {"ktp", "kk", "npwp"}) and not principal.allow_unmasked_nik:
         raise HTTPException(
             status_code=403,
-            detail="Membuka file asli KTP/KK memerlukan izin eksplisit pii:read_unmasked",
+            detail="Membuka file asli KTP/KK/NPWP memerlukan izin eksplisit pii:read_unmasked",
         )
 
     raw = file_store.read_bytes(row.storage_key)
@@ -473,10 +588,10 @@ def preview_document_page(
 
     if row is None:
         raise HTTPException(status_code=404, detail="Dokumen tidak ditemukan atau akses ditolak")
-    if (row.sensitivity == "sensitive_pii" or row.doc_type in {"ktp", "kk"}) and not principal.allow_unmasked_nik:
+    if (row.sensitivity == "sensitive_pii" or row.doc_type in {"ktp", "kk", "npwp"}) and not principal.allow_unmasked_nik:
         raise HTTPException(
             status_code=403,
-            detail="Membuka pratinjau halaman KTP/KK memerlukan izin eksplisit pii:read_unmasked",
+            detail="Membuka pratinjau halaman KTP/KK/NPWP memerlukan izin eksplisit pii:read_unmasked",
         )
 
     raw = file_store.read_bytes(row.storage_key)

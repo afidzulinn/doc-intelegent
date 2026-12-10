@@ -1,4 +1,4 @@
-/* Reset, type, and the small controls every page shares. */
+/* Reset, base typography, interactive affordances, and shared controls. */
 *,
 *::before,
 *::after {
@@ -23,8 +23,12 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  letter-spacing: -0.012em;
+  letter-spacing: -0.014em;
   text-wrap: balance;
+}
+
+a {
+  color: var(--brand);
 }
 
 code {
@@ -33,26 +37,34 @@ code {
   padding: 1px 5px;
   border-radius: 4px;
   background: var(--quiet-soft);
+  color: var(--ink);
 }
 
 [hidden] {
   display: none !important;
 }
 
+/* Single base layer for pointer affordances across every enabled control (R-39) */
 a[href],
 button:not(:disabled),
 summary,
 select:not(:disabled),
-label[for] {
+label[for],
+input[type="checkbox"]:not(:disabled),
+input[type="radio"]:not(:disabled),
+input[type="range"]:not(:disabled),
+[role="tab"]:not([aria-disabled="true"]),
+[role="button"]:not([aria-disabled="true"]) {
   cursor: pointer;
 }
 
 button:disabled,
 select:disabled,
 input:disabled,
-textarea:disabled {
+textarea:disabled,
+[aria-disabled="true"] {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.58;
 }
 
 :focus-visible {
@@ -63,12 +75,14 @@ textarea:disabled {
 .skip-link {
   position: absolute;
   left: 12px;
-  top: -60px;
+  top: -64px;
   z-index: 100;
   padding: 10px 14px;
   border-radius: var(--radius-sm);
   background: var(--brand);
   color: var(--on-brand);
+  font-weight: 600;
+  text-decoration: none;
 }
 
 .skip-link:focus {
@@ -91,7 +105,11 @@ textarea:disabled {
 .mono-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 0.92em;
+  font-size: 0.9em;
+}
+
+.tabular-num {
+  font-variant-numeric: tabular-nums;
 }
 
 .num-right {
@@ -99,27 +117,34 @@ textarea:disabled {
   font-variant-numeric: tabular-nums;
 }
 
-/* Buttons */
+/* Buttons with distinct hover, active, and disabled states and comfortable touch height */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 14px;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 15px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--sheet);
   color: var(--ink);
   font: inherit;
   font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  text-decoration: none;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .btn:hover:not(:disabled) {
-  border-color: var(--ink-3);
+  border-color: var(--ink);
   background: var(--sheet-2);
+}
+
+.btn:active:not(:disabled) {
+  background: var(--quiet-soft);
+  transform: translateY(1px);
 }
 
 .btn-sm {
@@ -137,12 +162,36 @@ textarea:disabled {
 .btn-primary:hover:not(:disabled) {
   border-color: var(--brand-hover);
   background: var(--brand-hover);
+  color: var(--on-brand);
+}
+
+.btn-primary:active:not(:disabled) {
+  opacity: 0.92;
+  transform: translateY(1px);
+}
+
+.btn-danger {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: var(--bad);
+  background: var(--bad);
+  color: #ffffff;
 }
 
 .btn-ghost {
   border-color: transparent;
   background: transparent;
   color: var(--ink-2);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--sheet-2);
+  color: var(--ink);
 }
 
 .btn[aria-pressed="true"] {
@@ -170,8 +219,8 @@ textarea:disabled {
 .field-textarea,
 .field-input-compact {
   width: 100%;
-  min-height: 40px;
-  padding: 8px 11px;
+  min-height: 44px;
+  padding: 9px 12px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--sheet);
@@ -180,22 +229,24 @@ textarea:disabled {
 }
 
 .field-input-compact {
-  min-height: 40px;
+  min-height: 42px;
+  padding: 7px 11px;
   font-size: 0.875rem;
 }
 
-.field-input:hover,
-.field-select:hover,
-.field-input-compact:hover {
-  border-color: var(--ink-3);
+.field-input:hover:not(:disabled),
+.field-select:hover:not(:disabled),
+.field-textarea:hover:not(:disabled),
+.field-input-compact:hover:not(:disabled) {
+  border-color: var(--ink);
 }
 
-/* Status marks: a coloured dot and a word, never a shouting pill */
+/* Status marks: a solid status dot and plain Indonesian label */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 9px 2px 8px;
+  padding: 3px 10px 3px 8px;
   border-radius: 999px;
   background: var(--quiet-soft);
   color: var(--quiet);
@@ -210,6 +261,7 @@ textarea:disabled {
   height: 7px;
   border-radius: 50%;
   background: currentColor;
+  flex: none;
 }
 
 .badge-ready,
@@ -230,24 +282,34 @@ textarea:disabled {
   color: var(--bad);
 }
 
-.badge-demo::before {
+.badge-brand {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.badge-demo::before,
+.badge-projected::before,
+.badge-measured::before {
   display: none;
 }
 
-.badge-demo {
-  padding-left: 9px;
+.badge-demo,
+.badge-projected,
+.badge-measured {
+  padding-left: 10px;
 }
 
-/* Sheets and notes */
+/* Ledger sheets and banners */
 .panel,
 .panel-flush {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--sheet);
+  min-width: 0;
 }
 
 .panel {
-  padding: 18px 20px;
+  padding: 20px 22px;
 }
 
 .panel-flush {
@@ -255,15 +317,17 @@ textarea:disabled {
 }
 
 .panel-subtle {
-  padding: 12px 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--sheet-2);
 }
 
 .panel-title {
   margin: 0 0 10px;
-  font-size: 1rem;
-  font-weight: 650;
+  font-size: 1.02rem;
+  font-weight: 680;
+  color: var(--ink);
 }
 
 .section-header-inline {
@@ -278,37 +342,54 @@ textarea:disabled {
 .section-caption {
   margin: 0;
   color: var(--ink-2);
-  font-size: 0.8125rem;
+  font-size: 0.84rem;
 }
 
 .state-box {
-  padding: 11px 14px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--sheet-2);
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: 0.9rem;
 }
 
 .state-error {
+  border-color: var(--bad);
   background: var(--bad-soft);
   color: var(--bad);
 }
 
 .state-attention {
+  border-color: var(--warn);
   background: var(--warn-soft);
   color: var(--warn);
 }
 
+.state-ok {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
 .boot-state {
   margin: 20vh auto;
-  max-width: 320px;
+  max-width: 340px;
   text-align: center;
 }
 
-/* Tables: rows separated by one quiet line, header in small caps-free muted text */
+/* Tables */
 .table-scroll {
   width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .data-table {
@@ -318,11 +399,11 @@ textarea:disabled {
 }
 
 .data-table th {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line-strong);
+  padding: 9px 12px;
+  border-bottom: 1.5px solid var(--line-strong);
   color: var(--ink-2);
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 650;
   text-align: left;
   white-space: nowrap;
 }
@@ -332,7 +413,7 @@ textarea:disabled {
 }
 
 .data-table td {
-  padding: 10px 12px;
+  padding: 11px 12px;
   border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
@@ -343,8 +424,8 @@ textarea:disabled {
 
 .table-actions {
   display: flex;
-  flex-wrap: nowrap;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .field-value {
@@ -353,6 +434,7 @@ textarea:disabled {
   overflow-wrap: anywhere;
 }
 
+/* Collapsible technical disclosure */
 .subtle-details,
 .tech-details {
   font-size: 0.875rem;
@@ -362,24 +444,31 @@ textarea:disabled {
 .tech-details > summary {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  gap: 6px;
+  min-height: 44px;
   color: var(--ink-2);
   font-weight: 600;
 }
 
+.tech-details > summary:hover {
+  color: var(--ink);
+}
+
 .tech-details dl {
   display: grid;
-  gap: 4px;
-  margin: 4px 0 8px;
+  gap: 6px;
+  margin: 6px 0 10px;
 }
 
 .tech-details dl > div {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 10px;
 }
 
 .tech-details dt {
   color: var(--ink-2);
+  font-weight: 600;
 }
 
 .tech-details dt::after {
@@ -388,41 +477,108 @@ textarea:disabled {
 
 .tech-details dd {
   margin: 0;
+  color: var(--ink);
 }
 
-/* Segmented filter */
+/* Segmented control */
 .segmented-group {
   display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
   padding: 3px;
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--quiet-soft);
+  background: var(--sheet-2);
 }
 
 .segmented-btn {
   min-height: 40px;
   padding: 0 12px;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
   color: var(--ink-2);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
-.segmented-btn[aria-pressed="true"] {
+.segmented-btn:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.segmented-btn[aria-pressed="true"],
+.segmented-btn[aria-selected="true"] {
+  border-color: var(--line-strong);
   background: var(--sheet);
   color: var(--ink);
-  box-shadow: 0 1px 2px rgba(20, 26, 35, 0.12);
 }
 
-/* How sure the reader was */
+/* Accessible horizontal page tabs (used on Review Desk) */
+.tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1.5px solid var(--line);
+  margin-bottom: 18px;
+}
+
+.tab-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px 10px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1.5px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-weight: 600;
+  transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.tab-btn:hover {
+  color: var(--ink);
+  background: var(--sheet-2);
+}
+
+.tab-btn[aria-selected="true"] {
+  border-bottom-color: var(--brand);
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--quiet-soft);
+  color: var(--quiet);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tab-btn[aria-selected="true"] .tab-count {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+/* Confidence three-step meter */
 .confidence {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   color: var(--ink-2);
   font-size: 0.8125rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -438,45 +594,61 @@ textarea:disabled {
   background: var(--line-strong);
 }
 
-.confidence[data-steps="3"] .confidence-meter i,
-.confidence[data-steps="2"] .confidence-meter i:nth-child(-n + 2),
-.confidence[data-steps="1"] .confidence-meter i:nth-child(1) {
-  background: var(--ok);
+.confidence[data-steps="3"] .confidence-meter i {
+  background: var(--ok-bar);
 }
 
 .confidence[data-steps="2"] .confidence-meter i:nth-child(-n + 2) {
-  background: var(--warn);
+  background: var(--warn-bar);
 }
 
 .confidence[data-steps="1"] .confidence-meter i:nth-child(1) {
-  background: var(--bad);
+  background: var(--bad-bar);
 }
 
 /* Modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 60;
   display: flex;
   align-items: flex-start;
   justify-content: center;
   padding: 5vh 16px;
   overflow-y: auto;
-  background: rgba(10, 12, 20, 0.6);
+  background: rgba(10, 15, 28, 0.64);
 }
 
 .modal-dialog {
   width: min(880px, 100%);
   padding: 20px;
-  border-radius: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--sheet);
   box-shadow: var(--shadow-float);
 }
 
 .evidence-preview-img {
+  display: block;
   max-width: 100%;
+  height: auto;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
+}
+
+@media (max-width: 1099px) {
+  .btn,
+  .btn-sm,
+  .segmented-btn,
+  .tab-btn {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 699px) {
+  .panel {
+    padding: 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

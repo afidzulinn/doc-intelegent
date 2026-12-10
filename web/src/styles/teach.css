@@ -80,8 +80,8 @@
 
 .region-box {
   position: absolute;
-  border: 2px solid #3538a5;
-  background: rgba(53, 56, 165, 0.16);
+  border: 2px solid var(--brand);
+  background: rgba(29, 78, 216, 0.16);
   pointer-events: none;
 }
 

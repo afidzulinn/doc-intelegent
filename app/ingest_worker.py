@@ -17,6 +17,7 @@ from app.config import settings
 from app.db import DatabaseManager
 from app.field_regions import RegionTemplate, load_templates
 from app.ingest_pipeline import extract_version, publish_version
+from app.ml_loop import get_active_live_threshold, record_shadow_comparison_for_document
 from app.ocr import OCRWord, PageInspectionResult, inspect_pdf_page_or_ocr, prepare_ocr_for_page
 from app.security import EncryptedFileStore, enable_offline_network_guard, get_safe_logger
 
@@ -191,11 +192,26 @@ class IngestWorker:
             with self._session(tenant_id) as session:
                 return load_templates(session, doc_kind)
 
-        document = extract_version(pages, self.store, version_prefix, taught_templates=taught)
+        live_threshold = get_active_live_threshold(self.db)
+        document = extract_version(
+            pages,
+            self.store,
+            version_prefix,
+            taught_templates=taught,
+            review_threshold=live_threshold,
+        )
 
         # Take the document lock only after OCR and extraction have finished.
         with self._session(tenant_id) as session:
             publish_version(session, document_id, version_id, tenant_id, document)
+
+        total_ms = round(sum(float(p.processing_ms or 0.0) for p in pages), 2) or None
+        record_shadow_comparison_for_document(
+            self.db,
+            tenant_id=tenant_id,
+            document_id=document_id,
+            live_ms=total_ms,
+        )
 
     def _load_version_pages(self, document_id: str, version_id: str, tenant_id: str) -> list[PageInspectionResult]:
         with self._session(tenant_id) as s:

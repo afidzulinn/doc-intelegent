@@ -92,9 +92,9 @@ export function FlowPage({ token, user }: Props) {
     <div className="flow-page">
       <div className="page-intro">
         <div>
-          <h1 className="page-title">Alur Dokumen</h1>
+          <h1 className="page-title">Alur Dokumen (Jejak 10 Langkah)</h1>
           <p className="page-lead">
-            Pilih satu berkas untuk melihat apa saja yang terjadi padanya, dari diunggah sampai hasilnya siap diekspor, dan berapa lama tiap langkahnya.
+            Pilih satu berkas untuk menelusuri langkah pemrosesan dari unggah, pemisahan halaman digital atau pindaian, OCR lokal, pengenalan jenis, ekstraksi nilai, cek keyakinan, hingga siap diekspor.
           </p>
         </div>
       </div>
@@ -133,7 +133,7 @@ export function FlowPage({ token, user }: Props) {
 
       {flow && (
         <div className="flow-canvas">
-          <FlowLane title="Saat berkas masuk" note={ingestSummary(flow)} columns={INGEST_COLUMNS} steps={flow.steps} />
+          <FlowLane title="Perjalanan berkas dari masuk sampai siap pakai" note={ingestSummary(flow)} columns={INGEST_COLUMNS} steps={flow.steps} />
 
           <section className="flow-panel" aria-label="Hasil baca">
             <h2>Yang terbaca dari berkas ini</h2>

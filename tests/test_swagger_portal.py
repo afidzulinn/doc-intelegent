@@ -25,6 +25,7 @@ def test_openapi_describes_every_application_operation(tmp_path: Path) -> None:
         ("/api/v1/documents", "get"): ["doc:read"],
         ("/api/v1/documents/{document_id}", "get"): ["doc:read"],
         ("/api/v1/documents/{document_id}", "delete"): ["doc:delete"],
+        ("/api/v1/documents/{document_id}/export", "get"): ["doc:read"],
         ("/api/v1/documents/{document_id}/evidence/{target_id}", "get"): ["doc:read"],
         ("/api/v1/documents/{document_id}/file", "get"): ["doc:read"],
         ("/api/v1/documents/{document_id}/pages/{page_num}/preview", "get"): ["doc:read"],
@@ -37,6 +38,14 @@ def test_openapi_describes_every_application_operation(tmp_path: Path) -> None:
         ("/api/v1/lessons/{lesson_id}", "delete"): ["doc:review"],
         ("/api/v1/certificate-schemas", "get"): ["doc:read"],
         ("/api/v1/quality/fields", "get"): ["doc:read"],
+        ("/api/v1/ops/overview", "get"): ["doc:read"],
+        ("/api/v1/review/queue", "get"): ["doc:read"],
+        ("/api/v1/ml/overview", "get"): ["doc:read"],
+        ("/api/v1/ml/train", "post"): ["doc:review"],
+        ("/api/v1/ml/versions/{version_id}/evaluate", "post"): ["doc:review"],
+        ("/api/v1/ml/versions/{version_id}/shadow", "post"): ["doc:review"],
+        ("/api/v1/ml/versions/{version_id}/deploy", "post"): ["doc:review"],
+        ("/api/v1/ml/rollback", "post"): ["doc:review"],
     }
     operations = {(path, method): operation for path, methods in schema["paths"].items() for method, operation in methods.items()}
     assert operations.keys() == expected.keys()

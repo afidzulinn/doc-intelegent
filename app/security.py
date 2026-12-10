@@ -99,7 +99,7 @@ def mask_sensitive_field(
     s = str(value).strip()
     if not s:
         return s
-    if field_name in {"nik", "npwp"}:
+    if field_name in {"nik", "npwp", "nomor_npwp"}:
         return mask_nik(s, allow_unmasked=False)
     if NIK_PATTERN.search(s) or NPWP_PATTERN.search(s):
         scrubbed = NIK_PATTERN.sub(lambda m: mask_nik(m.group(0)) or "", s)
