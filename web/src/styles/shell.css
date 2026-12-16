@@ -1,4 +1,4 @@
-/* Signed-in navigation shell (desktop rail with collapse, tablet compact rail, phone drawer) and login screen. */
+/* Workspace navigation on desktops, tablets and phones. */
 .brand {
   display: inline-flex;
   align-items: center;
@@ -329,88 +329,6 @@
   font-size: 0.875rem;
 }
 
-/* Sign-in page */
-.login {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  min-height: 100vh;
-}
-
-.login-pitch {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  padding: 40px 48px;
-  background: var(--rail);
-  color: var(--rail-ink);
-}
-
-.login-title {
-  margin: auto 0 0;
-  max-width: 18ch;
-  color: #ffffff;
-  font-size: clamp(1.75rem, 3.2vw, 2.45rem);
-  font-weight: 680;
-  line-height: 1.15;
-}
-
-.login-promises {
-  display: grid;
-  gap: 14px;
-  margin: 0 0 auto;
-  padding: 0;
-  list-style: none;
-}
-
-.login-promises li {
-  display: grid;
-  gap: 2px;
-  padding-left: 14px;
-  border-left: 2px solid var(--rail-active-bar);
-}
-
-.login-promises strong {
-  color: #ffffff;
-}
-
-.login-private {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: #cbd5e1;
-}
-
-.login-side {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 16px;
-  width: min(520px, 100%);
-  margin: 0 auto;
-  padding: 40px 32px;
-}
-
-.login-side-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.login-side-title {
-  margin: 0;
-  font-size: 1.25rem;
-}
-
-.login-form {
-  display: grid;
-  gap: 14px;
-}
-
-.login-note {
-  margin: 0;
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-
 /* Breakpoint 2: Tablet (700px to 1099px) */
 @media (max-width: 1099px) and (min-width: 700px) {
   .shell {
@@ -425,9 +343,6 @@
     padding: 22px 22px 44px;
   }
 
-  .login-pitch {
-    padding: 32px 28px;
-  }
 }
 
 /* Breakpoint 3: Phone (< 700px) */
@@ -513,25 +428,9 @@
     padding: 18px 14px 44px;
   }
 
-  .login {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .login-pitch {
-    gap: 18px;
-    padding: 26px 18px;
-  }
-
-  .login-title {
-    margin-top: 6px;
-  }
-
-  .login-side {
-    padding: 24px 16px 40px;
-  }
 }
 
-/* System settings on sign-in page */
+/* System settings for the native launcher */
 .system-settings {
   padding-top: 8px;
   border-top: 1px solid var(--line);

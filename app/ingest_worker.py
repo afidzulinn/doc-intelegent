@@ -15,9 +15,10 @@ from sqlalchemy.orm import Session
 from app import PIPELINE_VERSION
 from app.config import settings
 from app.db import DatabaseManager
-from app.field_regions import RegionTemplate, load_templates
-from app.ingest_pipeline import extract_version, publish_version
-from app.ml_loop import get_active_live_threshold, record_shadow_comparison_for_document
+from app.ingest_pipeline import publish_version
+from app.ml_loop import record_shadow_comparison_for_document
+from app.workflow.manager import orchestrate
+from app.workflow.actions import dispatch
 from app.ocr import OCRWord, PageInspectionResult, inspect_pdf_page_or_ocr, prepare_ocr_for_page, render_reading_image
 from app.security import EncryptedFileStore, enable_offline_network_guard, get_safe_logger
 
@@ -200,45 +201,22 @@ class IngestWorker:
             """), {"vid": version_id, "tid": tenant_id}))
 
     def _execute_version_pipeline(self, document_id: str, version_id: str, tenant_id: str) -> None:
-        enabled = settings.agent_mode != "off"
+        enabled = settings.agent_mode != "off" or settings.workflow_enabled
         if enabled:
             with self._session(tenant_id) as session:
                 if session.scalar(text("SELECT published_at FROM document_versions WHERE id = :vid"), {"vid": version_id}):
                     return
-        pages = self._load_version_pages(document_id, version_id, tenant_id)
-        version_prefix = f"{tenant_id}/{document_id}/{version_id}"
-
-        def taught(doc_kind: str) -> list[RegionTemplate]:
-            with self._session(tenant_id) as session:
-                return load_templates(session, doc_kind)
-
-        live_threshold = get_active_live_threshold(self.db)
-        document = extract_version(
-            pages,
-            self.store,
-            version_prefix,
-            taught_templates=taught,
-            review_threshold=live_threshold,
+        outcome = orchestrate(
+            db=self.db, store=self.store, tenant_id=tenant_id, document_id=document_id,
+            version_id=version_id, session_factory=lambda: self._session(tenant_id),
+            load_pages=lambda: self._load_version_pages(document_id, version_id, tenant_id),
+            cancelled=lambda: self._cancelled(tenant_id, version_id),
         )
-
-        result = None
-        if enabled:
-            from app.agentic.graph import run_agent
-            from app.agentic.persistence import apply_decision, persist
-
-            try:
-                result = run_agent(
-                    document, pages, tenant_id=tenant_id, document_id=document_id, version_id=version_id,
-                    config=settings, cancelled=lambda: self._cancelled(tenant_id, version_id),
-                )
-            except Exception as exc:
-                # A broken experimental reader must not block a shadow publication.
-                logger.warning("Agentic OCR failed: %s", type(exc).__name__)
-                from app.agentic.graph import failed_run
-                result = failed_run(document, tenant_id, document_id, version_id, settings)
+        result = outcome.refinement
+        if result is not None:
+            from app.agentic.persistence import persist
             if result.state.route == "cancelled":
                 raise JobCancelled
-            apply_decision(document, result.state)
 
         # Take the document lock only after OCR and extraction have finished.
         with self._session(tenant_id) as session:
@@ -255,7 +233,8 @@ class IngestWorker:
                 """), {"vid": version_id, "did": document_id}).one()
                 if version.published_at or version.version_num != version.current_version_num:
                     return
-            publish_version(session, document_id, version_id, tenant_id, document)
+            publish_version(session, document_id, version_id, tenant_id, outcome.document)
+            dispatch(session, tenant_id, document_id, version_id, outcome)
             if result is not None and result.state.mode == "shadow":
                 try:
                     with session.begin_nested():
@@ -265,12 +244,11 @@ class IngestWorker:
             elif result is not None:
                 persist(session, self.store, result)
 
-        total_ms = round(sum(float(p.processing_ms or 0.0) for p in pages), 2) or None
         record_shadow_comparison_for_document(
             self.db,
             tenant_id=tenant_id,
             document_id=document_id,
-            live_ms=total_ms,
+            live_ms=outcome.page_ms,
         )
 
     def _load_version_pages(self, document_id: str, version_id: str, tenant_id: str) -> list[PageInspectionResult]:

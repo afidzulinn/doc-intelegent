@@ -20,6 +20,7 @@ from app.config import settings
 from app.document_reading import load_pages_reading_content
 from app.ocr import loaded_ocr_device
 from app.ocr_engines import active_engine
+from app.workflow.actions import find as find_workflow
 from app.routes.auth import CurrentPrincipal, require_perm
 from app.routes.dependencies import Database, FileStore, Ingest
 from app.security import ValidationError, mask_nik, mask_sensitive_field
@@ -184,6 +185,7 @@ def _load_document_detail(
     *,
     audit_action: str,
     audit_metadata: dict[str, Any] | None = None,
+    expected_version: str | None = None,
 ) -> dict[str, Any]:
     with db_mgr.principal_session(principal) as s:
         doc = s.execute(
@@ -192,12 +194,28 @@ def _load_document_detail(
                 SELECT id, filename, mime_type, doc_type, sensitivity, status, active_version_id, current_version_num, is_demo_data, error_message
                 FROM documents
                 WHERE id = :did
-                """
+                """ + (" FOR SHARE" if audit_action == "document.export" else "")
             ),
             {"did": document_id},
         ).one_or_none()
         if doc is None:
             raise HTTPException(status_code=404, detail="Dokumen tidak ditemukan atau tidak diizinkan")
+
+        if expected_version is not None and doc.active_version_id != expected_version:
+            raise HTTPException(409, "Versi keluaran sudah berubah.")
+        if settings.workflow_enabled and audit_action == "document.export" and doc.status != "ready":
+            raise HTTPException(409, "Ekspor menunggu persetujuan versi aktif.")
+        workflow = find_workflow(s, document_id)
+        handoff = None
+        if workflow:
+            if audit_action == "document.export" and (
+                doc.status != "ready" or workflow.resolution == "pending"
+                or workflow.version_num != doc.current_version_num or workflow.version_id != doc.active_version_id
+            ):
+                raise HTTPException(409, "Ekspor ditahan sampai versi aktif disetujui.")
+            handoff = {"version_id": workflow.version_id, "queue": workflow.queue,
+                       "team": workflow.summary["team"], "resolution": workflow.resolution,
+                       "rule_revision": workflow.summary["rule_revision"]}
 
         fields = s.execute(
             text(
@@ -270,6 +288,7 @@ def _load_document_detail(
         "page_count": page_count,
         "ocr_pages_count": ocr_pages_count,
         "processed_pages_count": processed_pages_count,
+        "workflow": handoff,
         "processing_ms": total_processing_ms,
         "word_count": total_words,
         "ocr_engine": engine_label,
@@ -347,6 +366,7 @@ def export_document_extraction(
     document_id: str,
     principal: CurrentPrincipal,
     format: str = Query(default="json", pattern="^(json|csv)$"),
+    version_id: str | None = Query(default=None, description="Versi yang diharapkan dari antrean keluaran."),
 ) -> Response:
     require_perm(principal, "doc:read")
     detail = _load_document_detail(
@@ -355,6 +375,7 @@ def export_document_extraction(
         document_id,
         principal,
         audit_action="document.export",
+        expected_version=version_id,
         audit_metadata={"format": format},
     )
     safe_stem = _safe_filename_stem(detail["filename"])
@@ -374,6 +395,7 @@ def export_document_extraction(
             "ocr_device": detail["ocr_device"],
             "fields": detail["fields"],
             "kk_members": detail["kk_members"],
+            "workflow": detail["workflow"],
             "detected_tables": detail["detected_tables"],
             "generic_pairs": detail["generic_pairs"],
         }

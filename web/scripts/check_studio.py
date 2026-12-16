@@ -32,13 +32,13 @@ def check(output: Path) -> None:
             node("input").wait_for()
             capture("studio")
             run("Menunggu tinjauan")
-            assert page.locator(".wf-record").count() == 5
+            assert page.locator(".wf-record").count() == 8
             capture("trace")
             click("Skenario")
             click("Digital")
             page.locator("select").first.select_option("pass")
             run("Siap digunakan")
-            assert page.locator(".wf-record").count() == 4
+            assert page.locator(".wf-record").count() == 7
             capture("ready")
             click("Skenario")
             click("Pindai")
@@ -71,7 +71,7 @@ def check(output: Path) -> None:
             click("Pulihkan sambungan")
             page.reload()
             node("export").wait_for()
-            assert page.locator(".wf-card").count()==8
+            assert page.locator(".wf-card").count()==11
             click("Mode gelap")
             capture("dark")
             with page.expect_download() as download:

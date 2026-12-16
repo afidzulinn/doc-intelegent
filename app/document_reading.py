@@ -18,7 +18,7 @@ from app.security import EncryptedFileStore
 _KV_LINE_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9 /\-\.\(\)]{1,38}?)\s*[:=]\s*(.+?)\s*$")
 
 
-def extract_generic_pairs(full_text: str, *, page_num: int = 1, max_pairs: int = 30) -> list[dict[str, Any]]:
+def extract_generic_pairs(full_text: str, *, page_num: int = 1, max_pairs: int | None = None) -> list[dict[str, Any]]:
     """Extract clean label: value pairs from unstructured text without inventing missing values."""
     pairs: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
@@ -43,7 +43,7 @@ def extract_generic_pairs(full_text: str, *, page_num: int = 1, max_pairs: int =
             continue
         seen.add(key)
         pairs.append({"label": label, "value": value, "page_num": page_num})
-        if len(pairs) >= max_pairs:
+        if max_pairs is not None and len(pairs) >= max_pairs:
             break
     return pairs
 
@@ -119,4 +119,4 @@ def load_pages_reading_content(
             }
         )
 
-    return enriched_pages, detected_tables, generic_pairs[:40], total_words
+    return enriched_pages, detected_tables, generic_pairs, total_words

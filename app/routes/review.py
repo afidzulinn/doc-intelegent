@@ -19,6 +19,7 @@ from app.region_teaching import learn_from_correction
 from app.routes.dependencies import Database, FileStore
 from app.routes.schemas import ReviewPatchRequest
 from app.security import Principal, mask_nik, mask_sensitive_field
+from app.workflow.actions import hold_after_review
 
 router = APIRouter()
 
@@ -36,6 +37,8 @@ def _check_reviewed_identifier(s: Session, version_id: str, value: str | None) -
 
 
 def _mark_ready_if_verification_complete(s: Session, document_id: str) -> None:
+    if hold_after_review(s, document_id):
+        return
     rem_verify = s.execute(
         text(
             """

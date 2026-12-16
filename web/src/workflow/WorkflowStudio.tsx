@@ -5,11 +5,12 @@ import {
 } from "@xyflow/react";
 import {
   ArrowDownToLine, Check, CirclePlus, Focus, Hand, LayoutGrid, ListTree, Maximize,
-  Minus, Moon, MousePointer2, Play, Plus, Redo2, Sun, Undo2, Workflow, X,
+  Minus, Moon, MousePointer2, Play, Plus, Redo2, Sun, Undo2, Upload, Workflow, X,
 } from "lucide-react";
 import "@xyflow/react/dist/style.css";
 import "../styles/workflow.css";
 import { StageCard, type StageNode } from "./StageCard";
+import { Operations, type Workspace } from "./Operations";
 import { Inspector, type Panel } from "./Inspector";
 import {
   all, arrange, changeExtension, extensions, initialScenario, linkId, links,
@@ -18,30 +19,29 @@ import {
 
 const nodeTypes = {stage:StageCard};
 const fit = {padding:0.10, maxZoom:1.18};
-function orient(p:Point, vertical:boolean, reverse=false) {
-  if (!vertical) return p;
-  return reverse ? {x:p.y/0.75,y:p.x/0.93} : {x:p.y*0.93,y:p.x*0.75};
-}
-interface Props { scope?: string; onDocuments?: () => void }
+interface Props { scope?: string; onDocuments?: () => void; workspace?:Workspace }
 
-export function WorkflowStudio({scope="preview",onDocuments}: Props) {
-  const key = "docintel.workflow.v1." + scope;
+export function WorkflowStudio({scope="preview",onDocuments,workspace}: Props) {
+  const key = "docintel.workflow.v2." + scope;
   const [layout,setLayout] = useState<Layout>(() => {
     try { return restore(localStorage.getItem(key)); } catch { return arrange(); }
   });
   const [saved,setSaved] = useState(true);
   const [past,setPast] = useState<Layout[]>([]);
   const [future,setFuture] = useState<Layout[]>([]);
-  const [panel,setPanel] = useState<Panel | null>(() => window.innerWidth < 780 ? null : "test");
+  const [panel,setPanel] = useState<Panel | "live" | null>(() => window.innerWidth < 780 && !workspace?.documentId ? null : workspace ? "live" : "test");
   const [selected,setSelected] = useState<Stage>("input");
   const [scenario,setScenario] = useState<Scenario>(initialScenario);
-  const [trace,setTrace] = useState<Trace | null>(null);
+  const [simulated,setTrace] = useState<Trace | null>(null);
+  const [actual,setActual] = useState<Trace | null>(null);
+  const live = panel==="live";
+  const trace = live ? actual : simulated;
   const [mode,setMode] = useState<"move"|"pan">("move");
   const [full,setFull] = useState(false);
   const [feedback,setFeedback] = useState("");
   const [dark,setDark] = useState(false);
   const [zoom,setZoom] = useState(1);
-  const [vertical,setVertical] = useState(window.innerWidth <= 780);
+  const vertical = true;
   const [nodes,setNodes] = useNodesState<StageNode>([]);
   const flow = useRef<ReactFlowInstance<StageNode,Edge> | null>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -95,7 +95,6 @@ export function WorkflowStudio({scope="preview",onDocuments}: Props) {
   },[layout,key,selected]);
   useEffect(() => {
     const observer = new ResizeObserver(() => {
-      setVertical(window.innerWidth <= 780);
       resetView();
     });
     if (board.current) observer.observe(board.current);
@@ -123,17 +122,18 @@ export function WorkflowStudio({scope="preview",onDocuments}: Props) {
       const position = layout.positions[stage];
       if (!position) continue;
       const step = (trace?.steps.findIndex(s => s.id === stage) ?? -1) + 1;
-      next.push({id:stage,type:"stage",position:orient(position,vertical),selected:panel === "details" && stage === selected,
+      next.push({id:stage,type:"stage",position,selected:panel === "details" && stage === selected,
         ariaLabel:stages[stage][0],deletable:false,
         data:{stage,vertical,ports:geometry.filter(c=>c.from===stage).map(c=>c.port),step,
           muted:!!trace?.steps.length && !step,stopped:!!step && step===trace?.steps.length && trace.status!=="ready"}});
     }
     setNodes(next);
   },[layout,selected,geometry,trace,panel,setNodes,vertical]);
-  const edges:Edge[] = geometry.filter(c => !layout.disconnected.includes(linkId(c))).map(c => {
-    const visited = trace?.steps.some(s=>s.id===c.from) && trace.steps.some(s=>s.id===c.to);
+  const seen = (id:Stage) => trace?.steps.some(s=>s.id===id);
+  const edges:Edge[] = geometry.filter(c => live || !layout.disconnected.includes(linkId(c))).map(c => {
+    const visited = seen(c.from) && seen(c.to) && !(c.port==="pass" && seen("review"));
     const color = visited ? "var(--brand)" : "var(--line-strong)";
-    return {id:linkId(c),source:c.from,target:c.to,sourceHandle:c.port, type:"default",
+    return {id:linkId(c),source:c.from,target:c.to,sourceHandle:c.port, targetHandle:c.port==="approved"?"approved":"in", type:"default",
       style:{stroke:color,strokeWidth:visited ? 2.8 : 1.6, opacity:trace?.steps.length && !visited ? .32 : .87},
       markerEnd:{type: MarkerType.ArrowClosed, color, width:14, height:14}};
   });
@@ -145,7 +145,7 @@ export function WorkflowStudio({scope="preview",onDocuments}: Props) {
     aria-label="Studio alur dokumen">
     <div className="wf-bar">
       <div className="wf-name"><span><Workflow size={21}/></span>
-        <div><h1>{onDocuments ? "Studio alur" : "DocIntel · Studio alur"}</h1>
+        <div><h1>{onDocuments ? "Agentic OCR" : "DocIntel · Agentic OCR"}</h1>
         <small>{saved && <Check size={13}/>} {saved ? "Draf lokal tersimpan" : "Draf sementara"}</small></div>
       </div>
       <div className="wf-actions">
@@ -154,7 +154,10 @@ export function WorkflowStudio({scope="preview",onDocuments}: Props) {
           tool(dark ? "Mode terang" : "Mode gelap",dark ? <Sun/> : <Moon/>,() => setDark(!dark))}
         {tool("Unduh rancangan JSON",<ArrowDownToLine/>,exportDraft)}
         {onDocuments && tool(full ? "Keluar layar penuh" : "Layar penuh",full ? <X/> : <Maximize/>,()=>setFull(!full))}
-        <button className="wf-run" onClick={run}><Play size={16} fill="currentColor"/>Uji alur</button>
+        {workspace ? <>
+          <button className="wf-simulate" onClick={()=>setPanel("test")} aria-label="Simulasi"><Play/><span>Simulasi</span></button>
+          <button className="wf-run" onClick={()=>setPanel("live")}><Upload/>Proses berkas</button>
+        </> : <button className="wf-run" onClick={run}><Play size={16} fill="currentColor"/>Uji alur</button>}
       </div>
     </div>
     <div className="wf-workspace">
@@ -164,28 +167,28 @@ export function WorkflowStudio({scope="preview",onDocuments}: Props) {
           const id=e.dataTransfer.getData("application/x-docintel") as Extension;
           if (!extensions.includes(id) || layout.positions[id] || !flow.current) return;
           const point=flow.current.screenToFlowPosition({x:e.clientX,y:e.clientY});
-          const p=orient({x:point.x-96,y:point.y-50},vertical,true);
+          const p={x:point.x-96,y:point.y-39};
           const collision=Object.values(layout.positions).some(o=>Math.abs(o!.x-p.x)<208 && Math.abs(o!.y-p.y)<150);
           toggle(id,collision ? undefined : p);
         }}>
         <ReactFlow<StageNode,Edge> key={String(vertical)} nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={fit}
           onInit={instance=>{flow.current=instance;}} minZoom={0.20} maxZoom={2} deleteKeyCode={null}
-          onMoveEnd={(_,v)=>setZoom(v.zoom)} nodesDraggable={mode==="move"} nodesConnectable={mode==="move"}
+          onMoveEnd={(_,v)=>setZoom(v.zoom)} nodesDraggable={mode==="move"} nodesConnectable={!live && mode==="move"}
           onNodeClick={(_,node)=>focus(node.data.stage)}
-          onNodeDragStop={(_,node)=>commit({...layout,positions:{...layout.positions,[node.id]:orient(node.position,vertical,true)}})}
+          onNodeDragStop={(_,node)=>commit({...layout,positions:{...layout.positions,[node.id]:node.position}})}
           onNodesChange={changes=>{
             setNodes(prev=>applyNodeChanges(changes,prev));
             const moved=changes.find(c=>c.type==="position" && c.dragging===undefined);
             if (moved?.type==="position" && moved.position)
-              commit({...layout,positions:{...layout.positions,[moved.id]:orient(moved.position,vertical,true)}});
+              commit({...layout,positions:{...layout.positions,[moved.id]:moved.position}});
           }}
           onConnect={c=>{
-            const match=geometry.find(e=>e.from===c.source && e.to===c.target && e.port===c.sourceHandle);
+            const match=geometry.find(e=>e.from===c.source && e.to===c.target && e.port===c.sourceHandle && c.targetHandle===(e.port==="approved"?"approved":"in"));
             if (!match) {notify("Sambungan ini melewati aturan alur.");return;}
             commit({...layout,disconnected:layout.disconnected.filter(k=>k!==linkId(match))});
             notify("Sambungan tersedia");
           }}
-          onEdgeDoubleClick={(_,edge)=>{commit({...layout,disconnected:[...layout.disconnected,edge.id]});setPanel("test");}}
+          onEdgeDoubleClick={(_,edge)=>{if(live){notify("Buka simulasi untuk mengubah sambungan.");return;}commit({...layout,disconnected:[...layout.disconnected,edge.id]});setPanel("test");}}
           onPaneClick={()=>{if (panel==="details" || panel==="add") setPanel(null);}}
           onKeyDown={e=>{
             const id=(e.target as HTMLElement).closest(".react-flow__node")?.getAttribute("data-id") as Stage | null;
@@ -213,13 +216,15 @@ export function WorkflowStudio({scope="preview",onDocuments}: Props) {
           {tool("Perbesar",<Plus/>,()=>void flow.current?.zoomIn())}
           {tool("Muat seluruh alur",<Focus/>,resetView)}
         </div>
+        {live ? <div className="wf-context wf-state"><span>Server lokal</span>{trace?"Jejak dokumen":"Alur aktif"}</div> :
         <button className="wf-context" onClick={()=>setPanel("test")} aria-label="Buka skenario">
           <span>Simulasi</span> {scenario.input==="mixed" ? "PDF campuran" : scenario.input==="scan" ? "Pindai" : "PDF digital"}
-        </button>
+        </button>}
         {feedback && <div className="wf-toast" role="status">{feedback}</div>}
       </div>
-      {panel && <Inspector panel={panel} open={setPanel} scenario={scenario} setScenario={s=>{setScenario(s); setTrace(null);}}
-        selected={selected} focus={focus} layout={layout} update={commit} vertical={vertical} trace={trace} toggle={toggle} run={run}/>}
+      {live && workspace && <Operations workspace={workspace} onTrace={setActual} close={()=>setPanel(null)}/>}
+      {panel && panel!=="live" && <Inspector panel={panel} open={setPanel} scenario={scenario} setScenario={s=>{setScenario(s); setTrace(null);}}
+        selected={selected} focus={focus} layout={layout} update={commit} showRun={!!workspace} trace={trace} toggle={toggle} run={run}/>}
     </div>
   </section>;
 }

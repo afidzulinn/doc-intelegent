@@ -1,8 +1,4 @@
-"""Choosing the database, the OCR engine, and the reading device from the sign-in page.
-
-These two routes work before sign-in, because the database holds the accounts. They are limited to
-requests from this computer, and they only exist in a server started by `scripts.run_demo`.
-"""
+"""Machine-local configuration for the native scripts.run_demo launcher."""
 
 from __future__ import annotations
 

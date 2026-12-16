@@ -86,7 +86,7 @@ def _plural(count: int, singular: str, plural: str | None = None) -> str:
 def _active_ocr_summary() -> tuple[str, str]:
     eng = active_engine()
     dev = (loaded_ocr_device() or settings.ocr_device or "gpu").upper()
-    prec = (settings.ocr_precision or "auto").upper()
+    prec = "FP32" if dev == "CPU" else (settings.ocr_precision or "auto").upper()
     return f"{eng.label} ({prec}, {dev})", dev.lower()
 
 
@@ -205,10 +205,13 @@ def _digital_text_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
 
 
 def _ocr_gpu_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
+    # Keep the historical step identifier for saved clients. Compute describes
+    # the configured local reader, not a measurement of device use on the page.
+    _, device = _active_ocr_summary()
     scanned = [p for p in pages if p.extraction_method == OCR_METHOD]
     pending = [p for p in pages if not p.extraction_method]
     if any(p.status == "failed" for p in pages):
-        return _step("ocr_gpu", 4, "pembacaan", "gpu", "OCR lokal", "Halaman pindai",
+        return _step("ocr_gpu", 4, "pembacaan", device, "OCR lokal", "Halaman pindai",
                      "attention", "Ada halaman yang gagal dibaca. Periksa model dan status pekerjaan.")
     if scanned and pending and doc_status in ("queued", "processing"):
         ms = sum(float(p.processing_ms or 0) for p in scanned)
@@ -216,7 +219,7 @@ def _ocr_gpu_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
             "ocr_gpu",
             4,
             "pembacaan",
-            "gpu",
+            device,
             "OCR lokal",
             "Gambar yang memerlukan pengenalan teks",
             "waiting",
@@ -229,7 +232,7 @@ def _ocr_gpu_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
             "ocr_gpu",
             4,
             "pembacaan",
-            "gpu",
+            device,
             "OCR lokal",
             "Gambar yang memerlukan pengenalan teks",
             "done",
@@ -241,7 +244,7 @@ def _ocr_gpu_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
             "ocr_gpu",
             4,
             "pembacaan",
-            "gpu",
+            device,
             "OCR lokal",
             "Gambar yang memerlukan pengenalan teks",
             "waiting",
@@ -251,7 +254,7 @@ def _ocr_gpu_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
         "ocr_gpu",
         4,
         "pembacaan",
-        "gpu",
+        device,
         "OCR lokal",
         "Gambar yang memerlukan pengenalan teks",
         "skipped",
@@ -663,8 +666,9 @@ def document_flow(db: DatabaseManager, principal: Principal, document_id: str) -
     ocr_label, ocr_dev = _active_ocr_summary()
 
     loop_trace: dict[str, Any] = {
-        "live_model_version": str(live_model.version_tag) if live_model is not None else f"{active_engine().key}-fp16-v1",
-        "live_review_threshold": float(live_model.review_threshold) if live_model is not None else 0.82,
+        "registry_status": "live" if live_model is not None else "unregistered",
+        "live_model_version": str(live_model.version_tag) if live_model is not None else None,
+        "live_review_threshold": float(live_model.review_threshold) if live_model is not None else None,
         "ocr_summary": ocr_label,
         "ocr_device": ocr_dev,
         "auto_accepted_values": auto_accepted,

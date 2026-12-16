@@ -11,7 +11,7 @@ from app import api_reference
 from app.config import settings
 from app.db import DatabaseManager
 from app.ingest import IngestService
-from app.routes import agentic, auth, catalog, documents, flow, ml, quality, regions, review, swagger, system, web_ui
+from app.routes import agentic, auth, catalog, documents, flow, ml, quality, regions, review, swagger, system, web_ui, workflow
 from app.routes.schemas import (
     LoginRequest as LoginRequest,
     ReviewPatchRequest as ReviewPatchRequest,
@@ -26,6 +26,10 @@ async def disable_document_response_caching(
 ) -> Response:
     response = await call_next(request)
     path = request.scope["path"].removeprefix(request.scope.get("root_path", ""))
+    if path in {"/", "/dokumen", "/alur"}:
+        response.headers["Content-Security-Policy"] = "frame-ancestors 'none'"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Cache-Control"] = "no-store"
     if path.startswith("/api/v1/"):
         response.headers["Cache-Control"] = "no-store"
     if path == "/docs" or path.startswith("/docs/") or path == "/openapi.json":
@@ -64,6 +68,7 @@ def create_app(db: DatabaseManager | None = None, store: EncryptedFileStore | No
     app.include_router(ml.router, prefix="/api/v1")
     app.include_router(agentic.router, prefix="/api/v1")
     app.include_router(system.router, prefix="/api/v1")
+    app.include_router(workflow.router, prefix="/api/v1")
     app.include_router(web_ui.router)
     return app
 

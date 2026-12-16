@@ -44,7 +44,7 @@ function TimelineRow({
                     {STATE_LABELS[step.state]}
                   </span>
                   <span className={`flow-compute-tag${isGpu ? " flow-compute-gpu" : ""}`}>
-                    {isGpu ? "OCR" : "CPU"}
+                    {step.id === "ocr_gpu" ? "OCR" : "CPU"}
                   </span>
                 </div>
                 <h3 className={`flow-node-title${isGpu ? " flow-node-title-gpu" : ""}`}>{step.title}</h3>
@@ -152,14 +152,16 @@ export function DocumentLoopMap({ flow, trace, onNavigate, onExport, exportBusy 
             <div className="flow-box flow-box-active">
               <div className="flow-box-title">Konfigurasi saat ini</div>
               <div className="flow-box-body">
-                Versi aktif <strong>{trace.live_model_version}</strong> ({trace.ocr_summary}).
+                <strong>{trace.ocr_summary}</strong>. {trace.live_model_version
+                  ? "Versi aktif " + trace.live_model_version + "." : "Belum ada versi aktif di registri."}
               </div>
             </div>
             <div className="flow-connector" aria-hidden="true" />
             <div className="flow-box">
               <div className="flow-box-title">Pemeriksaan aturan</div>
               <div className="flow-box-body">
-                {trace.auto_accepted_values} diterima otomatis, {trace.flagged_values_open} menunggu verifikasi (ambang saat ini {Math.round(trace.live_review_threshold * 100)}%).
+                {trace.auto_accepted_values} diterima otomatis, {trace.flagged_values_open} menunggu verifikasi.
+                {trace.live_review_threshold != null && " Ambang saat ini " + Math.round(trace.live_review_threshold * 100) + "%."}
               </div>
             </div>
             <div className="flow-connector" aria-hidden="true" />
@@ -249,7 +251,7 @@ export function DocumentLoopMap({ flow, trace, onNavigate, onExport, exportBusy 
           {onNavigate && (
             <div className="flow-loop-actions">
               <button type="button" className="btn btn-sm" onClick={() => onNavigate("tinjauan")}>
-                Audit Spot Checks
+                Buka audit acak
               </button>
             </div>
           )}
@@ -261,26 +263,26 @@ export function DocumentLoopMap({ flow, trace, onNavigate, onExport, exportBusy 
             <span className="flow-loop-num">3</span>
             <div>
               <h3>Rilis ambang</h3>
-              <p>A new model goes live only after passing two gates</p>
+              <p>Dua pemeriksaan sebelum persetujuan rilis</p>
             </div>
           </div>
 
           <div className="flow-diagram-stack">
             <div className="flow-box">
-              <div className="flow-box-title">Gate 1: Frozen golden test set</div>
+              <div className="flow-box-title">1. Uji label terpisah</div>
               <div className="flow-box-body">
                 Bandingkan hasil ambang pada label uji terpisah. Tahan bila label kosong atau ada nilai salah yang lolos.
               </div>
             </div>
             <div className="flow-connector" aria-hidden="true" />
             <div className={`flow-box${trace.shadow_comparison ? " flow-box-active" : ""}`}>
-              <div className="flow-box-title">Gate 2: Shadow run</div>
+              <div className="flow-box-title">2. Simulasi pembanding</div>
               <div className="flow-box-body">
                 {trace.shadow_comparison ? (
                   <>
-                    Compared with <strong>{trace.shadow_comparison.shadow_version_tag}</strong>: agreement{" "}
-                    <strong>{formatPercent(trace.shadow_comparison.agreement_rate)}</strong> (live flags{" "}
-                    {trace.shadow_comparison.live_flagged_count} vs shadow {trace.shadow_comparison.shadow_flagged_count}).
+                    Kesepakatan dengan <strong>{trace.shadow_comparison.shadow_version_tag}</strong>{" "}
+                    sebesar <strong>{formatPercent(trace.shadow_comparison.agreement_rate)}</strong>.
+                    Jumlah tanda tinjauan {trace.shadow_comparison.live_flagged_count} pada versi aktif dan {trace.shadow_comparison.shadow_flagged_count} pada pembanding.
                   </>
                 ) : (
                   "Belum ada perbandingan ambang pada versi ini. Simulasi tidak mengubah hasil."
@@ -291,7 +293,8 @@ export function DocumentLoopMap({ flow, trace, onNavigate, onExport, exportBusy 
             <div className="flow-box flow-box-ok">
               <div className="flow-box-title">Registri dan pemulihan</div>
               <div className="flow-box-body">
-                Versi aktif <strong>{trace.live_model_version}</strong>. Promosi dan pemulihan versi memerlukan tindakan pengguna berizin.
+                {trace.live_model_version && <>Versi aktif <strong>{trace.live_model_version}</strong>. </>}
+                Promosi dan pemulihan versi memerlukan tindakan pengguna berizin.
               </div>
             </div>
           </div>

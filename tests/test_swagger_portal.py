@@ -55,6 +55,11 @@ def test_openapi_describes_every_application_operation(tmp_path: Path) -> None:
         ("/api/v1/learning/strategy-performance", "get"): ["doc:review"],
         ("/api/v1/learning/calibration", "get"): ["doc:review"],
         ("/api/v1/jobs/{job_id}/cancel", "post"): ["doc:upload"],
+        ("/api/v1/workflow/rules/{kind}", "get"): ["doc:read"],
+        ("/api/v1/workflow/rules/{kind}", "put"): ["doc:review"],
+        ("/api/v1/documents/{document_id}/workflow", "get"): ["doc:read"],
+        ("/api/v1/documents/{document_id}/workflow/{version_id}/approve", "post"): ["doc:read", "doc:review"],
+        ("/api/v1/workflow/outbox", "get"): ["doc:read"],
     }
     operations = {(path, method): operation for path, methods in schema["paths"].items() for method, operation in methods.items()}
     assert operations.keys() == expected.keys()

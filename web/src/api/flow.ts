@@ -26,8 +26,9 @@ export interface FlowShadowComparison {
 }
 
 export interface FlowLoopTrace {
-  live_model_version: string;
-  live_review_threshold: number;
+  registry_status: "live" | "unregistered";
+  live_model_version: string | null;
+  live_review_threshold: number | null;
   ocr_summary: string;
   ocr_device: string;
   auto_accepted_values: number;

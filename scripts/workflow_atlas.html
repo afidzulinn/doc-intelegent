@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>DocIntel | Peta kode</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#152238;font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}button,a,select{cursor:pointer}a{text-decoration:none;color:inherit}
+:focus-visible{outline:3px solid #1991ff;outline-offset:2px}h1,h2,p{margin:0}
+nav{background:#101e35;color:white}nav>div,main{width:min(1510px,95%);margin:auto}
+nav>div,.row,.title{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+nav>div{min-height:64px;padding:9px 0}nav strong{font-size:18px;margin-right:auto}
+nav a{padding:7px 13px;font-size:14px;border-radius:7px}nav a:hover{background:#324461}
+nav a.primary{background:#2654d5;font-weight:600}main{padding:27px 0}
+.title{justify-content:space-between;margin-bottom:18px}h1{font-size:26px;letter-spacing:-.6px}
+small,#metric{color:#53627c}#metric{font-size:14px}#diagrams{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:28px}
+#diagrams a{display:flex;flex-direction:column;gap:7px;background:white;padding:15px;border:1px solid #d5ddea;border-radius:10px;font-weight:600}
+#diagrams small{display:flex;justify-content:space-between;align-items:center;font-weight:500;color:#1a49b9}
+#diagrams a:hover,.ref:hover{border-color:#5278df;background:#f8fbff;box-shadow:0 2px 7px #0e2f6912}
+.explorer{display:grid;grid-template-columns:minmax(235px,22%) minmax(0,1fr);border:1px solid #d1dbeb;border-radius:12px;background:white;overflow:hidden}
+aside{border-right:1px solid #d1dbeb}form{padding:16px;display:grid;gap:10px}
+input,select{padding:9px;border-radius:6px;border:1px solid #bfcbde;background:white;min-width:0;width:100%}
+#files{height:clamp(360px,54vh,675px);overflow:auto;padding:0 10px 14px}
+button{background:transparent;text-align:left;border:none;word-break:break-word}
+#files button,.ref{padding:10px 12px;width:100%;display:flex;flex-direction:column;gap:2px;font-weight:600;font-size:14px;border-radius:7px}
+#files button small,.ref small{font-weight:400;overflow-wrap:anywhere}
+#files button:hover{background:#f3f6fa}#files [aria-current=true]{background:#e6eeff;color:#143eaf}
+section{min-width:0;display:flex;flex-direction:column}header,.foot{padding:15px 20px}
+header{border-bottom:1px solid #d1dbeb}h2{font-size:17px;overflow-wrap:anywhere}
+#graph{background:radial-gradient(#d3ddea .8px,transparent 1px) 0 0/17px 17px,#f8fafe;display:grid;grid-template-columns:1fr .96fr 1fr;gap:32px;align-items:center;flex:auto;padding:24px 20px}
+.column{min-width:0;position:relative;background:#f8fafe}
+.column h3{font-size:13px;margin:0 0 11px;color:#44546d}
+.stack{max-height:clamp(280px,44vh,570px);overflow:auto;display:flex;flex-direction:column;gap:8px;padding:3px}
+.ref{border:1px solid #cbd7e9;background:white;flex-shrink:0}
+#center{position:relative;min-width:0;background:white;border:1.5px solid #204dce;box-shadow:0 4px 12px #18336412;border-radius:10px;padding:17px;overflow-wrap:anywhere}
+#center strong{display:block;font-size:17px;line-height:1.3;margin:8px 0 7px}
+#center::before,#center::after{position:absolute;top:calc(50% - 17px);font-size:23px;color:#335cc6;content:'→'}
+#center::before{left:-28px}#center::after{right:-28px}#center.first::before,#center.last::after{content:''}
+#label{color:#1849bf;font-size:12px;font-weight:650;letter-spacing:.06em}
+.foot{font-size:13px;color:#435673;border-top:1px solid #d1dbeb}
+p#note{margin-top:15px;font-size:13px;color:#4c5f79}
+@media(max-width:1020px){#diagrams{grid-template-columns:repeat(3,1fr)}#graph{grid-template-columns:1fr;gap:10px}#center::after,#center::before{display:none}.stack{max-height:220px}#center{grid-row:1}#files{height:65vh}}
+@media(max-width:680px){.explorer{grid-template-columns:1fr}aside{border:0;border-bottom:1px solid #d1dbeb}#files{height:175px}#diagrams{grid-template-columns:1fr 1fr}#diagrams a{font-size:14px;padding:12px}nav strong{width:100%}nav>div{gap:4px}nav a{padding:6px 9px}header{padding:12px}#graph{padding:16px}form{padding:12px}}
+</style>
+</head>
+<body>
+<nav aria-label="Materi proyek"><div><strong>DocIntel &nbsp; / &nbsp; Peta kode</strong>
+<a href="OCR-benchmark-datauji-Eximbank-V.3.pptx" download>PowerPoint</a>
+<a href="OCR-benchmark-datauji-Eximbank-V.3.pdf">Baca PDF</a>
+<a href="README.md">Panduan Docker</a><a class="primary" href="studio.html">Buka kanvas ↗</a></div></nav>
+<main>
+<div class="title"><h1>Arsitektur DocIntel</h1><span id="metric"></span></div>
+<div id="diagrams" aria-label="Diagram Archify"></div>
+<div class="explorer">
+<aside>
+<form role="search"><input id="search" aria-label="Cari berkas" type="search" placeholder="Cari nama atau jalur berkas">
+<select id="group" aria-label="Filter bagian"><option value="">Semua bagian</option></select>
+<small id="count" role="status"></small></form>
+<div id="files" aria-label="Daftar berkas"></div>
+</aside>
+<section aria-label="Relasi langsung">
+<header><h2 id="path"></h2><small id="info"></small></header>
+<div id="graph">
+<div class="column"><h3 id="inTitle"></h3><div class="stack" id="incoming"></div></div>
+<div id="center"><div id="label">BERKAS TERPILIH</div><strong id="file"></strong><small id="stats"></small></div>
+<div class="column"><h3 id="outTitle"></h3><div class="stack" id="outgoing"></div></div>
+</div>
+<div class="foot">Pilih berkas untuk menelusuri hubungan langsung. Nomor baris merujuk ke titik impor di sisi pemanggil. Hubungan konfigurasi ditandai terpisah. Gunakan tombol kembali di peramban untuk melihat pilihan sebelumnya.</div>
+</section></div>
+<p id="note">Indeks mencakup kode aplikasi, web, portal API, migrasi, skrip, pengujian dan konfigurasi peluncuran. Impor dinamis yang dihitung saat berjalan, paket eksternal, keluaran kompilasi, dataset dan bobot model dikecualikan. Diagram Archify mengikuti revisi Git masing-masing.</p>
+</main>
+<script>
+const data=/*ATLAS_DATA*/;
+const el=id=>document.getElementById(id);
+const paths=Object.keys(data.files), incoming=Object.fromEntries(paths.map(p=>[p,{}]));
+let total=0;
+for(const path of paths) for(const [dest,line] of Object.entries(data.files[path].out)){incoming[dest][path]=line;total++}
+const area=path=>path.includes('/')?path.split('/')[0]:'Konfigurasi';
+const nameOf=path=>path.split('/').pop();
+const put=(parent,tag,s)=>{const obj=document.createElement(tag);obj.textContent=s;parent.appendChild(obj);return obj};
+el('metric').textContent=paths.length+' berkas  ·  '+total+' hubungan langsung  ·  dasar '+data.revision;
+for(const [name,url,rev] of data.diagrams){
+ const a=put(el('diagrams'),'a','');a.href=url;
+ const small=put(a,'small','Archify  /  '+rev);put(small,'span','↗');put(a,'span',name);
+}
+for(const key of [...new Set(paths.map(area))].sort())put(el('group'),'option',key).value=key;
+function selected(){
+ let key;try{key=decodeURIComponent(location.hash.slice(1))}catch{}
+ return paths.includes(key)?key:'app/ingest_worker.py';
+}
+function item(parent,path,desc,active){
+ const b=put(parent,'button',nameOf(path));put(b,'small',desc);b.type='button';b.title=path;
+ if(active)b.setAttribute('aria-current','true');
+ b.onclick=()=>{
+  if(parent.id!=='files'){el('search').value='';el('group').value=''}
+  location.hash=encodeURIComponent(path);
+ };
+ return b;
+}
+function filter(){
+ const current=selected(),q=el('search').value.toLowerCase(),group=el('group').value;
+ const found=paths.filter(p=>p.toLowerCase().includes(q)&&(!group||area(p)===group));
+ el('count').textContent=found.length+' dari '+paths.length+' berkas';
+ const target=el('files');target.replaceChildren();
+ for(const path of found)item(target,path,path.includes('/')?path.slice(0,path.lastIndexOf('/')):'Akar proyek',path===current);
+ if(!found.length)put(target,'small','Tidak ada berkas yang cocok. Ubah kata kunci atau bagian.');
+}
+function column(id,title,records){
+ const list=el(id==='in'?'incoming':'outgoing'),keys=Object.keys(records);
+ el(id+'Title').textContent=title+' ('+keys.length+')';list.replaceChildren();
+ for(const path of keys){
+  const kind=records[path]?'baris '+records[path]:'konfigurasi';
+  item(list,path,(path.includes('/')?path.slice(0,path.lastIndexOf('/')):'Proyek')+' · '+kind,false).className='ref';
+ }
+ if(!keys.length)put(list,'small','Tidak ada hubungan langsung yang terdeteksi.');
+ list.scrollTop=0;return keys.length;
+}
+function render(){
+ const p=selected(),file=data.files[p];filter();
+ el('path').textContent=p;
+ el('info').textContent=file.lines+' baris  ·  '+(file.local?'Perubahan lokal':'Revisi '+data.revision);
+ el('file').textContent=nameOf(p);
+ const ni=column('in','Digunakan oleh',incoming[p]),no=column('out','Menggunakan',file.out);
+ el('stats').textContent=ni+' masuk  ·  '+no+' keluar';
+ el('center').classList.toggle('first',!ni);el('center').classList.toggle('last',!no);
+ const current=el('files').querySelector('[aria-current]');
+ if(current)el('files').scrollTop+=current.getBoundingClientRect().top-el('files').getBoundingClientRect().top-60;
+}
+document.querySelector('form').onsubmit=e=>{e.preventDefault();el('files').querySelector('button')?.click()};
+el('search').oninput=filter;el('group').onchange=filter;window.onhashchange=render;render();
+</script>
+</body>
+</html>

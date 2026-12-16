@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "8beef5fe-2121-44a0-b05f-0c75338c3da0",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\omnia teknologi\\Documents\\doc-intelegent\\.archify\\architecture-docintel-20261216-101344\\antarmuka.json",
+  "output": "C:\\Users\\omnia teknologi\\Documents\\doc-intelegent\\.archify\\architecture-docintel-20261216-101344\\antarmuka.html",
+  "specification": {
+    "sha256": "cd1194ce8c54ad6c9d5cf211839d8692af725f3e5dbde85458d11875dfcca1c7",
+    "bytes": 5414
+  },
+  "artifact": {
+    "sha256": "df1fa32080f9b911d99db3c760341fa17327a75b21aa7157821083eb8ed7a005",
+    "bytes": 951020
+  }
+}

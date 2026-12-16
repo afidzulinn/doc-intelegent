@@ -15,7 +15,6 @@ interface Props {
   userRole: string;
   theme: "light" | "dark";
   onToggleTheme: () => void;
-  onLogout: () => void;
   children: ReactNode;
 }
 
@@ -60,7 +59,7 @@ function CollapseIcon({ collapsed }: { collapsed: boolean }) {
   );
 }
 
-/** Signed-in shell: grouped dark navigation rail with desktop collapse and phone drawer. */
+/** Local workspace shell: grouped dark navigation rail with desktop collapse and phone drawer. */
 export function AppShell({
   items,
   activeKey,
@@ -69,7 +68,6 @@ export function AppShell({
   userRole,
   theme,
   onToggleTheme,
-  onLogout,
   children,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -172,7 +170,7 @@ export function AppShell({
 
           <div className="rail-foot">
             <p className="rail-private">
-              Runs locally with no internet access. All documents and models stay on this machine.
+              Dokumen dan model diproses secara lokal tanpa akses internet.
             </p>
             <div className="rail-user">
               <span className="rail-user-name">{userName}</span>
@@ -187,15 +185,6 @@ export function AppShell({
                 onClick={onToggleTheme}
               >
                 {collapsed ? (theme === "light" ? "Gelap" : "Terang") : theme === "light" ? "Mode gelap" : "Mode terang"}
-              </button>
-              <button
-                type="button"
-                className="rail-btn"
-                aria-label="Keluar dari sesi"
-                title="Keluar"
-                onClick={onLogout}
-              >
-                Keluar
               </button>
             </div>
           </div>

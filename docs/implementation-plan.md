@@ -1,5 +1,19 @@
 # Rencana implementasi
 
+## Studio alur dan Docker pada 16 Desember 2026
+
+- [x] Petakan kode aplikasi melalui lima diagram Archify dan [indeks interaktif per berkas](workflow/index.html).
+- [x] Pisahkan simulasi kanvas dari sepuluh tahap aktual dan dari keputusan rilis ambang.
+- [x] Uji drag-and-drop, undo/redo, hubungan wajib, penyimpanan lokal, mode gelap dan layar ponsel di browser.
+- [x] Revisi presentasi V.3 dan periksa 32 halaman PDF beserta tautan pendamping.
+- [x] Jalankan [Compose CPU](workflow/README.md) di Docker Desktop Windows dengan kontainer Linux AMD64. Uji PDF digital, gambar sintetis, pemuatan ulang data dan kelima halaman aplikasi.
+- [x] Bangun image Linux ARM64, lalu uji API dan worker di bawah emulasi dengan PostgreSQL uji terpisah. PDF memakai teks digital dan PNG menjalankan OCR. Kedua berkas sintetis mencapai status `ready` pada kedua arsitektur.
+- [x] Periksa 223 tampilan berkas dan 660 hubungan pada indeks, buka kelima diagram secara luring dan validasi build dari hasil ekstraksi `dist/docintel-local.zip`.
+- [ ] Uji pada host macOS dan Linux fisik, serta pada sampel operasional berlabel yang disetujui.
+- [ ] Ulangi pengujian kumpulan benchmark setelah manifest `dataset/messy/manifest_messy.json` tersedia.
+
+Hasil pytest lokal pada CPU dengan ONNX Runtime 1.22.1 dan tiga model PP-OCRv5 mobile terverifikasi mencatat 207 lulus, satu gagal karena manifest tersebut tidak ada, dua dilewati karena prasyarat baseline dan OCRia belum tersedia, serta satu uji paritas GPU dikecualikan. Uji integrasi Docker memeriksa jalur pemrosesan dan status. Akurasi dokumen operasional masih memerlukan label independen.
+
 ## Evaluasi OCR adaptif pada 16 Desember 2026
 
 [Laporan dan hasil pengujian](agentic-ocr/README.md) melengkapi fase awal di bawah. Dukungan pindai pada lingkungan ini masih terbatas oleh ketersediaan bobot dan manifest.

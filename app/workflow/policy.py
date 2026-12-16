@@ -1,0 +1,45 @@
+"""Business policy keyed by tenant and document type. No document payloads in policies."""
+from __future__ import annotations
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+Kind = Literal["ktp", "kk", "npwp", "sertifikat", "dokumen_umum", "unrecognized"]
+Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=48,
+                                       pattern=r"^[a-zA-Z][a-zA-Z ._()/-]*$")]
+
+
+class Rule(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    queue: str = Field(default="lokal", pattern=r"^[a-z][a-z0-9_-]{0,31}$")
+    team: Label | None = None
+    required_labels: list[Label] = Field(default_factory=list, max_length=32)
+    min_words: int = Field(default=1, ge=1, le=10000)
+    min_score: float = Field(default=0, ge=0, le=1)
+    manual: bool = False
+
+    @field_validator("required_labels")
+    @classmethod
+    def unique_labels(cls, values: list[str]) -> list[str]:
+        return list(dict.fromkeys(x.lower() for x in values))
+
+
+def lookup(session: Session, kind: str) -> tuple[Rule, int]:
+    row = session.execute(text("""
+        SELECT policy, revision FROM workflow_rules
+        WHERE tenant_id = current_setting('app.current_tenant_id') AND kind = :kind
+    """), {"kind": kind}).one_or_none()
+    return (Rule.model_validate(row.policy), row.revision) if row else (Rule(), 0)
+
+
+def save(session: Session, kind: Kind, rule: Rule, actor: str, tenant: str) -> int:
+    return session.scalar(text("""
+        INSERT INTO workflow_rules (tenant_id, kind, policy, edited_by)
+        VALUES (:tenant, :kind, CAST(:policy AS jsonb), :actor)
+        ON CONFLICT (tenant_id, kind) DO UPDATE SET policy = EXCLUDED.policy, edited_by = EXCLUDED.edited_by,
+            edited_at = now(), revision = workflow_rules.revision + 1
+        RETURNING revision
+    """), {"tenant": tenant, "actor": actor, "kind": kind, "policy": rule.model_dump_json()})

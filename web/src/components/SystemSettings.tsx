@@ -32,7 +32,7 @@ function summary(options: SystemOptions): string {
   return `${db}, ${ocr} ${DEVICE_SUMMARY[options.current.ocr_device] ?? ""}`.trim();
 }
 
-/** Where the data lives, which OCR engine reads the pages, and on which device, chosen before signing in. */
+/** Where the data lives, which OCR engine reads the pages, and on which device in the native launcher. */
 export function SystemSettings() {
   const [options, setOptions] = useState<SystemOptions | null>(null);
   const [database, setDatabase] = useState("builtin");
@@ -75,7 +75,8 @@ export function SystemSettings() {
       await applySystemConfig({ database, ocr_engine: ocrEngine, ocr_device: device });
       adopt(await waitForRestart());
       setPhase("done");
-      setMessage("New settings are active. You can sign in now.");
+      window.location.reload();
+      setMessage("Pengaturan aktif. Memuat ulang ruang kerja.");
     } catch (err) {
       setPhase("error");
       setMessage(err instanceof Error ? err.message : "Failed to apply settings.");
@@ -85,7 +86,7 @@ export function SystemSettings() {
   return (
     <details className="system-settings">
       <summary>
-        System settings <span className="system-settings-current">{summary(options)}</span>
+        Pengaturan sistem <span className="system-settings-current">{summary(options)}</span>
       </summary>
 
       <form onSubmit={(e) => void handleSubmit(e)} className="system-settings-form">
@@ -166,7 +167,7 @@ export function SystemSettings() {
         </fieldset>
 
         <button type="submit" className="btn btn-primary" disabled={unchanged || phase === "restarting"}>
-          {phase === "restarting" ? "Restarting..." : "Apply and restart"}
+          {phase === "restarting" ? "Restarting..." : "Terapkan dan mulai ulang"}
         </button>
         {message && (
           <p className={phase === "error" ? "state-box state-error" : "state-box"} role="status">

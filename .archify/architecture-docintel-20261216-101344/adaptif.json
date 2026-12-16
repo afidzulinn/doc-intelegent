@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Alur OCR adaptif di dalam worker",
+    "output": ".archify/architecture-docintel-20261216-101344/adaptif.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/afidzulinn/doc-intelegent.git",
+      "revision": "89ce29cd8ed2b2e77be0c36ae19cab8b578b278c",
+      "link_mode": "local-only"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "job",
+      "type": "backend",
+      "label": "Worker per versi",
+      "sublabel": "Sesudah ekstraksi awal",
+      "sources": [
+        {
+          "path": "app/ingest_worker.py",
+          "line": 202,
+          "end_line": 241
+        },
+        {
+          "path": "app/config.py",
+          "line": 33,
+          "end_line": 58
+        }
+      ]
+    },
+    {
+      "id": "graph",
+      "type": "backend",
+      "label": "Graf LangGraph",
+      "sublabel": "Konteks per pekerjaan",
+      "sources": [
+        {
+          "path": "app/agentic/graph.py",
+          "line": 206,
+          "end_line": 243
+        }
+      ]
+    },
+    {
+      "id": "observe",
+      "type": "backend",
+      "label": "Observasi",
+      "sublabel": "Masalah dan kemampuan",
+      "sources": [
+        {
+          "path": "app/agentic/graph.py",
+          "line": 69,
+          "end_line": 93
+        },
+        {
+          "path": "app/agentic/tools.py",
+          "line": 45,
+          "end_line": 73
+        }
+      ]
+    },
+    {
+      "id": "plan",
+      "type": "security",
+      "label": "Kebijakan",
+      "sublabel": "Batas tindakan dan waktu",
+      "sources": [
+        {
+          "path": "app/agentic/policy.py",
+          "line": 24,
+          "end_line": 74
+        },
+        {
+          "path": "app/agentic/graph.py",
+          "line": 87,
+          "end_line": 97
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "type": "backend",
+      "label": "Pembaca lokal",
+      "sublabel": "Area terpilih",
+      "sources": [
+        {
+          "path": "app/agentic/graph.py",
+          "line": 98,
+          "end_line": 165
+        },
+        {
+          "path": "app/agentic/tools.py",
+          "line": 103,
+          "end_line": 136
+        }
+      ]
+    },
+    {
+      "id": "decision",
+      "type": "backend",
+      "label": "Evaluasi",
+      "sublabel": "Ulang atau akhiri",
+      "sources": [
+        {
+          "path": "app/agentic/graph.py",
+          "line": 168,
+          "end_line": 197
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "Hasil versi",
+      "sublabel": "Bukti terenkripsi",
+      "sources": [
+        {
+          "path": "app/agentic/persistence.py",
+          "line": 23,
+          "end_line": 72
+        },
+        {
+          "path": "app/ingest_worker.py",
+          "line": 243,
+          "end_line": 283
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "type": "security",
+      "label": "Pemeriksaan",
+      "sublabel": "Tindakan berizin",
+      "sources": [
+        {
+          "path": "app/routes/agentic.py",
+          "line": 21,
+          "end_line": 57
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "job-to-graph",
+      "from": "job",
+      "to": "graph",
+      "label": "aktif"
+    },
+    {
+      "id": "graph-to-observe",
+      "from": "graph",
+      "to": "observe",
+      "label": "amati"
+    },
+    {
+      "id": "observe-to-plan",
+      "from": "observe",
+      "to": "plan",
+      "label": "kendala"
+    },
+    {
+      "id": "plan-to-read",
+      "from": "plan",
+      "to": "read",
+      "label": "tindakan"
+    },
+    {
+      "id": "read-to-decision",
+      "from": "read",
+      "to": "decision",
+      "label": "temuan"
+    },
+    {
+      "id": "decision-to-observe",
+      "from": "decision",
+      "to": "observe",
+      "label": "ulang"
+    },
+    {
+      "id": "decision-to-store",
+      "from": "decision",
+      "to": "store",
+      "label": "keputusan"
+    },
+    {
+      "id": "store-to-review",
+      "from": "store",
+      "to": "review",
+      "label": "bukti",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Masuk bersyarat",
+      "items": [
+        "Mode off melewati graf. Mode shadow mencatat perbandingan dan mempertahankan hasil awal."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Jalur pengulangan",
+      "items": [
+        "Pemeriksaan anggaran dapat mengakhiri putaran. Kandidat identitas tetap memerlukan verifikasi."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Hasil akhir",
+      "items": [
+        "Terima, tinjau, tidak lengkap, gagal atau batal. Versi 89ce29c."
+      ]
+    }
+  ]
+}

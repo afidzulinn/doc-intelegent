@@ -197,6 +197,8 @@ class DatabaseManager:
                 text(
                     """
                     TRUNCATE TABLE
+                      workflow_rules,
+                      workflow_runs,
                       shadow_comparisons,
                       automl_runs,
                       model_versions,

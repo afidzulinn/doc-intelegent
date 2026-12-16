@@ -33,6 +33,8 @@ import { QualityPanel } from "../components/QualityPanel";
 interface Props {
   token: string;
   user: UserProfile;
+  initialId:string;
+  onSelect:(id:string)=>void;
 }
 
 interface UploadItemProgress {
@@ -48,12 +50,13 @@ const SENSITIVITY_HUMAN: Record<string, string> = {
   sensitive_pii: "Personal Data (PII)",
 };
 
-export function DocumentsPage({ token, user }: Props) {
+export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [reviewCount, setReviewCount] = useState(0);
   const [loadingList, setLoadingList] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
-  const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
+  const [selectedDocId, setSelectedDocId] = useState<string | null>(initialId || null);
+  useEffect(()=>onSelect(selectedDocId??""),[selectedDocId,onSelect]);
   const [detail, setDetail] = useState<DocumentDetail | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -309,7 +312,7 @@ export function DocumentsPage({ token, user }: Props) {
     setExportBusy(format);
     setExportError(null);
     try {
-      await downloadDocumentExport(token, detail.document_id, detail.filename, format);
+      await downloadDocumentExport(token, detail.document_id, detail.filename, format, detail.active_version_id??undefined);
     } catch (err) {
       setExportError(err instanceof Error ? err.message : `Failed to download ${format.toUpperCase()} export.`);
     } finally {
@@ -700,7 +703,7 @@ export function DocumentsPage({ token, user }: Props) {
                     <button
                       type="button"
                       className="btn btn-sm"
-                      disabled={exportBusy !== null}
+                      disabled={exportBusy !== null || detail.status!=="ready"}
                       onClick={() => void handleExport("json")}
                     >
                       {exportBusy === "json" ? "Mengunduh..." : "Unduh JSON"}
@@ -708,7 +711,7 @@ export function DocumentsPage({ token, user }: Props) {
                     <button
                       type="button"
                       className="btn btn-sm"
-                      disabled={exportBusy !== null}
+                      disabled={exportBusy !== null || detail.status!=="ready"}
                       onClick={() => void handleExport("csv")}
                     >
                       {exportBusy === "csv" ? "Mengunduh..." : "Unduh CSV"}
@@ -1040,7 +1043,7 @@ export function DocumentsPage({ token, user }: Props) {
                   )}
 
                   {/* Auto-detected generic key-value pairs for unstructured documents */}
-                  {detail.fields.length === 0 && (detail.generic_pairs?.length ?? 0) > 0 && (
+                  {(detail.generic_pairs?.length ?? 0) > 0 && (
                     <GenericPairsSection pairs={detail.generic_pairs ?? []} />
                   )}
 

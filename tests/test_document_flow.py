@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.api import create_app
 from app.certificate_samples import build_sample, render_pdf
+from app.config import settings
 from app.db import DatabaseManager
 from app.ingest import IngestService
 from app.ingest_worker import IngestWorker
@@ -72,8 +73,8 @@ def test_flow_shows_ten_steps_and_loop_trace_per_document(pg_db: DatabaseManager
     assert [s["phase"] for s in body["steps"][:5]] == ["pembacaan"] * 5
     assert [s["phase"] for s in body["steps"][5:]] == ["pemahaman"] * 5
 
-    # Slide 5 rule: of 10 steps, only OCR uses the GPU
-    assert [s["id"] for s in body["steps"] if s["compute"] == "gpu"] == ["ocr_gpu"]
+    # The OCR slot follows the configured device even when a digital PDF skips it.
+    assert steps["ocr_gpu"]["compute"] == settings.ocr_device
     assert all(s["compute"] == "cpu" for s in body["steps"] if s["id"] != "ocr_gpu")
 
     assert (steps["cek_teks_digital"]["state"], steps["ocr_gpu"]["state"]) == ("done", "skipped")
@@ -89,7 +90,9 @@ def test_flow_shows_ten_steps_and_loop_trace_per_document(pg_db: DatabaseManager
     assert steps["cek_teks_digital"]["duration_ms"] is not None and steps["terbitkan"]["duration_ms"] is None
 
     trace = body["loop_trace"]
-    assert trace["live_model_version"]
+    assert trace["registry_status"] == "unregistered"
+    assert trace["live_model_version"] is None
+    assert trace["live_review_threshold"] is None
     assert trace["label_split"] in ("train", "golden_holdout")
     assert trace["flagged_values_open"] == 0
     assert trace["officer_reviews_count"] == 0

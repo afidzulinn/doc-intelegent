@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { DocumentDetail, FieldLabels, fetchDocumentDetail, fetchFieldLabels } from "../api/client";
 import { humanizeFieldName } from "../labels";
+import { DetectedTablesSection, ExtractedTextViewer, GenericPairsSection } from "./ReadingResultPanels";
 import { ConfidenceMark } from "./ConfidenceMark";
 
 interface Props {
@@ -9,8 +10,6 @@ interface Props {
   /** Changes whenever the document finishes another step, so the values are fetched again. */
   refreshKey: string;
 }
-
-const SHOWN_VALUES = 8;
 
 /** What the reader got out of the document: the values it extracted and how sure it was. */
 export function FlowReadResult({ token, documentId, refreshKey }: Props) {
@@ -39,19 +38,13 @@ export function FlowReadResult({ token, documentId, refreshKey }: Props) {
   if (!detail) return null;
   const values = detail.fields.filter((f) => f.field_value);
   const members = detail.kk_members.length;
-  if (values.length === 0 && members === 0) {
-    return (
-      <p className="flow-result-empty">
-        No structured values were recognized for this document yet. You can mark fields directly on the page image on the Documents page.
-      </p>
-    );
-  }
-
+  const pairs = detail.generic_pairs ?? [];
+  const tables = detail.detected_tables ?? [];
   return (
     <div className="flow-result">
       {values.length > 0 && (
         <dl className="flow-values">
-          {values.slice(0, SHOWN_VALUES).map((f) => (
+          {values.map((f) => (
             <div key={f.id} data-review={f.status === "perlu_verifikasi" ? "true" : "false"}>
               <dt>{labels?.fields[f.field_name] ?? humanizeFieldName(f.field_name)}</dt>
               <dd>
@@ -66,11 +59,13 @@ export function FlowReadResult({ token, documentId, refreshKey }: Props) {
           ))}
         </dl>
       )}
-      <p className="flow-result-more">
-        {values.length > SHOWN_VALUES && `${values.length - SHOWN_VALUES} more values are not shown here. `}
-        {members > 0 && `${members} family member rows extracted. `}
-        <a href="#/dokumen">View all values and page images on the Documents page</a>
-      </p>
+      {members > 0 && <p className="flow-result-more">{members} baris anggota keluarga tersedia di Dokumen.</p>}
+      <GenericPairsSection pairs={pairs}/>
+      <DetectedTablesSection tables={tables}/>
+      {detail.pages.length>0 && <details className="flow-source">
+        <summary>Periksa teks sumber per halaman</summary>
+        <ExtractedTextViewer pages={detail.pages} compact/>
+      </details>}
     </div>
   );
 }

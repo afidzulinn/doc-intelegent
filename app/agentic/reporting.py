@@ -56,6 +56,8 @@ def review_run(session: Session, principal: Principal, run_id: str, action: Disp
            "run": run_id, "actor": principal.user_id, "action": action})
     session.execute(text("UPDATE documents SET status = 'needs_review', updated_at = now() WHERE id = :id"),
                     {"id": row.document_id})
+    from app.workflow.actions import hold_after_review
+    hold_after_review(session, row.document_id)
     return {"disposition": action, "document_status": "needs_review"}
 
 

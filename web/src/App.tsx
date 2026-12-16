@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { PageKey, UserProfile, fetchMe, loginApi } from "./api/client";
+import { PageKey, UserProfile, fetchMe, workspaceSession } from "./api/client";
 import { AppShell, NavItem } from "./components/AppShell";
 import { AutoMlPage } from "./pages/AutoMlPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 const FlowPage = lazy(() => import("./pages/FlowPage").then(m => ({default:m.FlowPage})));
-import { LoginPage } from "./pages/LoginPage";
+import { SystemSettings } from "./components/SystemSettings";
 import { OverviewPage } from "./pages/OverviewPage";
 import { ReviewDeskPage } from "./pages/ReviewDeskPage";
 
@@ -33,8 +33,8 @@ const PAGE_META: Record<PageKey, Omit<NavItem, "key">> = {
   },
   alur: {
     group: "Mutu dan model",
-    label: "Studio alur",
-    hint: "Kanvas dan jejak dokumen",
+    label: "Agentic OCR",
+    hint: "Alur, aturan dan keputusan",
   },
 };
 
@@ -46,7 +46,7 @@ function isPageKey(value: string): value is PageKey {
 
 function defaultAllowedPage(allowed: string[]): PageKey {
   const valid = allowed.filter(isPageKey);
-  if (valid.includes("ringkasan")) return "ringkasan";
+  if (valid.includes("alur")) return "alur";
   return valid[0] ?? "dokumen";
 }
 
@@ -57,7 +57,7 @@ function pageFromHash(allowed: string[]): PageKey {
 }
 
 function roleShortLabel(user: UserProfile): string {
-  return user.permissions.includes("doc:review") ? "Full access" : "Read-only access";
+  return user.permissions.includes("doc:review") ? "Akses tinjauan" : "Akses terbatas";
 }
 
 export function App() {
@@ -66,13 +66,12 @@ export function App() {
     return saved === "dark" ? "dark" : "light";
   });
 
-  const [token, setToken] = useState<string | null>(() => window.sessionStorage.getItem("docintel_token"));
+  const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [authChecking, setAuthChecking] = useState<boolean>(() => Boolean(window.sessionStorage.getItem("docintel_token")));
+  const [managed,setManaged] = useState(false);
+  const [failure, setFailure] = useState(false);
 
-  const [loginBusy, setLoginBusy] = useState(false);
-  const [loginError, setLoginError] = useState<string | null>(null);
-
+  const [documentId,setDocumentId] = useState("");
   const [activePage, setActivePage] = useState<PageKey>("ringkasan");
 
   useEffect(() => {
@@ -81,36 +80,32 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
-    if (!token) {
-      setUser(null);
-      setAuthChecking(false);
-      return;
-    }
-    let mounted = true;
-    setAuthChecking(true);
-    fetchMe(token)
-      .then((profile) => {
-        if (!mounted) return;
+    const controller = new AbortController();
+    async function connect() {
+      try {
+        const {access_token:jwt,managed} = await workspaceSession(controller.signal);
+        const profile = await fetchMe(jwt);
+        if (controller.signal.aborted) return;
+        setManaged(managed);
         setUser(profile);
+        setToken(jwt);
+        setFailure(false);
         setActivePage(pageFromHash(profile.allowed_pages));
-      })
-      .catch(() => {
-        if (!mounted) return;
-        window.sessionStorage.removeItem("docintel_token");
-        setToken(null);
-        setUser(null);
-      })
-      .finally(() => {
-        if (mounted) setAuthChecking(false);
-      });
+      } catch {
+        if (!controller.signal.aborted) setFailure(true);
+      }
+    }
+    void connect();
+    const refresh = window.setInterval(() => void connect(), 60 * 60 * 1000);
     return () => {
-      mounted = false;
+      controller.abort();
+      window.clearInterval(refresh);
     };
-  }, [token]);
+  }, []);
 
   useEffect(() => {
     if (!user) {
-      document.title = "Masuk | DocIntel Lokal";
+      document.title = "DocIntel Lokal";
       return;
     }
     document.title = `${PAGE_META[activePage].label} | DocIntel Lokal`;
@@ -124,27 +119,6 @@ export function App() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, [user]);
 
-  async function performLogin(u: string, p: string) {
-    setLoginBusy(true);
-    setLoginError(null);
-    try {
-      const jwt = await loginApi(u.trim(), p);
-      window.sessionStorage.setItem("docintel_token", jwt);
-      setToken(jwt);
-    } catch (err) {
-      setLoginError(err instanceof Error ? err.message : "Gagal masuk ke aplikasi lokal.");
-    } finally {
-      setLoginBusy(false);
-    }
-  }
-
-  function handleLogout() {
-    window.sessionStorage.removeItem("docintel_token");
-    window.history.replaceState(null, "", window.location.pathname);
-    setToken(null);
-    setUser(null);
-  }
-
   function navigateTo(page: PageKey) {
     if (user && !user.allowed_pages.includes(page)) return;
     window.location.hash = `#/${page}`;
@@ -156,25 +130,11 @@ export function App() {
 
   const toggleTheme = () => setTheme((t) => (t === "light" ? "dark" : "light"));
 
-  if (authChecking) {
-    return (
-      <div className="state-box boot-state" role="status">
-        Checking local session...
-      </div>
-    );
-  }
-
-  if (!user || !token) {
-    return (
-      <LoginPage
-        busy={loginBusy}
-        error={loginError}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onLogin={(u, p) => void performLogin(u, p)}
-      />
-    );
-  }
+  if (failure) return <main className="state-box boot-state" role="alert">
+    <p>Ruang kerja tidak tersedia. Buka dari alamat lokal DocIntel atau periksa layanan API.</p>
+    <button className="btn" onClick={() => window.location.reload()}>Coba lagi</button>
+  </main>;
+  if (!user || !token) return <div className="state-box boot-state" role="status">Membuka ruang kerja...</div>;
 
   return (
     <AppShell
@@ -188,22 +148,22 @@ export function App() {
       onNavigate={(key) => {
         if (isPageKey(key)) navigateTo(key);
       }}
-      userName={user.username}
+      userName="Ruang kerja lokal"
       userRole={roleShortLabel(user)}
       theme={theme}
       onToggleTheme={toggleTheme}
-      onLogout={handleLogout}
     >
+      {activePage === "ringkasan" && managed && <SystemSettings/>}
       {activePage === "ringkasan" && (
         <OverviewPage token={token} allowedPages={allowedPages} onNavigate={navigateTo} />
       )}
-      {activePage === "dokumen" && <DocumentsPage token={token} user={user} />}
+      {activePage === "dokumen" && <DocumentsPage token={token} user={user} initialId={documentId} onSelect={setDocumentId} />}
       {activePage === "tinjauan" && (
         <ReviewDeskPage token={token} user={user} onNavigate={navigateTo} />
       )}
       {activePage === "siklus" && <AutoMlPage token={token} user={user} />}
       {activePage === "alur" && <Suspense fallback={<p>Memuat studio alur...</p>}>
-        <FlowPage token={token} user={user} onNavigate={navigateTo} />
+        <FlowPage token={token} user={user} documentId={documentId} onSelect={setDocumentId} onNavigate={navigateTo} />
       </Suspense>}
     </AppShell>
   );

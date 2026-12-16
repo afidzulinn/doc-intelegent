@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Studio alur dan jejak dokumen",
+    "output": ".archify/architecture-docintel-20261216-101344/antarmuka.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/afidzulinn/doc-intelegent.git",
+      "revision": "89ce29cd8ed2b2e77be0c36ae19cab8b578b278c",
+      "link_mode": "local-only"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "app",
+      "type": "frontend",
+      "label": "Portal React",
+      "sublabel": "Sesi dan izin halaman",
+      "sources": [
+        {
+          "path": "web/src/App.tsx",
+          "line": 63,
+          "end_line": 111
+        },
+        {
+          "path": "web/src/App.tsx",
+          "line": 189,
+          "end_line": 209
+        }
+      ]
+    },
+    {
+      "id": "page",
+      "type": "frontend",
+      "label": "Halaman alur",
+      "sublabel": "Pilihan tampilan",
+      "sources": [
+        {
+          "path": "web/src/pages/FlowPage.tsx",
+          "line": 41,
+          "end_line": 47
+        }
+      ]
+    },
+    {
+      "id": "studio",
+      "type": "frontend",
+      "label": "Kanvas React Flow",
+      "sublabel": "Draf lokal per pengguna",
+      "sources": [
+        {
+          "path": "web/src/workflow/WorkflowStudio.tsx",
+          "line": 27,
+          "end_line": 85
+        },
+        {
+          "path": "web/src/workflow/StageCard.tsx",
+          "line": 1,
+          "end_line": 25
+        }
+      ]
+    },
+    {
+      "id": "scenario",
+      "type": "frontend",
+      "label": "Simulasi",
+      "sublabel": "Aturan dan cabang",
+      "sources": [
+        {
+          "path": "web/src/workflow/model.ts",
+          "line": 40,
+          "end_line": 71
+        },
+        {
+          "path": "web/src/workflow/model.ts",
+          "line": 90,
+          "end_line": 119
+        },
+        {
+          "path": "web/src/workflow/Inspector.tsx",
+          "line": 16,
+          "end_line": 75
+        }
+      ]
+    },
+    {
+      "id": "trace",
+      "type": "frontend",
+      "label": "Jejak dokumen",
+      "sublabel": "Pembaruan berkala",
+      "sources": [
+        {
+          "path": "web/src/pages/FlowPage.tsx",
+          "line": 48,
+          "end_line": 118
+        },
+        {
+          "path": "web/src/api/flow.ts",
+          "line": 55,
+          "end_line": 59
+        },
+        {
+          "path": "web/src/api/client.ts",
+          "line": 143,
+          "end_line": 175
+        }
+      ]
+    },
+    {
+      "id": "http",
+      "type": "backend",
+      "label": "API FastAPI",
+      "sublabel": "Dokumen dan jejak",
+      "sources": [
+        {
+          "path": "app/api.py",
+          "line": 55,
+          "end_line": 68
+        },
+        {
+          "path": "app/routes/flow.py",
+          "line": 17,
+          "end_line": 23
+        }
+      ]
+    },
+    {
+      "id": "policy",
+      "type": "security",
+      "label": "Akses berizin",
+      "sublabel": "Identitas dan penyewa",
+      "sources": [
+        {
+          "path": "app/routes/auth.py",
+          "line": 37,
+          "end_line": 57
+        },
+        {
+          "path": "app/db.py",
+          "line": 119,
+          "end_line": 157
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "type": "database",
+      "label": "Status versi",
+      "sublabel": "Halaman dan hasil baca",
+      "sources": [
+        {
+          "path": "app/document_flow.py",
+          "line": 542,
+          "end_line": 633
+        }
+      ]
+    },
+    {
+      "id": "export",
+      "type": "backend",
+      "label": "Ekspor",
+      "sublabel": "Hasil terstruktur",
+      "sources": [
+        {
+          "path": "web/src/api/client.ts",
+          "line": 238,
+          "end_line": 267
+        },
+        {
+          "path": "app/routes/documents.py",
+          "line": 343,
+          "end_line": 386
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "app-to-page",
+      "from": "app",
+      "to": "page",
+      "label": "alur"
+    },
+    {
+      "id": "page-to-studio",
+      "from": "page",
+      "to": "studio",
+      "label": "rancang"
+    },
+    {
+      "id": "studio-to-scenario",
+      "from": "studio",
+      "to": "scenario",
+      "label": "uji"
+    },
+    {
+      "id": "page-to-trace",
+      "from": "page",
+      "to": "trace",
+      "label": "pantau"
+    },
+    {
+      "id": "trace-to-http",
+      "from": "trace",
+      "to": "http",
+      "label": "berkas"
+    },
+    {
+      "id": "http-to-policy",
+      "from": "http",
+      "to": "policy",
+      "label": "izin",
+      "variant": "security"
+    },
+    {
+      "id": "policy-to-data",
+      "from": "policy",
+      "to": "data",
+      "label": "status"
+    },
+    {
+      "id": "http-to-export",
+      "from": "http",
+      "to": "export",
+      "label": "unduh"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Draf mandiri",
+      "items": [
+        "Skenario dan perubahan posisi tetap di peramban. Tidak ada permintaan inferensi dari kanvas."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Operasi nyata",
+      "items": [
+        "Jejak menggunakan sesi aktif dan meminta pembaruan selama pekerjaan berlangsung."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Dasar diagram",
+      "items": [
+        "Versi 89ce29c. Buka indeks untuk melihat hubungan impor per modul."
+      ]
+    }
+  ]
+}

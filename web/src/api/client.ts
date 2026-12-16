@@ -123,15 +123,12 @@ export function authHeaders(token: string): Record<string, string> {
   return { Authorization: `Bearer ${token}` };
 }
 
-export async function loginApi(username: string, password: string): Promise<string> {
-  const resp = await fetch("/api/v1/auth/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, password }),
+export async function workspaceSession(signal: AbortSignal): Promise<{access_token:string;managed:boolean}> {
+  const response = await fetch("/api/v1/workspace/session", {
+    method:"POST", headers:{"X-DocIntel-Workspace":"local"}, signal, cache:"no-store",
   });
-  if (!resp.ok) await parseError(resp);
-  const data = await resp.json();
-  return data.access_token as string;
+  if (!response.ok) await parseError(response);
+  return response.json();
 }
 
 export async function fetchMe(token: string): Promise<UserProfile> {
@@ -239,10 +236,13 @@ export async function downloadDocumentExport(
   token: string,
   documentId: string,
   filename: string,
-  format: "json" | "csv"
+  format: "json" | "csv",
+  versionId?: string
 ): Promise<void> {
+  const params = new URLSearchParams({format});
+  if (versionId) params.set("version_id", versionId);
   const resp = await fetch(
-    `/api/v1/documents/${encodeURIComponent(documentId)}/export?format=${format}`,
+    `/api/v1/documents/${encodeURIComponent(documentId)}/export?${params}`,
     { headers: authHeaders(token) }
   );
   if (!resp.ok) await parseError(resp);

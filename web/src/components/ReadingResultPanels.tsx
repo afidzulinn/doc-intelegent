@@ -97,17 +97,17 @@ export function GenericPairsSection({ pairs }: { pairs: GenericPairItem[] }) {
     <div>
       <div className="section-header-inline">
         <h3 className="panel-title" style={{ margin: 0 }}>
-          Detected key-value pairs ({pairs.length})
+          Pasangan label dan nilai ({pairs.length})
         </h3>
-        <span className="section-caption">Automatic general document extraction</span>
+        <span className="section-caption">Ekstraksi otomatis</span>
       </div>
       <div className="table-scroll">
         <table className="data-table">
           <thead>
             <tr>
               <th>Label</th>
-              <th>Value</th>
-              <th className="num-right">Page</th>
+              <th>Nilai</th>
+              <th className="num-right">Halaman</th>
             </tr>
           </thead>
           <tbody>
@@ -131,17 +131,17 @@ export function DetectedTablesSection({ tables }: { tables: DetectedTableItem[] 
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
       <div className="section-header-inline">
         <h3 className="panel-title" style={{ margin: 0 }}>
-          Detected tables ({tables.length})
+          Tabel terdeteksi ({tables.length})
         </h3>
       </div>
       {tables.map((tbl) => (
         <div key={tbl.table_id} className="panel-subtle">
           <div className="section-header-inline" style={{ marginBottom: "8px" }}>
             <strong style={{ fontSize: "0.86rem" }}>
-              Table on page {tbl.page_num}
+              Tabel halaman {tbl.page_num}
             </strong>
             <span className="section-caption mono-num">
-              {tbl.n_rows} rows x {tbl.n_cols} cols
+              {tbl.n_rows} baris × {tbl.n_cols} kolom
             </span>
           </div>
           <div className="table-scroll">
@@ -149,7 +149,7 @@ export function DetectedTablesSection({ tables }: { tables: DetectedTableItem[] 
               <thead>
                 <tr>
                   {(tbl.rows[0] || tbl.headers).map((cell, ci) => (
-                    <th key={ci}>{cell || `Column ${ci + 1}`}</th>
+                    <th key={ci}>{cell || `Kolom ${ci + 1}`}</th>
                   ))}
                 </tr>
               </thead>
@@ -202,11 +202,11 @@ export function ExtractedTextViewer({
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
       <div className="section-header-inline">
         <h3 className="panel-title" style={{ margin: 0 }}>
-          {compact ? "Extracted text" : `Full extracted text (${pages.length} ${pages.length === 1 ? "page" : "pages"})`}
+          {compact ? "Teks terbaca" : `Teks lengkap (${pages.length} halaman)`}
         </h3>
         {combinedText && (
           <button type="button" className="btn btn-sm" onClick={() => void copyText(combinedText, "all")}>
-            {copiedPage === "all" ? "Copied" : "Copy all text"}
+            {copiedPage === "all" ? "Disalin" : "Salin semua teks"}
           </button>
         )}
       </div>
@@ -217,23 +217,23 @@ export function ExtractedTextViewer({
           <div key={p.page_num} className="extracted-page-card">
             <div className="extracted-page-head">
               <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
-                <strong>Page {p.page_num}</strong>
+                <strong>Halaman {p.page_num}</strong>
                 <span className="section-caption mono-num">
                   {dur.seconds} ({dur.msText})
                 </span>
                 {typeof p.word_count === "number" && (
-                  <span className="section-caption mono-num">{p.word_count} words</span>
+                  <span className="section-caption mono-num">{p.word_count} kata</span>
                 )}
               </div>
               {p.text && !p.redacted && (
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => void copyText(p.text || "", p.page_num)}>
-                  {copiedPage === p.page_num ? "Copied" : "Copy"}
+                  {copiedPage === p.page_num ? "Disalin" : "Salin"}
                 </button>
               )}
             </div>
             {p.redacted ? (
               <p className="extracted-text-empty">
-                Raw identity document text (KTP/KK) is hidden because this account does not hold pii:read_unmasked permission.
+                Teks sumber disembunyikan sesuai izin akses.
               </p>
             ) : p.text && p.text.trim().length > 0 ? (
               <pre className={compact ? "extracted-text-pre extracted-text-pre-compact" : "extracted-text-pre"}>
@@ -242,8 +242,8 @@ export function ExtractedTextViewer({
             ) : (
               <p className="extracted-text-empty">
                 {p.status === "completed" || p.status === "done"
-                  ? "No text was detected on this page."
-                  : "Waiting for page OCR result..."}
+                  ? "Tidak ada teks yang terbaca di halaman ini."
+                  : "Menunggu pembacaan halaman..."}
               </p>
             )}
           </div>
@@ -254,7 +254,6 @@ export function ExtractedTextViewer({
 }
 
 export function StructuredJsonPanel({ detail }: { detail: DocumentDetail }) {
-  const [copied, setCopied] = useState(false);
 
   const exportPayload = {
     document_id: detail.document_id,
@@ -287,41 +286,12 @@ export function StructuredJsonPanel({ detail }: { detail: DocumentDetail }) {
 
   const jsonString = JSON.stringify(exportPayload, null, 2);
 
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(jsonString);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      /* ignore */
-    }
-  }
-
-  function handleDownload() {
-    const blob = new Blob([jsonString], { type: "application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${detail.filename.replace(/\.[^.]+$/, "")}-extraction.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-      <div className="section-header-inline">
-        <h3 className="panel-title" style={{ margin: 0 }}>
-          Structured JSON output
-        </h3>
-        <div style={{ display: "flex", gap: "6px" }}>
-          <button type="button" className="btn btn-sm" onClick={() => void handleCopy()}>
-            {copied ? "Copied" : "Copy JSON"}
-          </button>
-          <button type="button" className="btn btn-primary btn-sm" onClick={handleDownload}>
-            Download JSON
-          </button>
-        </div>
-      </div>
+      <h3 className="panel-title" style={{margin:0}}>Pratinjau data JSON</h3>
+      <p className="section-caption">{detail.status === "ready"
+        ? "Gunakan Unduh JSON untuk ekspor hasil terstruktur. Teks mentah hanya tersedia di pratinjau."
+        : "Ekspor ditahan sampai versi aktif disetujui."}</p>
       <pre className="extracted-text-pre">{jsonString}</pre>
     </div>
   );

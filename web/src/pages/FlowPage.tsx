@@ -17,6 +17,8 @@ import { docTypeLabel, plainDuration, statusBadgeClass, statusLabel } from "../l
 interface Props {
   token: string;
   user: UserProfile;
+  documentId: string;
+  onSelect: (id:string)=>void;
   onNavigate?: (page: PageKey) => void;
 }
 
@@ -37,17 +39,22 @@ function ingestSummary(flow: DocumentFlow): string {
   return "Menunggu proses lokal. Status diperbarui otomatis.";
 }
 
-/** Keep the draft editor isolated from the authenticated trace and real file actions. */
 export function FlowPage(props: Props) {
   const [inspect,setInspect] = useState(false);
+  const {documentId,onSelect:setDocumentId}=props;
   const scope = JSON.stringify([props.user.tenant_id,props.user.user_id]);
-  if (!inspect) return <WorkflowStudio key={scope} scope={scope} onDocuments={() => setInspect(true)}/>;
-  return <DocumentTrace key={scope} {...props} onBack={() => setInspect(false)}/>;
+  const openTrace = () => setInspect(true);
+  if (!inspect) return <WorkflowStudio key={scope} scope={scope} onDocuments={openTrace}
+    workspace={{token:props.token,user:props.user,documentId,select:setDocumentId,inspect:openTrace}}/>;
+  return <DocumentTrace key={scope} {...props} initialDocumentId={documentId}
+    onBack={id=>{setDocumentId(id??"");setInspect(false);}}/>;
 }
 
-function DocumentTrace({ token, user, onNavigate, onBack }: Props & {onBack: () => void}) {
+function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocumentId }: Props & {
+  onBack: (id:string|null) => void; initialDocumentId:string;
+}) {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialDocumentId || null);
   const [flow, setFlow] = useState<DocumentFlow | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -65,10 +72,11 @@ function DocumentTrace({ token, user, onNavigate, onBack }: Props & {onBack: () 
   useEffect(() => {
     loadDocuments()
       .then((list) => setSelectedId((current) => current ?? list[0]?.document_id ?? null))
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load document list."));
+      .catch((err) => setError(err instanceof Error ? err.message : "Daftar dokumen tidak dapat dimuat."));
   }, [loadDocuments]);
 
   useEffect(() => {
+    onSelect(selectedId??"");
     if (!selectedId) {
       setFlow(null);
       return;
@@ -85,7 +93,7 @@ function DocumentTrace({ token, user, onNavigate, onBack }: Props & {onBack: () 
           timer = window.setTimeout(load, POLL_MS);
         }
       } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "Failed to load document flow.");
+        if (active) setError(err instanceof Error ? err.message : "Jejak dokumen tidak dapat dimuat.");
       }
     };
     setFlow(null);
@@ -95,7 +103,7 @@ function DocumentTrace({ token, user, onNavigate, onBack }: Props & {onBack: () 
       active = false;
       window.clearTimeout(timer);
     };
-  }, [token, selectedId]);
+  }, [token, selectedId,onSelect]);
 
   async function handleFile(file: File | undefined) {
     if (!file) return;
@@ -119,7 +127,7 @@ function DocumentTrace({ token, user, onNavigate, onBack }: Props & {onBack: () 
     setExportNotice(null);
     try {
       await downloadDocumentExport(token, flow.document_id, flow.filename, format);
-      setExportNotice(`Started ${format.toUpperCase()} export download for ${flow.filename}.`);
+      setExportNotice(`Unduhan ${format.toUpperCase()} untuk ${flow.filename} dimulai.`);
     } catch (err) {
       setExportNotice(err instanceof Error ? err.message : "Failed to export document.");
     } finally {
@@ -131,7 +139,7 @@ function DocumentTrace({ token, user, onNavigate, onBack }: Props & {onBack: () 
     <div className="flow-page">
       <div className="page-intro">
         <div>
-          <button type="button" className="btn btn-sm" onClick={onBack}>Kembali ke kanvas</button>
+          <button type="button" className="btn btn-sm" onClick={()=>onBack(selectedId)}>Kembali ke kanvas</button>
           <h1 className="page-title">Jejak dokumen</h1>
           <p className="page-lead">
             Data berasal dari pekerjaan yang tercatat. Perubahan pada kanvas tidak mengubah pemrosesan berkas.
@@ -157,7 +165,7 @@ function DocumentTrace({ token, user, onNavigate, onBack }: Props & {onBack: () 
             onChange={(e) => setSelectedId(e.target.value || null)}
             disabled={documents.length === 0}
           >
-            {documents.length === 0 && <option value="">No documents yet</option>}
+            {documents.length === 0 && <option value="">Belum ada dokumen</option>}
             {documents.map((d) => (
               <option key={d.document_id} value={d.document_id}>
                 {d.filename} ({docTypeLabel(d.doc_type)})
@@ -176,7 +184,7 @@ function DocumentTrace({ token, user, onNavigate, onBack }: Props & {onBack: () 
               onChange={(e) => void handleFile(e.target.files?.[0])}
             />
             <label htmlFor="flow-upload" className="btn btn-primary file-trigger-label" aria-disabled={uploading}>
-              {uploading ? "Uploading..." : "Unggah PDF atau gambar"}
+              {uploading ? "Mengunggah..." : "Unggah PDF atau gambar"}
             </label>
           </>
         )}
@@ -218,7 +226,7 @@ function DocumentTrace({ token, user, onNavigate, onBack }: Props & {onBack: () 
             />
           )}
 
-          <section className="flow-panel" aria-label="Extracted document values">
+          <section className="flow-panel" aria-label="Hasil ekstraksi dokumen">
             <div className="flow-panel-head">
               <h2>Hasil ekstraksi</h2>
               {onNavigate && (

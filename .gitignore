@@ -1,4 +1,6 @@
 .venv/
+/docintel-images.tar
+/dist/docintel-local.zip
 .venv-docling/
 node_modules/
 web/node_modules/

@@ -1,0 +1,68 @@
+"""Coordinate the existing page reader, specialists and final handoff per version."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Callable
+
+from app.config import settings
+from app.db import DatabaseManager
+from app.field_regions import load_templates
+from app.ingest_pipeline import ExtractedVersion, extract_version
+from app.ml_loop import get_active_live_threshold
+from app.ocr import PageInspectionResult
+from app.security import EncryptedFileStore, get_safe_logger
+from app.workflow.agents import enrich, extract_layout, validate
+from app.workflow.policy import lookup
+
+if TYPE_CHECKING:
+    from app.agentic.graph import RunResult
+
+logger = get_safe_logger("docintel.workflow")
+
+
+@dataclass
+class Outcome:
+    document: ExtractedVersion
+    refinement: RunResult | None
+    summary: dict | None
+    page_ms: float | None
+
+
+def orchestrate(*, db: DatabaseManager, store: EncryptedFileStore, tenant_id: str,
+                document_id: str, version_id: str, session_factory: Callable,
+                load_pages: Callable[[], list[PageInspectionResult]], cancelled: Callable[[], bool]) -> Outcome:
+    # The existing reader scores each PDF layer before rasterization and reuses encrypted checkpoints.
+    pages = load_pages()
+
+    def taught(kind: str):
+        with session_factory() as session:
+            return load_templates(session, kind)
+
+    document = extract_version(pages, store, f"{tenant_id}/{document_id}/{version_id}",
+                               taught_templates=taught, review_threshold=get_active_live_threshold(db))
+    reading = extract_layout(pages, document) if settings.workflow_enabled else None
+    result = None
+    if settings.agent_mode != "off":
+        from app.agentic.graph import failed_run, run_agent
+        from app.agentic.persistence import apply_decision
+        try:
+            result = run_agent(document, pages, tenant_id=tenant_id, document_id=document_id,
+                               version_id=version_id, config=settings, cancelled=cancelled)
+        except Exception as exc:
+            logger.warning("OCR refinement failed: %s", type(exc).__name__)
+            result = failed_run(document, tenant_id, document_id, version_id, settings)
+        if result.state.route != "cancelled":
+            apply_decision(document, result.state)
+
+    summary = None
+    if reading is not None:
+        with session_factory() as session:
+            policy, revision = lookup(session, document.classification.doc_type)
+        reasons = validate(document, reading, policy)
+        summary = enrich(document, reading, policy, revision)
+        summary.update(reasons=reasons, mode=settings.agent_mode, policy=policy.model_dump(),
+                       attempts=len(result.state.history) if result else 0,
+                       refinement=result.state.route if result else None)
+        if reasons:
+            document.status = "needs_review"
+    return Outcome(document, result, summary, round(sum(p.processing_ms or 0 for p in pages), 2) or None)

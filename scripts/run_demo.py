@@ -22,7 +22,7 @@ import uvicorn
 from app.api import create_app
 from app.config import REPO_ROOT
 from app.db import DatabaseManager
-from app.demo_seeds import DEFAULT_DEMO_PASSWORD, DEMO_USERNAME, seed_demo_environment
+from app.demo_seeds import DEFAULT_DEMO_PASSWORD, seed_demo_environment
 from app import launcher as launcher_module
 from app.ingest_worker import IngestWorker
 from app.launcher import LaunchConfig, Launcher, load_config
@@ -179,6 +179,7 @@ def _open_database(config: LaunchConfig, pg_dir: Path) -> tuple[DatabaseManager,
 
 def _run_once(args: argparse.Namespace, config: LaunchConfig) -> LaunchConfig | None:
     """Start everything for one configuration. Returns the next configuration when a restart was requested."""
+    settings.workflow_enabled = True
     runtime_dir = REPO_ROOT / "storage" / "demo_runtime"
     vault_dir = runtime_dir / "private_vault"
     vault_dir.mkdir(parents=True, exist_ok=True)
@@ -191,12 +192,16 @@ def _run_once(args: argparse.Namespace, config: LaunchConfig) -> LaunchConfig | 
     store = EncryptedFileStore(vault_dir)
 
     print("[2/3] Memuat akun & dokumen contoh...")
-    seed_info = seed_demo_environment(db=db, store=store, password=DEFAULT_DEMO_PASSWORD, include_ocr_demo=not args.skip_ocr_seed)
+    seed_demo_environment(db=db, store=store, password=DEFAULT_DEMO_PASSWORD, include_ocr_demo=not args.skip_ocr_seed)
 
     stop_worker = threading.Event()
     _start_background_worker(db, store, stop_worker)
 
     app = create_app(db=db, store=store)
+    if args.host in {"localhost", "127.0.0.1", "::1"}:
+        from app.demo_seeds import DEMO_TENANT
+        from app.local_workspace import enable_workspace
+        enable_workspace(app, db, DEMO_TENANT, args.port)
     server = uvicorn.Server(uvicorn.Config(app, host=args.host, port=args.port, log_level="info"))
     launcher = Launcher(config=config, stop_server=lambda: setattr(server, "should_exit", True))
     app.state.launcher = launcher
@@ -204,8 +209,7 @@ def _run_once(args: argparse.Namespace, config: LaunchConfig) -> LaunchConfig | 
     device = "kartu grafis" if config.ocr_device == "gpu" else "prosesor"
     print(f"[3/3] Siap. Pembaca tulisan: {config.ocr_engine} di {device}. Buka alamat ini di browser:")
     print(f"      {'http://' + args.host + ':' + str(args.port)}")
-    print(f"      Akun: {DEMO_USERNAME}   Sandi: {seed_info['default_password']}")
-    print("      Database, pembaca tulisan, dan perangkat baca bisa diganti di halaman masuk, bagian Pengaturan sistem.")
+    print("      Pengaturan sistem tersedia di Ringkasan untuk layanan lokal.")
 
     try:
         if not args.check_only:

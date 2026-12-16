@@ -7,20 +7,20 @@ export const tabs: Record<Panel,string> = {test:"Skenario", details:"Tahap",trac
 export const resultLabel = {ready:"Siap digunakan",held:"Menunggu tinjauan",blocked:"Proses terhenti"};
 
 interface Props {
-  vertical: boolean;
+  showRun:boolean;
   panel: Panel; open: (panel: Panel | null) => void; layout: Layout; selected: Stage;
   focus: (id: Stage) => void; update: (layout: Layout) => void;
   scenario: Scenario; setScenario: (next: Scenario) => void; trace: Trace | null;
   toggle: (id: Extension) => void; run: () => void;
 }
-export function Inspector({panel,open,layout,selected,focus,update,scenario,setScenario,trace,toggle,run,vertical}: Props) {
+export function Inspector({panel,open,showRun,layout,selected,focus,update,scenario,setScenario,trace,toggle,run}: Props) {
   const change = (patch: Partial<Scenario>) => setScenario({...scenario, ...patch});
   const Icon = icons[selected];
   const connections = links(layout);
   const missing = connections.filter(c => layout.disconnected.includes(linkId(c)));
   const move = (dx: number,dy: number) => {
     const p = layout.positions[selected]!;
-    update({...layout, positions:{...layout.positions,[selected]:{x:p.x+(vertical ? dy : dx), y:p.y+(vertical ? dx : dy)}}});
+    update({...layout, positions:{...layout.positions,[selected]:{x:p.x+dx, y:p.y+dy}}});
   };
   return <aside className="wf-side" aria-label="Panel alur">
     <div className="wf-sidehead"><strong>{panel === "add" ? tabs.add : "Uji alur"}</strong>
@@ -38,7 +38,7 @@ export function Inspector({panel,open,layout,selected,focus,update,scenario,setS
             e.dataTransfer.setData("application/x-docintel",id); e.dataTransfer.effectAllowed="copy";
           }} onClick={() => installed ? focus(id) : toggle(id)}>
             <AddIcon size={19}/><span><strong>{stages[id][0]}</strong>
-              <small>{installed ? "Sudah di kanvas" : id === "adaptive" ? "Sesudah validasi awal" : "Sesudah versi siap"}</small></span>
+              <small>{installed ? "Sudah di kanvas" : id === "adaptive" ? "Sesudah validasi awal" : "Sesudah aksi sistem"}</small></span>
             <ChevronRight size={17}/>
           </button>;
         })}
@@ -67,6 +67,7 @@ export function Inspector({panel,open,layout,selected,focus,update,scenario,setS
             <option value="active">Aktif</option>
           </select>
         </label>}
+        {showRun && <button type="button" className="wf-action" onClick={run}>Uji alur</button>}
         <div className="wf-outlook">
           <span>{Object.keys(layout.positions).length} tahap</span><span>{connections.length - missing.length} sambungan</span>
         </div>

@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     backup_retention_days: int = 30
 
     offline_mode: bool = True
+    workflow_enabled: bool = False
 
     agentic_ocr_enabled: bool = False
     agentic_ocr_mode: Literal["off", "shadow", "assisted", "active"] = "shadow"

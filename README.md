@@ -1,5 +1,21 @@
 # DocIntel Lokal
 
+## Menjalankan seluruh aplikasi dengan Docker
+
+Gunakan kontainer Linux melalui Docker Desktop di Windows atau macOS, atau Docker Engine dengan Compose di Linux. Siapkan model satu kali pada mesin terhubung. Bila model sudah disediakan di `models/`, lewati perintah pertama.
+
+```sh
+docker compose -f compose.local.yaml run --rm --no-deps models
+docker compose -f compose.local.yaml up -d --build --wait
+docker compose -f compose.local.yaml exec api cat storage/admin-password
+```
+
+Buka [Studio alur](http://127.0.0.1:8787/#/alur) sebagai `admin`. Perintah terakhir menampilkan sandi awal pada terminal pribadi. Profil ini memakai CPU, PostgreSQL terisolasi dan volume persisten sendiri. [Panduan Docker](docs/workflow/README.md) mencakup instalasi tanpa internet, pencadangan, dan batas pengujian. Konfigurasi lama `docker-compose.yml` tetap tersedia untuk pengembangan dengan PostgreSQL saja.
+
+Untuk meninjau proyek tanpa menjalankan server, buka [peta kode dan lima diagram Archify](docs/workflow/index.html) atau [kanvas simulasi](docs/workflow/studio.html) sebagai berkas lokal. [Presentasi V.3](docs/workflow/OCR-benchmark-datauji-Eximbank-V.3.pptx) dan [versi PDF](docs/workflow/OCR-benchmark-datauji-Eximbank-V.3.pdf) memisahkan keputusan per dokumen, evaluasi model, pengukuran, dan proyeksi kapasitas.
+
+## Implementasi lokal
+
 **Pembaruan 16 Desember 2026.** [OCR adaptif](docs/agentic-ocr/README.md) tersedia untuk evaluasi lokal. Mode awal OFF mempertahankan jalur utama. Lihat [perbandingan dengan fondasi awal](docs/agentic-ocr/testing-report.md) dan [panduan mengaktifkan atau memulihkan mode](docs/agentic-ocr/README.md#23-mengaktifkan-di-lingkungan-uji).
 
 DocIntel Lokal mengambil data dari dokumen fisik yang sudah dipindai maupun dari berkas digital, seluruhnya di satu mesin tanpa koneksi internet. Berkas diunggah, setiap halaman dibaca (teks asli bila ada, OCR bila berupa gambar), jenis dokumennya dikenali, nilai pentingnya diambil beserta letaknya di halaman, lalu nilai yang meragukan diserahkan ke petugas untuk dicek sebelum dipakai.
