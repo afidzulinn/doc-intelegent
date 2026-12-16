@@ -18,10 +18,14 @@ from app.db import DatabaseManager
 from app.field_regions import RegionTemplate, load_templates
 from app.ingest_pipeline import extract_version, publish_version
 from app.ml_loop import get_active_live_threshold, record_shadow_comparison_for_document
-from app.ocr import OCRWord, PageInspectionResult, inspect_pdf_page_or_ocr, prepare_ocr_for_page
+from app.ocr import OCRWord, PageInspectionResult, inspect_pdf_page_or_ocr, prepare_ocr_for_page, render_reading_image
 from app.security import EncryptedFileStore, enable_offline_network_guard, get_safe_logger
 
 logger = get_safe_logger("docintel.ingest")
+
+
+class JobCancelled(Exception):
+    """The queue cancelled this version before publication."""
 
 
 @dataclass(frozen=True)
@@ -69,9 +73,11 @@ class IngestWorker:
                 self._execute_version_pipeline(job.document_id, job.version_id, job.tenant_id)
             with self.db.owner_session() as session:
                 session.execute(
-                    text("UPDATE ingest_jobs SET status = 'completed', completed_at = now() WHERE id = :jid"),
+                    text("UPDATE ingest_jobs SET status = 'completed', completed_at = now() WHERE id = :jid AND status = 'processing'"),
                     {"jid": job.id},
                 )
+        except JobCancelled:
+            return True
         except Exception as exc:
             self._record_job_failure(job, type(exc).__name__)
         return True
@@ -124,6 +130,8 @@ class IngestWorker:
     def _record_job_failure(self, job: ClaimedJob, error_type: str) -> None:
         logger.warning("Ingest job failed on document_id=%s attempt=%s: %s", job.document_id, job.attempts, error_type)
         with self.db.owner_session() as s:
+            if s.scalar(text("SELECT status FROM ingest_jobs WHERE id = :id FOR UPDATE"), {"id": job.id}) != "processing":
+                return
             if job.attempts < job.max_attempts:
                 s.execute(
                     text("UPDATE ingest_jobs SET status = 'queued', last_error = :err WHERE id = :jid"),
@@ -184,7 +192,19 @@ class IngestWorker:
             is_ingest_worker=True,
         )
 
+    def _cancelled(self, tenant_id: str, version_id: str) -> bool:
+        with self._session(tenant_id) as session:
+            return bool(session.scalar(text("""
+                SELECT EXISTS (SELECT 1 FROM ingest_jobs
+                    WHERE version_id = :vid AND tenant_id = :tid AND status = 'cancelled')
+            """), {"vid": version_id, "tid": tenant_id}))
+
     def _execute_version_pipeline(self, document_id: str, version_id: str, tenant_id: str) -> None:
+        enabled = settings.agent_mode != "off"
+        if enabled:
+            with self._session(tenant_id) as session:
+                if session.scalar(text("SELECT published_at FROM document_versions WHERE id = :vid"), {"vid": version_id}):
+                    return
         pages = self._load_version_pages(document_id, version_id, tenant_id)
         version_prefix = f"{tenant_id}/{document_id}/{version_id}"
 
@@ -201,9 +221,49 @@ class IngestWorker:
             review_threshold=live_threshold,
         )
 
+        result = None
+        if enabled:
+            from app.agentic.graph import run_agent
+            from app.agentic.persistence import apply_decision, persist
+
+            try:
+                result = run_agent(
+                    document, pages, tenant_id=tenant_id, document_id=document_id, version_id=version_id,
+                    config=settings, cancelled=lambda: self._cancelled(tenant_id, version_id),
+                )
+            except Exception as exc:
+                # A broken experimental reader must not block a shadow publication.
+                logger.warning("Agentic OCR failed: %s", type(exc).__name__)
+                from app.agentic.graph import failed_run
+                result = failed_run(document, tenant_id, document_id, version_id, settings)
+            if result.state.route == "cancelled":
+                raise JobCancelled
+            apply_decision(document, result.state)
+
         # Take the document lock only after OCR and extraction have finished.
         with self._session(tenant_id) as session:
+            if enabled:
+                job_statuses = session.scalars(text("""
+                    SELECT status FROM ingest_jobs WHERE version_id = :vid AND tenant_id = :tid FOR UPDATE
+                """), {"vid": version_id, "tid": tenant_id}).all()
+                if "cancelled" in job_statuses:
+                    raise JobCancelled
+                version = session.execute(text("""
+                    SELECT v.published_at, v.version_num, d.current_version_num
+                    FROM document_versions v JOIN documents d ON v.document_id = d.id
+                    WHERE v.id = :vid AND d.id = :did FOR UPDATE OF d, v
+                """), {"vid": version_id, "did": document_id}).one()
+                if version.published_at or version.version_num != version.current_version_num:
+                    return
             publish_version(session, document_id, version_id, tenant_id, document)
+            if result is not None and result.state.mode == "shadow":
+                try:
+                    with session.begin_nested():
+                        persist(session, self.store, result)
+                except Exception as exc:
+                    logger.warning("Shadow summary unavailable: %s", type(exc).__name__)
+            elif result is not None:
+                persist(session, self.store, result)
 
         total_ms = round(sum(float(p.processing_ms or 0.0) for p in pages), 2) or None
         record_shadow_comparison_for_document(
@@ -239,6 +299,8 @@ class IngestWorker:
         inspected: list[PageInspectionResult] = []
 
         for p in pages:
+            if settings.agent_mode != "off" and self._cancelled(tenant_id, version_id):
+                raise JobCancelled
             pnum = int(p.page_num)
             if p.status == "completed" and p.encrypted_ocr_key and self.store.exists(p.encrypted_ocr_key):
                 cached = json.loads(self.store.read_bytes(p.encrypted_ocr_key).decode("utf-8"))
@@ -250,10 +312,33 @@ class IngestWorker:
                     full_text=cached["full_text"],
                     low_resolution=bool(cached.get("low_resolution", False)),
                     page_size=tuple(cached["page_size"]) if cached.get("page_size") else None,
+                    rotation_deg=cached.get("rotation_deg", 0),
+                    skew_deg=cached.get("skew_deg", 0.0),
+                    perspective_corrected=cached.get("perspective_corrected", False),
+                    processing_ms=cached.get("processing_ms", 0.0),
+                    quality_metrics=cached.get("quality_metrics"),
+                    applied_preprocess=tuple(cached.get("applied_preprocess", ())),
+                    transform_matrix=cached.get("transform_matrix"),
                 ))
+                if settings.agent_mode in ("assisted", "active") and cached.get("transform_matrix") is not None:
+                    image = render_reading_image(raw_bytes, pnum - 1, doc_row.mime_type, inspected[-1].rotation_deg)
+                    if inspected[-1].page_size == (image.shape[1], image.shape[0]):
+                        inspected[-1].rendered_image = image
                 continue
 
-            res = self._run_page_bounded(raw_bytes, pnum - 1, doc_row.mime_type)
+            try:
+                res = self._run_page_bounded(raw_bytes, pnum - 1, doc_row.mime_type)
+            except FileNotFoundError:
+                if settings.agent_mode not in ("active", "assisted"):
+                    raise
+                # A missing local model yields no guessed text or reusable success checkpoint.
+                with self._session(tenant_id) as s:
+                    s.execute(text("""
+                        UPDATE document_pages SET status = 'failed', attempts = attempts + 1, updated_at = now()
+                        WHERE version_id = :vid AND page_num = :pn
+                    """), {"vid": version_id, "pn": pnum})
+                inspected.append(PageInspectionResult(pnum, "unavailable", 0.0))
+                continue
             ocr_key = f"{tenant_id}/{document_id}/{version_id}/pages/page_{pnum}.ocr.enc"
             serialized = {
                 "page_num": pnum,
@@ -262,6 +347,13 @@ class IngestWorker:
                 "full_text": res.full_text,
                 "low_resolution": res.low_resolution,
                 "page_size": list(res.page_size) if res.page_size else None,
+                "rotation_deg": res.rotation_deg,
+                "skew_deg": res.skew_deg,
+                "perspective_corrected": res.perspective_corrected,
+                "processing_ms": res.processing_ms,
+                "quality_metrics": res.quality_metrics,
+                "applied_preprocess": res.applied_preprocess,
+                "transform_matrix": res.transform_matrix,
                 "words": [{"text": w.text, "bbox": w.bbox, "confidence": w.confidence} for w in res.words],
             }
             self.store.save_bytes(ocr_key, json.dumps(serialized).encode("utf-8"))

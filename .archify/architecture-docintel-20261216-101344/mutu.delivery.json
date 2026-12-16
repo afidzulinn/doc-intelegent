@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "3062e504-8575-4cf5-bb91-ed72d83c7f2c",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\omnia teknologi\\Documents\\doc-intelegent\\.archify\\architecture-docintel-20261216-101344\\mutu.json",
+  "output": "C:\\Users\\omnia teknologi\\Documents\\doc-intelegent\\.archify\\architecture-docintel-20261216-101344\\mutu.html",
+  "specification": {
+    "sha256": "2f8648a44f5d13e1ad2af7fc9ac8ada6cba8ff989fb51146b6b52bc657447896",
+    "bytes": 5565
+  },
+  "artifact": {
+    "sha256": "4009d77060737596456330ae1ac1b321b713c56bdce6a671a7c2089d756cfacb",
+    "bytes": 955143
+  }
+}

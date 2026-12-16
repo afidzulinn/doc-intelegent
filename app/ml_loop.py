@@ -1046,12 +1046,24 @@ def optimize_review_threshold(
     }
 
 
+def _evaluation_scope(tenant_id: str, version_id: str) -> str:
+    return hashlib.sha256(f"{tenant_id}\0{version_id}".encode()).hexdigest()
+
+
+def _passed_evaluation(metrics: dict, principal: Principal, version_id: str, live_id: str) -> bool:
+    return bool(
+        metrics.get("passed") and metrics.get("total_values", 0) > 0 and metrics.get("wrong_values_passed") == 0
+        and metrics.get("baseline_id") == live_id and metrics.get("evaluated_at")
+        and metrics.get("scope") == _evaluation_scope(principal.tenant_id, version_id)
+    )
+
+
 def evaluate_candidate_on_golden(
     db_mgr: DatabaseManager,
     principal: Principal,
     version_id: str,
 ) -> dict[str, Any]:
-    """Gate 1: Evaluate candidate threshold against frozen golden holdout labels and golden suite metrics."""
+    """Compare thresholds on the same first-review labels in this tenant."""
     live = ensure_default_live_model(db_mgr)
     with db_mgr.owner_session() as osess:
         ver = osess.execute(
@@ -1078,7 +1090,7 @@ def evaluate_candidate_on_golden(
                 """
                 SELECT old_confidence, value_changed
                 FROM training_labels
-                WHERE split = 'golden_holdout'
+                WHERE split = 'golden_holdout' AND label_version = 1 AND old_confidence BETWEEN 0 AND 1
                 """
             )
         ).all()
@@ -1097,22 +1109,12 @@ def evaluate_candidate_on_golden(
         if conf >= live_thr and changed:
             live_holdout_wrong += 1
 
-    bench = load_benchmark_summaries()["synthetic_60"]
-    base_total = int(bench.get("values_checked", 0)) if bench.get("available") else 0
-    base_auto = int(bench.get("auto_correct", 0)) if bench.get("available") else 0
-    base_wrong = int(bench.get("wrong_passed", 0)) if bench.get("available") else 0
-    avg_ms = bench.get("ms_per_document") if bench.get("available") else None
-
-    total_values = base_total + holdout_total
-    auto_accepted = base_auto + holdout_auto
-    wrong_values_passed = base_wrong + holdout_wrong
-    flag_rate = round(max(0, total_values - auto_accepted) / max(total_values, 1), 4) if total_values > 0 else 0.0
-
-    live_ge = live.get("golden_eval") or {}
-    live_flag_rate = float(live_ge.get("flag_rate", flag_rate))
-    improves_safety = live_holdout_wrong > holdout_wrong
-    flag_ok = (flag_rate <= live_flag_rate + 0.05) or improves_safety or (holdout_total > 0 and total_values < 20)
-    passed = (wrong_values_passed == 0) and flag_ok
+    # A benchmark of a previous model cannot stand in for evidence about this threshold.
+    live_auto = sum(r.old_confidence >= live_thr for r in holdout_rows)
+    total_values, auto_accepted, wrong_values_passed = holdout_total, holdout_auto, holdout_wrong
+    flag_rate = round(1 - holdout_auto / holdout_total, 4) if holdout_total else None
+    flag_ok = live_auto - holdout_auto <= 0.05 * holdout_total or live_holdout_wrong > holdout_wrong
+    passed = bool(holdout_total and not holdout_wrong and flag_ok)
 
     golden_eval = {
         "passed": passed,
@@ -1120,7 +1122,10 @@ def evaluate_candidate_on_golden(
         "auto_accepted": auto_accepted,
         "total_values": total_values,
         "flag_rate": flag_rate,
-        "avg_ms": avg_ms,
+        "avg_ms": None,
+        "evaluation": "reviewed_threshold_v1",
+        "baseline_id": live["id"],
+        "scope": _evaluation_scope(principal.tenant_id, version_id),
         "evaluated_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -1171,7 +1176,7 @@ def run_automl_training(
                 """
                 SELECT old_confidence, value_changed
                 FROM training_labels
-                WHERE split = 'train'
+                WHERE split = 'train' AND label_version = 1 AND old_confidence BETWEEN 0 AND 1
                 """
             )
         ).all()
@@ -1233,6 +1238,7 @@ def run_automl_training(
         f"flag rate {golden_eval['flag_rate'] * 100:.1f}%."
         if passed
         else (
+            "Belum ada label uji terverifikasi." if not golden_eval["total_values"] else
             f"Gate 1 held candidate: {golden_eval['wrong_values_passed']} wrong values passed, "
             f"flag rate {golden_eval['flag_rate'] * 100:.1f}%."
         )
@@ -1360,7 +1366,7 @@ def activate_shadow_run(
             raise HTTPException(status_code=409, detail="Versi model ini sudah berstatus live")
 
         ge = cand.golden_eval_json or {}
-        if not ge or not bool(ge.get("passed")) or int(ge.get("wrong_values_passed", 1)) > 0:
+        if not _passed_evaluation(ge, principal, version_id, live["id"]):
             raise HTTPException(
                 status_code=409,
                 detail="Gerbang 1 (Frozen Golden Set) belum lulus dengan 0 nilai salah lolos. Shadow Run ditolak.",
@@ -1371,7 +1377,7 @@ def activate_shadow_run(
             {"vid": version_id},
         )
         osess.execute(
-            text("UPDATE model_versions SET status = 'shadow' WHERE id = :vid"),
+            text("UPDATE model_versions SET status = 'shadow', shadow_metrics_json = NULL WHERE id = :vid"),
             {"vid": version_id},
         )
 
@@ -1425,6 +1431,8 @@ def activate_shadow_run(
             l_st, s_st, l_flg, s_flg, agr, item_cnt = _simulate_document_shadow(
                 f_rows, m_rows, live_threshold=live_thr, shadow_threshold=shadow_thr
             )
+            if not item_cnt:
+                continue
             total_fields_seen += item_cnt
             total_live_flagged += l_flg
             total_shadow_flagged += s_flg
@@ -1510,7 +1518,7 @@ def activate_shadow_run(
             "mean_agreement_rate": mean_agreement,
             "live_flag_rate": live_flag_rate,
             "shadow_flag_rate": shadow_flag_rate,
-            "ready_to_promote": True,
+            "ready_to_promote": docs_compared > 0,
         },
     }
 
@@ -1567,12 +1575,14 @@ def record_shadow_comparison_for_document(
                 {"did": document_id},
             ).all()
 
-            l_st, s_st, l_flg, s_flg, agr, _ = _simulate_document_shadow(
+            l_st, s_st, l_flg, s_flg, agr, item_cnt = _simulate_document_shadow(
                 f_rows,
                 m_rows,
                 live_threshold=float(live_row.review_threshold),
                 shadow_threshold=float(shadow_row.review_threshold),
             )
+            if not item_cnt:
+                return
             s.execute(
                 text(
                     """
@@ -1652,13 +1662,20 @@ def deploy_model_version(
             raise HTTPException(status_code=409, detail="Versi model ini sudah aktif di produksi (live)")
 
         ge = target.golden_eval_json or {}
-        if not ge or not bool(ge.get("passed")) or int(ge.get("wrong_values_passed", 1)) > 0:
+        if not _passed_evaluation(ge, principal, version_id, live["id"]):
             raise HTTPException(
                 status_code=409,
                 detail="Gerbang 1 (Frozen Golden Set) belum lulus dengan 0 nilai salah lolos. Promosi ditolak.",
             )
 
-        if target.status != "shadow" and target.shadow_metrics_json is None:
+        # Status alone cannot authorize a release. Check a comparison for this tenant
+        # against the same live version, recorded after its most recent evaluation.
+        if target.status != "shadow" or not target.shadow_metrics_json or not osess.scalar(text("""
+            SELECT EXISTS (SELECT 1 FROM shadow_comparisons
+                WHERE tenant_id = :tenant AND live_version_id = :live AND shadow_version_id = :candidate
+                  AND created_at >= CAST(:since AS timestamptz))
+        """), {"tenant": principal.tenant_id, "live": live["id"], "candidate": version_id,
+               "since": ge["evaluated_at"]}):
             raise HTTPException(
                 status_code=409,
                 detail="Gerbang 2 (Shadow Run) wajib dijalankan terlebih dahulu sebelum merilis model ke produksi.",
@@ -1810,7 +1827,7 @@ def rollback_model_version(db_mgr: DatabaseManager, principal: Principal) -> dic
 
 def get_ml_overview(db_mgr: DatabaseManager, principal: Principal) -> dict[str, Any]:
     """Full status of Read -> Learn -> Release: Drift, Label Store, Registry, Runs, and Shadow Summary."""
-    ensure_default_live_model(db_mgr)
+    live = ensure_default_live_model(db_mgr)
     drift = compute_drift_status(db_mgr, principal)
 
     with db_mgr.principal_session(principal) as s:
@@ -1883,18 +1900,15 @@ def get_ml_overview(db_mgr: DatabaseManager, principal: Principal) -> dict[str, 
                     """
                     SELECT count(*) AS n, avg(agreement_rate) AS mean_agr
                     FROM shadow_comparisons
-                    WHERE shadow_version_id = :svid
+                    WHERE shadow_version_id = :svid AND live_version_id = :live
+                      AND created_at >= CAST(:since AS timestamptz)
                     """
                 ),
-                {"svid": active_shadow["id"]},
+                {"svid": active_shadow["id"], "live": live["id"], "since": ge.get("evaluated_at")},
             ).one()
-        docs_compared = int(sc_agg.n or sm.get("documents_compared") or 0)
-        mean_agr = (
-            round(float(sc_agg.mean_agr), 4)
-            if sc_agg.mean_agr is not None
-            else sm.get("mean_agreement_rate")
-        )
-        gate1_ok = bool(ge.get("passed")) and int(ge.get("wrong_values_passed", 1)) == 0
+        docs_compared = int(sc_agg.n)
+        mean_agr = round(float(sc_agg.mean_agr), 4) if sc_agg.mean_agr is not None else None
+        gate1_ok = _passed_evaluation(ge, principal, active_shadow["id"], live["id"])
         shadow_summary = {
             "active_version_id": active_shadow["id"],
             "active_version_tag": active_shadow["version_tag"],
@@ -1902,7 +1916,7 @@ def get_ml_overview(db_mgr: DatabaseManager, principal: Principal) -> dict[str, 
             "mean_agreement_rate": mean_agr,
             "live_flag_rate": sm.get("live_flag_rate"),
             "shadow_flag_rate": sm.get("shadow_flag_rate"),
-            "ready_to_promote": gate1_ok,
+            "ready_to_promote": gate1_ok and bool(sm) and docs_compared > 0,
         }
 
     return {

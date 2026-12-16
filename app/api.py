@@ -11,7 +11,7 @@ from app import api_reference
 from app.config import settings
 from app.db import DatabaseManager
 from app.ingest import IngestService
-from app.routes import auth, catalog, documents, flow, ml, quality, regions, review, swagger, system, web_ui
+from app.routes import agentic, auth, catalog, documents, flow, ml, quality, regions, review, swagger, system, web_ui
 from app.routes.schemas import (
     LoginRequest as LoginRequest,
     ReviewPatchRequest as ReviewPatchRequest,
@@ -62,6 +62,7 @@ def create_app(db: DatabaseManager | None = None, store: EncryptedFileStore | No
     app.include_router(catalog.router, prefix="/api/v1")
     app.include_router(quality.router, prefix="/api/v1")
     app.include_router(ml.router, prefix="/api/v1")
+    app.include_router(agentic.router, prefix="/api/v1")
     app.include_router(system.router, prefix="/api/v1")
     app.include_router(web_ui.router)
     return app

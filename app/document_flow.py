@@ -3,16 +3,16 @@
 Matches the 10-stage reference architecture (Slide 5 & Slide 6):
   Reading (1-5):
     1. Upload (CPU)
-    2. Encrypt & queue (CPU)
-    3. Check digital text (CPU)
-    4. OCR on GPU (GPU - the only GPU stage)
+    2. Enkripsi dan antrean (CPU)
+    3. Periksa teks PDF (CPU)
+    4. Conditional local OCR (legacy ocr_gpu key, not device telemetry)
     5. Checkpoint (CPU)
   Understanding and checking (6-10):
-    6. Identify type (CPU)
-    7. Extract values (CPU)
-    8. Validate rules (CPU)
-    9. Set status (CPU)
-   10. Publish final output (CPU)
+    6. Kenali jenis (CPU)
+    7. Ekstraksi nilai (CPU)
+    8. Validasi aturan (CPU)
+    9. Tetapkan status (CPU)
+   10. Publikasi versi (CPU)
 
 Every step is built strictly from recorded database facts for that document. Nothing is re-run and
 nothing is fabricated; unrecorded durations stay None.
@@ -87,8 +87,6 @@ def _active_ocr_summary() -> tuple[str, str]:
     eng = active_engine()
     dev = (loaded_ocr_device() or settings.ocr_device or "gpu").upper()
     prec = (settings.ocr_precision or "auto").upper()
-    if prec == "AUTO":
-        prec = "FP16" if dev == "GPU" else "FP32"
     return f"{eng.label} ({prec}, {dev})", dev.lower()
 
 
@@ -101,7 +99,7 @@ def _upload_step(doc: Any, version: Any, pages: list[Any]) -> dict[str, Any]:
         1,
         "pembacaan",
         "cpu",
-        "Upload",
+        "Unggah",
         "PDF, PNG, JPEG",
         "done",
         f"{kind_label}, {size_kb} KB, {_plural(max(page_count, 1), 'page')}.",
@@ -115,7 +113,7 @@ def _encrypt_queue_step(doc: Any, job: Any) -> dict[str, Any]:
             2,
             "pembacaan",
             "cpu",
-            "Encrypt & queue",
+            "Enkripsi dan antrean",
             "Fernet, PostgreSQL SKIP LOCKED",
             "done",
             "Encrypted with Fernet before saving to local storage.",
@@ -128,7 +126,7 @@ def _encrypt_queue_step(doc: Any, job: Any) -> dict[str, Any]:
             2,
             "pembacaan",
             "cpu",
-            "Encrypt & queue",
+            "Enkripsi dan antrean",
             "Fernet, PostgreSQL SKIP LOCKED",
             "waiting",
             "Encrypted with Fernet and waiting for a worker in the PostgreSQL queue.",
@@ -139,7 +137,7 @@ def _encrypt_queue_step(doc: Any, job: Any) -> dict[str, Any]:
             2,
             "pembacaan",
             "cpu",
-            "Encrypt & queue",
+            "Enkripsi dan antrean",
             "Fernet, PostgreSQL SKIP LOCKED",
             "done",
             f"Encrypted with Fernet and actively running{worker_note} (attempt {max(attempts, 1)}).",
@@ -150,7 +148,7 @@ def _encrypt_queue_step(doc: Any, job: Any) -> dict[str, Any]:
             2,
             "pembacaan",
             "cpu",
-            "Encrypt & queue",
+            "Enkripsi dan antrean",
             "Fernet, PostgreSQL SKIP LOCKED",
             "attention",
             f"Encrypted with Fernet, but queue processing stopped after {_plural(max(attempts, 1), 'attempt')}.",
@@ -160,7 +158,7 @@ def _encrypt_queue_step(doc: Any, job: Any) -> dict[str, Any]:
         2,
         "pembacaan",
         "cpu",
-        "Encrypt & queue",
+        "Enkripsi dan antrean",
         "Fernet, PostgreSQL SKIP LOCKED",
         "done",
         f"Encrypted with Fernet and completed from the queue{worker_note}.",
@@ -168,7 +166,7 @@ def _encrypt_queue_step(doc: Any, job: Any) -> dict[str, Any]:
 
 
 def _digital_text_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
-    digital = [p for p in pages if p.extraction_method and p.extraction_method != OCR_METHOD]
+    digital = [p for p in pages if p.extraction_method == "digital_text"]
     pending = [p for p in pages if not p.extraction_method]
     if digital:
         ms = sum(float(p.processing_ms or 0) for p in digital)
@@ -177,7 +175,7 @@ def _digital_text_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
             3,
             "pembacaan",
             "cpu",
-            "Check digital text",
+            "Periksa teks PDF",
             "PyMuPDF text layer",
             "done",
             f"{_plural(len(digital), 'page')} contained native digital text and skipped OCR.",
@@ -189,7 +187,7 @@ def _digital_text_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
             3,
             "pembacaan",
             "cpu",
-            "Check digital text",
+            "Periksa teks PDF",
             "PyMuPDF text layer",
             "waiting",
             f"Inspecting digital text layer across {_plural(len(pending), 'page')}.",
@@ -199,17 +197,19 @@ def _digital_text_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
         3,
         "pembacaan",
         "cpu",
-        "Check digital text",
+        "Periksa teks PDF",
         "PyMuPDF text layer",
         "skipped",
-        "No digital text layer found; all pages routed to GPU OCR.",
+        "Tidak ada lapisan teks yang dapat langsung dipakai.",
     )
 
 
 def _ocr_gpu_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
     scanned = [p for p in pages if p.extraction_method == OCR_METHOD]
     pending = [p for p in pages if not p.extraction_method]
-    ocr_label, _ = _active_ocr_summary()
+    if any(p.status == "failed" for p in pages):
+        return _step("ocr_gpu", 4, "pembacaan", "gpu", "OCR lokal", "Halaman pindai",
+                     "attention", "Ada halaman yang gagal dibaca. Periksa model dan status pekerjaan.")
     if scanned and pending and doc_status in ("queued", "processing"):
         ms = sum(float(p.processing_ms or 0) for p in scanned)
         return _step(
@@ -217,10 +217,10 @@ def _ocr_gpu_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
             4,
             "pembacaan",
             "gpu",
-            "OCR on GPU",
-            "OpenCV + PP-OCR ONNX FP16",
+            "OCR lokal",
+            "Gambar yang memerlukan pengenalan teks",
             "waiting",
-            f"{_plural(len(scanned), 'page')} read with {ocr_label}, {_plural(len(pending), 'page')} still running.",
+            f"{len(scanned)} halaman dibaca dan {len(pending)} belum selesai.",
             ms,
         )
     if scanned:
@@ -230,10 +230,10 @@ def _ocr_gpu_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
             4,
             "pembacaan",
             "gpu",
-            "OCR on GPU",
-            "OpenCV + PP-OCR ONNX FP16",
+            "OCR lokal",
+            "Gambar yang memerlukan pengenalan teks",
             "done",
-            f"{_plural(len(scanned), 'scanned page')} deskewed and read using {ocr_label}.",
+            f"{len(scanned)} halaman dibaca dengan OCR lokal.",
             ms,
         )
     if pending and doc_status in ("queued", "processing"):
@@ -242,20 +242,20 @@ def _ocr_gpu_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
             4,
             "pembacaan",
             "gpu",
-            "OCR on GPU",
-            "OpenCV + PP-OCR ONNX FP16",
+            "OCR lokal",
+            "Gambar yang memerlukan pengenalan teks",
             "waiting",
-            f"Reading {_plural(len(pending), 'page')} from page images ({ocr_label}).",
+            f"{len(pending)} halaman belum selesai diperiksa.",
         )
     return _step(
         "ocr_gpu",
         4,
         "pembacaan",
         "gpu",
-        "OCR on GPU",
-        "OpenCV + PP-OCR ONNX FP16",
+        "OCR lokal",
+        "Gambar yang memerlukan pengenalan teks",
         "skipped",
-        "No scanned pages needed GPU OCR.",
+        "Tidak ada pembacaan OCR yang tercatat.",
     )
 
 
@@ -268,7 +268,7 @@ def _checkpoint_step(pages: list[Any], total_pages: int, doc_status: str) -> dic
             5,
             "pembacaan",
             "cpu",
-            "Checkpoint",
+            "Simpan hasil halaman",
             "Encrypted text & boxes per page",
             "done",
             f"{saved} of {expected} pages saved encrypted; interrupted jobs resume without re-reading.",
@@ -279,18 +279,18 @@ def _checkpoint_step(pages: list[Any], total_pages: int, doc_status: str) -> dic
             5,
             "pembacaan",
             "cpu",
-            "Checkpoint",
+            "Simpan hasil halaman",
             "Encrypted text & boxes per page",
             "waiting",
             f"{saved} of {expected} pages written to encrypted checkpoints.",
         )
-    if doc_status == "failed":
+    if doc_status in ("failed", "cancelled") or any(p.status == "failed" for p in pages):
         return _step(
             "checkpoint",
             5,
             "pembacaan",
             "cpu",
-            "Checkpoint",
+            "Simpan hasil halaman",
             "Encrypted text & boxes per page",
             "attention",
             f"Stopped at {saved} of {expected} pages; completed checkpoints remain safely stored.",
@@ -300,7 +300,7 @@ def _checkpoint_step(pages: list[Any], total_pages: int, doc_status: str) -> dic
         5,
         "pembacaan",
         "cpu",
-        "Checkpoint",
+        "Simpan hasil halaman",
         "Encrypted text & boxes per page",
         "done",
         f"{_plural(saved, 'page')} checkpointed encrypted.",
@@ -314,7 +314,7 @@ def _recognise_step(doc: Any, pages: list[Any]) -> dict[str, Any]:
             6,
             "pemahaman",
             "cpu",
-            "Identify type",
+            "Kenali jenis",
             "KTP, KK, NPWP, 14 certificates",
             "waiting",
             "Waiting for all pages to finish reading.",
@@ -329,7 +329,7 @@ def _recognise_step(doc: Any, pages: list[Any]) -> dict[str, Any]:
         6,
         "pemahaman",
         "cpu",
-        "Identify type",
+        "Kenali jenis",
         "KTP, KK, NPWP, 14 certificates",
         "attention" if doc.doc_type == "unrecognized" else "done",
         detail,
@@ -343,7 +343,7 @@ def _extract_values_step(fields: list[Any], kk_rows: int, doc_status: str) -> di
             7,
             "pemahaman",
             "cpu",
-            "Extract values",
+            "Ekstraksi nilai",
             "Schemas, KK grid, officer lessons",
             "waiting",
             "Waiting for document classification.",
@@ -356,7 +356,7 @@ def _extract_values_step(fields: list[Any], kk_rows: int, doc_status: str) -> di
             7,
             "pemahaman",
             "cpu",
-            "Extract values",
+            "Ekstraksi nilai",
             "Schemas, KK grid, officer lessons",
             "skipped",
             "No structured fields defined for this document type.",
@@ -373,7 +373,7 @@ def _extract_values_step(fields: list[Any], kk_rows: int, doc_status: str) -> di
         7,
         "pemahaman",
         "cpu",
-        "Extract values",
+        "Ekstraksi nilai",
         "Schemas, KK grid, officer lessons",
         "done",
         ", ".join(parts) + ".",
@@ -387,7 +387,7 @@ def _validate_step(fields: list[Any], kk_rows: int, kk_review: int, doc_status: 
             8,
             "pemahaman",
             "cpu",
-            "Validate rules",
+            "Validasi aturan",
             "Format, NIK vs birth date, double read",
             "waiting",
             "Waiting for extracted values.",
@@ -401,7 +401,7 @@ def _validate_step(fields: list[Any], kk_rows: int, kk_review: int, doc_status: 
             8,
             "pemahaman",
             "cpu",
-            "Validate rules",
+            "Validasi aturan",
             "Format, NIK vs birth date, double read",
             "done",
             "No structured fields required rule validation; extracted text is ready.",
@@ -417,7 +417,7 @@ def _validate_step(fields: list[Any], kk_rows: int, kk_review: int, doc_status: 
             8,
             "pemahaman",
             "cpu",
-            "Validate rules",
+            "Validasi aturan",
             "Format, NIK vs birth date, double read",
             "attention",
             f"{_plural(auto_ok, 'value')} passed rules; " + ", ".join(issues) + ".",
@@ -427,7 +427,7 @@ def _validate_step(fields: list[Any], kk_rows: int, kk_review: int, doc_status: 
         8,
         "pemahaman",
         "cpu",
-        "Validate rules",
+        "Validasi aturan",
         "Format, NIK vs birth date, double read",
         "done",
         f"All {_plural(auto_ok, 'value')} passed format, date order, and NIK cross-checks.",
@@ -442,7 +442,7 @@ def _set_status_step(fields: list[Any], kk_review: int, status: str) -> dict[str
             9,
             "pemahaman",
             "cpu",
-            "Set status",
+            "Tetapkan status",
             "Ready or Officer Review",
             "waiting",
             "Waiting for rule validation to finish.",
@@ -458,7 +458,7 @@ def _set_status_step(fields: list[Any], kk_review: int, status: str) -> dict[str
             9,
             "pemahaman",
             "cpu",
-            "Set status",
+            "Tetapkan status",
             "Ready or Officer Review",
             "attention",
             detail,
@@ -469,7 +469,7 @@ def _set_status_step(fields: list[Any], kk_review: int, status: str) -> dict[str
             9,
             "pemahaman",
             "cpu",
-            "Set status",
+            "Tetapkan status",
             "Ready or Officer Review",
             "attention",
             "Marked as failed; inspect the error message or upload the file again.",
@@ -479,7 +479,7 @@ def _set_status_step(fields: list[Any], kk_review: int, status: str) -> dict[str
         9,
         "pemahaman",
         "cpu",
-        "Set status",
+        "Tetapkan status",
         "Ready or Officer Review",
         "done",
         "Marked Ready for use; no values are held for review.",
@@ -493,7 +493,7 @@ def _publish_step(doc: Any) -> dict[str, Any]:
             10,
             "pemahaman",
             "cpu",
-            "Publish final output",
+            "Publikasi versi",
             "Atomic transaction + box evidence",
             "done",
             "Published atomically in one transaction and ready to export (JSON/CSV) with bounding-box evidence.",
@@ -504,10 +504,10 @@ def _publish_step(doc: Any) -> dict[str, Any]:
             10,
             "pemahaman",
             "cpu",
-            "Publish final output",
+            "Publikasi versi",
             "Atomic transaction + box evidence",
             "attention",
-            "Stored encrypted with bounding-box evidence, held from full export until officer review finishes.",
+            "Versi tersedia untuk pemeriksaan. Ekspor dari jejak menunggu status siap.",
         )
     if doc.status == "failed":
         return _step(
@@ -515,7 +515,7 @@ def _publish_step(doc: Any) -> dict[str, Any]:
             10,
             "pemahaman",
             "cpu",
-            "Publish final output",
+            "Publikasi versi",
             "Atomic transaction + box evidence",
             "attention",
             "Processing failed before publishing. The original file remains safely encrypted.",
@@ -525,7 +525,7 @@ def _publish_step(doc: Any) -> dict[str, Any]:
         10,
         "pemahaman",
         "cpu",
-        "Publish final output",
+        "Publikasi versi",
         "Atomic transaction + box evidence",
         "waiting",
         "Waiting for all stages to complete before publishing in one atomic transaction.",
@@ -570,13 +570,14 @@ def document_flow(db: DatabaseManager, principal: Principal, document_id: str) -
             {"v": vid},
         ).all()
         fields = s.execute(
-            text("SELECT field_value, status, ocr_engine FROM extracted_fields WHERE document_id = :d AND is_active"),
+            text("SELECT field_value, status, ocr_engine, reviewed_by FROM extracted_fields WHERE document_id = :d AND is_active"),
             {"d": document_id},
         ).all()
         kk = s.execute(
             text(
                 """
-                SELECT count(*) AS n, COALESCE(sum((status = 'perlu_verifikasi')::int), 0) AS review
+                SELECT count(*) AS n, COALESCE(sum((status = 'perlu_verifikasi')::int), 0) AS review,
+                       count(*) FILTER (WHERE status = 'ditemukan' AND reviewed_by IS NULL) AS automatic
                 FROM kk_members
                 WHERE document_id = :d AND is_active
                 """
@@ -602,14 +603,14 @@ def document_flow(db: DatabaseManager, principal: Principal, document_id: str) -
                   COALESCE(sum((NOT is_audit_sample)::int), 0) AS officer_reviews,
                   COALESCE(sum((is_audit_sample)::int), 0) AS spot_checks
                 FROM review_history
-                WHERE document_id = :d
+                WHERE document_id = :d AND version_id = :vid AND target_type IN ('field','kk_member')
                 """
             ),
-            {"d": document_id},
+            {"d": document_id, "vid": vid},
         ).one()
         labels_row = s.execute(
-            text("SELECT count(*) AS n FROM training_labels WHERE document_id = :d"),
-            {"d": document_id},
+            text("SELECT count(*) AS n FROM training_labels WHERE document_id = :d AND version_id = :vid"),
+            {"d": document_id, "vid": vid},
         ).one()
         shadow_row = s.execute(
             text(
@@ -618,12 +619,12 @@ def document_flow(db: DatabaseManager, principal: Principal, document_id: str) -
                        sc.live_status, sc.shadow_status, mv.version_tag AS shadow_version_tag
                 FROM shadow_comparisons sc
                 JOIN model_versions mv ON mv.id = sc.shadow_version_id
-                WHERE sc.document_id = :d
+                WHERE sc.document_id = :d AND sc.created_at >= :published
                 ORDER BY sc.created_at DESC
                 LIMIT 1
                 """
             ),
-            {"d": document_id},
+            {"d": document_id, "published": version.published_at if version else None},
         ).one_or_none()
         live_model = s.execute(
             text(
@@ -654,7 +655,11 @@ def document_flow(db: DatabaseManager, principal: Principal, document_id: str) -
     ]
 
     flagged_open = sum(1 for f in fields if f.status == "perlu_verifikasi") + kk_review
-    auto_accepted = sum(1 for f in fields if f.status == "ditemukan") + max(0, kk_rows - kk_review)
+    if doc.status == "cancelled":
+        for step in steps[1:]:
+            if step["id"] in ("enkripsi_antrean", "tetapkan_status", "terbitkan") or step["state"] == "waiting":
+                step.update(state="attention", detail="Pekerjaan dibatalkan sebelum publikasi.")
+    auto_accepted = sum(1 for f in fields if f.status == "ditemukan" and not f.reviewed_by) + int(kk.automatic)
     ocr_label, ocr_dev = _active_ocr_summary()
 
     loop_trace: dict[str, Any] = {

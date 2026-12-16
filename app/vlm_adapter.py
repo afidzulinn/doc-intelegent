@@ -375,6 +375,8 @@ class PaddleOcrVlClient:
         page_num: int = 1,
         max_tokens: int = DEFAULT_MAX_TOKENS,
         max_side: int = DEFAULT_MAX_SIDE,
+        timeout: float = 600,
+        local_only: bool = False,
     ) -> VlmReadResult:
         prompt = TASK_PROMPTS[task]
         data_url = encode_image_data_url(bgr_image, max_side=max_side)
@@ -397,8 +399,20 @@ class PaddleOcrVlClient:
             headers={"Content-Type": "application/json"},
         )
         t0 = time.perf_counter()
-        with urllib.request.urlopen(req, timeout=600) as resp:
-            reply = json.load(resp)
+        if local_only:
+            import httpx
+            from urllib.parse import urlsplit
+
+            url = urlsplit(self.base_url)
+            if url.scheme != "http" or url.hostname != "127.0.0.1" or url.username or url.path or not url.port:
+                raise ValueError("Loopback endpoint required")
+            with httpx.Client(trust_env=False, follow_redirects=False, timeout=timeout) as client:
+                response = client.post(req.full_url, content=req.data, headers={"Content-Type": "application/json"})
+                response.raise_for_status()
+                reply = response.json()
+        else:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                reply = json.load(resp)
         elapsed = time.perf_counter() - t0
         text = (reply["choices"][0]["message"]["content"] or "").strip()
         timings = reply.get("timings") or {}

@@ -1,0 +1,295 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "DocIntel · Jalur dokumen pada e5805da",
+    "output": ".archify/architecture-docintel-20261216-101344/dokumen.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/afidzulinn/doc-intelegent.git",
+      "revision": "e5805da13b0c41b41286e815866688cb6eee9c94",
+      "link_mode": "local-only"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "Dashboard",
+      "sublabel": "React · REST",
+      "sources": [
+        {
+          "path": "web/src/api/client.ts",
+          "line": 143,
+          "end_line": 205
+        },
+        {
+          "path": "web/src/App.tsx",
+          "line": 197,
+          "end_line": 205
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "security",
+      "label": "API dokumen",
+      "sublabel": "Izin unggah",
+      "sources": [
+        {
+          "path": "app/api.py",
+          "line": 55,
+          "end_line": 66
+        },
+        {
+          "path": "app/routes/documents.py",
+          "line": 45,
+          "end_line": 97
+        }
+      ]
+    },
+    {
+      "id": "ingest",
+      "type": "backend",
+      "label": "IngestService",
+      "sublabel": "Berkas dan versi",
+      "sources": [
+        {
+          "path": "app/ingest.py",
+          "line": 34,
+          "end_line": 106
+        },
+        {
+          "path": "app/ingest.py",
+          "line": 110,
+          "end_line": 154
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "type": "database",
+      "label": "Berkas lokal",
+      "sublabel": "Fernet",
+      "sources": [
+        {
+          "path": "app/security.py",
+          "line": 124,
+          "end_line": 157
+        },
+        {
+          "path": "app/ingest_worker.py",
+          "line": 235,
+          "end_line": 279
+        }
+      ]
+    },
+    {
+      "id": "queue",
+      "type": "messagebus",
+      "label": "PostgreSQL",
+      "sublabel": "Antrean ingest",
+      "sources": [
+        {
+          "path": "app/ingest.py",
+          "line": 138,
+          "end_line": 154
+        },
+        {
+          "path": "app/ingest_worker.py",
+          "line": 79,
+          "end_line": 113
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "IngestWorker",
+      "sublabel": "Satu versi",
+      "sources": [
+        {
+          "path": "app/ingest_worker.py",
+          "line": 62,
+          "end_line": 99
+        },
+        {
+          "path": "app/ingest_worker.py",
+          "line": 163,
+          "end_line": 215
+        },
+        {
+          "path": "app/ingest_worker.py",
+          "line": 235,
+          "end_line": 279
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "type": "backend",
+      "label": "Pembaca",
+      "sublabel": "Teks atau OCR",
+      "sources": [
+        {
+          "path": "app/ocr.py",
+          "line": 633,
+          "end_line": 705
+        }
+      ]
+    },
+    {
+      "id": "fields",
+      "type": "backend",
+      "label": "Ekstraktor",
+      "sublabel": "Skema dan KK",
+      "sources": [
+        {
+          "path": "app/ingest_pipeline.py",
+          "line": 96,
+          "end_line": 164
+        },
+        {
+          "path": "app/ingest_pipeline.py",
+          "line": 165,
+          "end_line": 246
+        }
+      ]
+    },
+    {
+      "id": "publish",
+      "type": "database",
+      "label": "Versi aktif",
+      "sublabel": "PostgreSQL",
+      "sources": [
+        {
+          "path": "app/ingest_pipeline.py",
+          "line": 260,
+          "end_line": 302
+        },
+        {
+          "path": "app/ingest_pipeline.py",
+          "line": 352,
+          "end_line": 376
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "type": "security",
+      "label": "Tinjauan",
+      "sublabel": "Izin petugas",
+      "sources": [
+        {
+          "path": "app/routes/review.py",
+          "line": 66,
+          "end_line": 104
+        },
+        {
+          "path": "app/routes/review.py",
+          "line": 116,
+          "end_line": 204
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "web-to-api",
+      "from": "web",
+      "to": "api",
+      "label": "unggah",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-to-ingest",
+      "from": "api",
+      "to": "ingest",
+      "label": "dokumen"
+    },
+    {
+      "id": "ingest-to-files",
+      "from": "ingest",
+      "to": "files",
+      "label": "simpan"
+    },
+    {
+      "id": "ingest-to-queue",
+      "from": "ingest",
+      "to": "queue",
+      "label": "antrekan",
+      "variant": "dashed"
+    },
+    {
+      "id": "worker-to-queue",
+      "from": "worker",
+      "to": "queue",
+      "label": "klaim"
+    },
+    {
+      "id": "worker-to-files",
+      "from": "worker",
+      "to": "files",
+      "label": "baca / tulis"
+    },
+    {
+      "id": "worker-to-read",
+      "from": "worker",
+      "to": "read",
+      "label": "per halaman"
+    },
+    {
+      "id": "worker-to-fields",
+      "from": "worker",
+      "to": "fields",
+      "label": "ekstraksi"
+    },
+    {
+      "id": "worker-to-publish",
+      "from": "worker",
+      "to": "publish",
+      "label": "terbitkan"
+    },
+    {
+      "id": "web-to-review",
+      "from": "web",
+      "to": "review",
+      "label": "verifikasi",
+      "variant": "security"
+    },
+    {
+      "id": "review-to-publish",
+      "from": "review",
+      "to": "publish",
+      "label": "koreksi"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Per halaman",
+      "items": [
+        "PDF dengan lapisan teks yang baik melewati OCR.",
+        "Worker menyimpan hasil halaman terenkripsi."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Per versi",
+      "items": [
+        "Satu transaksi menyimpan nilai, baris KK dan status.",
+        "Hasil yang ditahan tetap memerlukan tinjauan."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Batas peta",
+      "items": [
+        "Fondasi pada e5805da. Perubahan lokal termasuk graf adaptif ada pada indeks kode."
+      ]
+    }
+  ]
+}

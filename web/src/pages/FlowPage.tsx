@@ -9,6 +9,8 @@ import {
 } from "../api/client";
 import { DocumentFlow, fetchDocumentFlow } from "../api/flow";
 import { DocumentLoopMap, TenStepTimeline } from "../components/FlowCanvas";
+import { WorkflowStudio } from "../workflow/WorkflowStudio";
+import { AgentProcessing } from "../components/AgentProcessing";
 import { FlowReadResult } from "../components/FlowReadResult";
 import { docTypeLabel, plainDuration, statusBadgeClass, statusLabel } from "../labels";
 
@@ -24,18 +26,26 @@ const POLL_MS = 1500;
 function ingestSummary(flow: DocumentFlow): string {
   if (flow.status === "ready") {
     return flow.total_ms !== null
-      ? `Finished in ${plainDuration(flow.total_ms)} from upload (including queue time). Ready to export.`
-      : "Reading finished and ready to export.";
+      ? `Selesai dalam ${plainDuration(flow.total_ms)} termasuk waktu antre. Dokumen siap diekspor.`
+      : "Dokumen selesai dibaca dan siap diekspor.";
   }
   if (flow.status === "needs_review") {
-    return "Reading finished, but the file is held for the Officer Review Desk because one or more values need verification.";
+    return "Dokumen menunggu pemeriksaan petugas.";
   }
-  if (flow.status === "failed") return "Processing stopped with an error. The original file remains safely encrypted.";
-  return "Processing in the local queue. This page refreshes automatically.";
+  if (flow.status === "failed") return "Proses gagal. Berkas sumber tetap terenkripsi.";
+  if (flow.status === "cancelled") return "Pekerjaan dibatalkan.";
+  return "Menunggu proses lokal. Status diperbarui otomatis.";
 }
 
-/** Follow one document through the exact 10-step PPT reference flow and the Read -> Learn -> Release loop. */
-export function FlowPage({ token, user, onNavigate }: Props) {
+/** Keep the draft editor isolated from the authenticated trace and real file actions. */
+export function FlowPage(props: Props) {
+  const [inspect,setInspect] = useState(false);
+  const scope = JSON.stringify([props.user.tenant_id,props.user.user_id]);
+  if (!inspect) return <WorkflowStudio key={scope} scope={scope} onDocuments={() => setInspect(true)}/>;
+  return <DocumentTrace key={scope} {...props} onBack={() => setInspect(false)}/>;
+}
+
+function DocumentTrace({ token, user, onNavigate, onBack }: Props & {onBack: () => void}) {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [flow, setFlow] = useState<DocumentFlow | null>(null);
@@ -71,7 +81,7 @@ export function FlowPage({ token, user, onNavigate }: Props) {
         if (!active) return;
         setFlow(next);
         setError(null);
-        if (next.steps.some((s) => s.state === "waiting")) {
+        if (["queued","processing"].includes(next.status)) {
           timer = window.setTimeout(load, POLL_MS);
         }
       } catch (err) {
@@ -121,9 +131,10 @@ export function FlowPage({ token, user, onNavigate }: Props) {
     <div className="flow-page">
       <div className="page-intro">
         <div>
-          <h1 className="page-title">Document Flow (10 Steps &amp; Model Loop)</h1>
+          <button type="button" className="btn btn-sm" onClick={onBack}>Kembali ke kanvas</button>
+          <h1 className="page-title">Jejak dokumen</h1>
           <p className="page-lead">
-            Trace one document across the reference architecture: 5 reading steps (only OCR runs on GPU), 5 understanding and rule-validation steps on CPU, and its link to Officer Review, Label Store, and Model Registry.
+            Data berasal dari pekerjaan yang tercatat. Perubahan pada kanvas tidak mengubah pemrosesan berkas.
           </p>
         </div>
         {flow && (
@@ -137,7 +148,7 @@ export function FlowPage({ token, user, onNavigate }: Props) {
       <div className="flow-picker">
         <div className="field-group">
           <label className="field-label" htmlFor="flow-document">
-            Select a document to trace
+            Pilih dokumen
           </label>
           <select
             id="flow-document"
@@ -165,7 +176,7 @@ export function FlowPage({ token, user, onNavigate }: Props) {
               onChange={(e) => void handleFile(e.target.files?.[0])}
             />
             <label htmlFor="flow-upload" className="btn btn-primary file-trigger-label" aria-disabled={uploading}>
-              {uploading ? "Uploading..." : "Upload PDF or image"}
+              {uploading ? "Uploading..." : "Unggah PDF atau gambar"}
             </label>
           </>
         )}
@@ -183,18 +194,19 @@ export function FlowPage({ token, user, onNavigate }: Props) {
       )}
       {!flow && !error && selectedId && (
         <div className="state-box" role="status">
-          Loading 10-step document trace...
+          Memuat jejak dokumen...
         </div>
       )}
       {!selectedId && !error && (
         <div className="state-box">
-          No documents uploaded yet. Upload a PDF or image to follow its 10-step journey here.
+          Unggah PDF atau gambar untuk melihat jejak pemrosesannya.
         </div>
       )}
 
       {flow && (
         <div className="flow-canvas">
           <TenStepTimeline summary={ingestSummary(flow)} steps={flow.steps} />
+          <AgentProcessing key={flow.document_id + flow.status} token={token} user={user} documentId={flow.document_id} />
 
           {flow.loop_trace && (
             <DocumentLoopMap
@@ -208,10 +220,10 @@ export function FlowPage({ token, user, onNavigate }: Props) {
 
           <section className="flow-panel" aria-label="Extracted document values">
             <div className="flow-panel-head">
-              <h2>Extracted from this document</h2>
+              <h2>Hasil ekstraksi</h2>
               {onNavigate && (
                 <button type="button" className="btn btn-sm" onClick={() => onNavigate("dokumen")}>
-                  View images &amp; evidence in Documents
+                  Lihat bukti di Dokumen
                 </button>
               )}
             </div>

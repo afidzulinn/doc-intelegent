@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "DocIntel · Ambang tinjauan pada e5805da",
+    "output": ".archify/architecture-docintel-20261216-101344/mutu.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/afidzulinn/doc-intelegent.git",
+      "revision": "e5805da13b0c41b41286e815866688cb6eee9c94",
+      "link_mode": "local-only"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "officer",
+      "type": "frontend",
+      "label": "Petugas",
+      "sublabel": "Koreksi atau audit",
+      "sources": [
+        {
+          "path": "web/src/api/client.ts",
+          "line": 192,
+          "end_line": 209
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "type": "security",
+      "label": "API tinjauan",
+      "sublabel": "doc:review",
+      "sources": [
+        {
+          "path": "app/routes/review.py",
+          "line": 66,
+          "end_line": 103
+        },
+        {
+          "path": "app/routes/review.py",
+          "line": 185,
+          "end_line": 205
+        },
+        {
+          "path": "app/routes/review.py",
+          "line": 320,
+          "end_line": 343
+        }
+      ]
+    },
+    {
+      "id": "labels",
+      "type": "database",
+      "label": "Label",
+      "sublabel": "Versi per nilai",
+      "sources": [
+        {
+          "path": "app/ml_loop.py",
+          "line": 446,
+          "end_line": 514
+        }
+      ]
+    },
+    {
+      "id": "owner",
+      "type": "frontend",
+      "label": "Panel AutoML",
+      "sublabel": "Aksi pengguna",
+      "sources": [
+        {
+          "path": "web/src/api/ops.ts",
+          "line": 203,
+          "end_line": 246
+        }
+      ]
+    },
+    {
+      "id": "ops",
+      "type": "security",
+      "label": "API model",
+      "sublabel": "doc:review",
+      "sources": [
+        {
+          "path": "app/routes/ml.py",
+          "line": 50,
+          "end_line": 98
+        }
+      ]
+    },
+    {
+      "id": "train",
+      "type": "backend",
+      "label": "Cari ambang",
+      "sublabel": "Data latih",
+      "sources": [
+        {
+          "path": "app/ml_loop.py",
+          "line": 995,
+          "end_line": 1048
+        },
+        {
+          "path": "app/ml_loop.py",
+          "line": 1154,
+          "end_line": 1230
+        }
+      ]
+    },
+    {
+      "id": "test",
+      "type": "backend",
+      "label": "Evaluasi",
+      "sublabel": "Label uji dan arsip",
+      "sources": [
+        {
+          "path": "app/ml_loop.py",
+          "line": 1049,
+          "end_line": 1131
+        }
+      ]
+    },
+    {
+      "id": "shadow",
+      "type": "backend",
+      "label": "Pembanding",
+      "sublabel": "Simulasi ambang",
+      "sources": [
+        {
+          "path": "app/ml_loop.py",
+          "line": 1296,
+          "end_line": 1334
+        },
+        {
+          "path": "app/ml_loop.py",
+          "line": 1337,
+          "end_line": 1427
+        },
+        {
+          "path": "app/ml_loop.py",
+          "line": 1463,
+          "end_line": 1514
+        }
+      ]
+    },
+    {
+      "id": "reg",
+      "type": "database",
+      "label": "Registri",
+      "sublabel": "Versi aktif",
+      "sources": [
+        {
+          "path": "app/ml_loop.py",
+          "line": 1628,
+          "end_line": 1702
+        },
+        {
+          "path": "app/ml_loop.py",
+          "line": 1716,
+          "end_line": 1796
+        }
+      ]
+    },
+    {
+      "id": "deploy",
+      "type": "backend",
+      "label": "Keputusan rilis",
+      "sublabel": "Cek prasyarat",
+      "sources": [
+        {
+          "path": "app/ml_loop.py",
+          "line": 1649,
+          "end_line": 1695
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "officer-to-review",
+      "from": "officer",
+      "to": "review",
+      "label": "verifikasi"
+    },
+    {
+      "id": "review-to-labels",
+      "from": "review",
+      "to": "labels",
+      "label": "simpan"
+    },
+    {
+      "id": "owner-to-ops",
+      "from": "owner",
+      "to": "ops",
+      "label": "perintah"
+    },
+    {
+      "id": "ops-to-train",
+      "from": "ops",
+      "to": "train",
+      "label": "mulai"
+    },
+    {
+      "id": "train-to-labels",
+      "from": "train",
+      "to": "labels",
+      "label": "baca latih"
+    },
+    {
+      "id": "train-to-test",
+      "from": "train",
+      "to": "test",
+      "label": "kandidat"
+    },
+    {
+      "id": "test-to-labels",
+      "from": "test",
+      "to": "labels",
+      "label": "baca uji"
+    },
+    {
+      "id": "ops-to-shadow",
+      "from": "ops",
+      "to": "shadow",
+      "label": "jika lulus"
+    },
+    {
+      "id": "ops-to-deploy",
+      "from": "ops",
+      "to": "deploy",
+      "label": "promosi"
+    },
+    {
+      "id": "deploy-to-reg",
+      "from": "deploy",
+      "to": "reg",
+      "label": "aktifkan"
+    },
+    {
+      "id": "ops-to-reg",
+      "from": "ops",
+      "to": "reg",
+      "label": "pulihkan"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Data",
+      "items": [
+        "Verifikasi dan audit menghasilkan label terversi. Pembagian lama berdasarkan ID dokumen."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Batas eksperimen",
+      "items": [
+        "Kandidat menggunakan ambang skor. Pembanding memakai nilai yang sudah diekstrak."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Kendali rilis",
+      "items": [
+        "Pada revisi ini status shadow saja dapat melewati gerbang kedua. Perbaikan lokal ada di peta kode."
+      ]
+    }
+  ]
+}

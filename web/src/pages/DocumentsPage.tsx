@@ -16,6 +16,7 @@ import {
 } from "../api/client";
 import { EvidenceModal, EvidenceTarget } from "../components/EvidenceModal";
 import { FieldsTable } from "../components/FieldsTable";
+import { AgentProcessing } from "../components/AgentProcessing";
 import { LessonsPanel } from "../components/LessonsPanel";
 import {
   DetectedTablesSection,
@@ -383,12 +384,12 @@ export function DocumentsPage({ token, user }: Props) {
       {/* Compact Dashboard Header */}
       <div className="workbench-bar">
         <div className="workbench-heading-group">
-          <h1 className="page-title">Document Extraction Dashboard</h1>
+          <h1 className="page-title">Ekstraksi dokumen</h1>
           <span className="workbench-count mono-num">
-            {documents.length} {documents.length === 1 ? "file" : "files"}
-            {readyDocsCount > 0 ? ` · ${readyDocsCount} ready` : ""}
-            {reviewDocsCount > 0 ? ` · ${reviewDocsCount} need review` : ""}
-            {avgProcessingMs !== null ? ` · avg ${avgSpeed.seconds} (${avgSpeed.msText})` : ""}
+            {documents.length} berkas
+            {readyDocsCount > 0 ? ` · ${readyDocsCount} siap` : ""}
+            {reviewDocsCount > 0 ? ` · ${reviewDocsCount} perlu tinjauan` : ""}
+            {avgProcessingMs !== null ? ` · rata-rata ${avgSpeed.seconds} (${avgSpeed.msText})` : ""}
           </span>
         </div>
 
@@ -399,7 +400,7 @@ export function DocumentsPage({ token, user }: Props) {
             aria-expanded={showQuality}
             onClick={() => setShowQuality((v) => !v)}
           >
-            {showQuality ? "Hide accuracy" : "How accurate?"}
+            {showQuality ? "Tutup pengukuran" : "Lihat ketepatan"}
           </button>
 
           {hasActiveJobs && (
@@ -409,12 +410,12 @@ export function DocumentsPage({ token, user }: Props) {
               aria-pressed={autoPollEnabled}
               onClick={() => setAutoPollEnabled((v) => !v)}
             >
-              {autoPollEnabled ? "Pause Polling" : "Resume Polling"}
+              {autoPollEnabled ? "Jeda pembaruan" : "Lanjutkan pembaruan"}
             </button>
           )}
 
           <button type="button" className="btn" onClick={() => void loadList(false)}>
-            Refresh
+            Perbarui
           </button>
 
           {canUpload && (
@@ -433,7 +434,7 @@ export function DocumentsPage({ token, user }: Props) {
                 }}
               />
               <label htmlFor="batch-upload-files" className="btn btn-primary file-trigger-label">
-                {uploading ? "Processing..." : uploadMode === "batch" ? "+ Upload Batch" : "+ Upload Document"}
+                {uploading ? "Processing..." : uploadMode === "batch" ? "+ Unggah banyak berkas" : "+ Unggah dokumen"}
               </label>
             </>
           )}
@@ -514,7 +515,7 @@ export function DocumentsPage({ token, user }: Props) {
             >
               <div className="upload-dropzone-copy">
                 <strong>Upload a document to read right away</strong>
-                <span>KTP, Family Card (KK), NPWP, certificates, invoices, letters, or general files (PDF, PNG, JPG, DOCX, XLSX).</span>
+                <span>KTP, KK, NPWP, sertifikat, faktur, surat, atau dokumen lain dalam format PDF, PNG, JPG, DOCX, XLSX.</span>
               </div>
               <div className="upload-mode-bar">
                 <div className="segmented-group" role="group" aria-label="Document upload mode">
@@ -538,12 +539,12 @@ export function DocumentsPage({ token, user }: Props) {
               </div>
               <p className="upload-mode-caption">
                 {uploadMode === "single"
-                  ? "Single mode (linear): pick 1 file to read and inspect immediately."
-                  : "Batch mode (serial/parallel): pick multiple files at once to fill the local processing queue."}
+                  ? "Pilih satu berkas untuk langsung diperiksa."
+                  : "Pilih beberapa berkas untuk diproses dalam antrean lokal."}
               </p>
               <div className="upload-dropzone-actions">
                 <label htmlFor="batch-upload-files" className="btn btn-primary btn-sm file-trigger-label">
-                  {uploading ? "Uploading..." : uploadMode === "batch" ? "Choose Multiple Files" : "Choose 1 File"}
+                  {uploading ? "Uploading..." : uploadMode === "batch" ? "Pilih beberapa berkas" : "Pilih satu berkas"}
                 </label>
                 <label htmlFor="mark-demo-checkbox" className="upload-demo-check">
                   <input
@@ -588,12 +589,12 @@ export function DocumentsPage({ token, user }: Props) {
             </div>
 
             <label htmlFor="doc-search-input" className="visually-hidden">
-              Search filename
+              Cari nama berkas
             </label>
             <input
               id="doc-search-input"
               type="search"
-              placeholder="Search filename..."
+              placeholder="Cari nama berkas..."
               className="field-input field-input-compact"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -615,8 +616,8 @@ export function DocumentsPage({ token, user }: Props) {
           {!loadingList && !listError && filteredDocuments.length === 0 && (
             <div style={{ padding: "20px 16px", fontSize: "0.86rem", color: "var(--text-secondary)" }}>
               {documents.length === 0
-                ? "No files in this workspace yet. Click + Upload Document in the top right to start."
-                : "No files match the current filter."}
+                ? "Belum ada berkas. Pilih Unggah dokumen untuk mulai."
+                : "Tidak ada berkas yang cocok dengan filter."}
             </div>
           )}
 
@@ -678,7 +679,7 @@ export function DocumentsPage({ token, user }: Props) {
           )}
 
           {!loadingDetail && !detailError && !detail && (
-            <div className="state-box">Select a file on the left to inspect its extracted values and source pages.</div>
+            <div className="state-box">Pilih berkas di sebelah kiri untuk memeriksa nilai dan halaman sumber.</div>
           )}
 
           {!loadingDetail && detail && (
@@ -702,7 +703,7 @@ export function DocumentsPage({ token, user }: Props) {
                       disabled={exportBusy !== null}
                       onClick={() => void handleExport("json")}
                     >
-                      {exportBusy === "json" ? "Downloading..." : "Download JSON"}
+                      {exportBusy === "json" ? "Mengunduh..." : "Unduh JSON"}
                     </button>
                     <button
                       type="button"
@@ -710,7 +711,7 @@ export function DocumentsPage({ token, user }: Props) {
                       disabled={exportBusy !== null}
                       onClick={() => void handleExport("csv")}
                     >
-                      {exportBusy === "csv" ? "Downloading..." : "Download CSV"}
+                      {exportBusy === "csv" ? "Mengunduh..." : "Unduh CSV"}
                     </button>
                     <button
                       type="button"
@@ -783,7 +784,7 @@ export function DocumentsPage({ token, user }: Props) {
                     aria-pressed={resultTab === "extracted"}
                     onClick={() => setResultTab("extracted")}
                   >
-                    Extracted Fields
+                    Hasil ekstraksi
                   </button>
                   <button
                     type="button"
@@ -793,7 +794,7 @@ export function DocumentsPage({ token, user }: Props) {
                     aria-pressed={resultTab === "text"}
                     onClick={() => setResultTab("text")}
                   >
-                    Full Text ({detail.pages.length})
+                    Teks lengkap ({detail.pages.length})
                   </button>
                   <button
                     type="button"
@@ -803,7 +804,7 @@ export function DocumentsPage({ token, user }: Props) {
                     aria-pressed={resultTab === "json"}
                     onClick={() => setResultTab("json")}
                   >
-                    JSON &amp; Technical
+                    JSON dan data teknis
                   </button>
                 </div>
 
@@ -813,6 +814,9 @@ export function DocumentsPage({ token, user }: Props) {
                   </div>
                 )}
               </div>
+
+              {detail.active_version_id && <AgentProcessing token={token} user={user}
+                documentId={detail.document_id} versionId={detail.active_version_id} />}
 
               {/* Optional Replace Version Drawer */}
               {canUpload && showVersionForm && (
@@ -867,7 +871,7 @@ export function DocumentsPage({ token, user }: Props) {
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px" }}>
                     <div className="field-group">
                       <label htmlFor="review-new-value" className="field-label">
-                        Verified value
+                        Nilai terverifikasi
                       </label>
                       <input
                         id="review-new-value"
@@ -904,11 +908,11 @@ export function DocumentsPage({ token, user }: Props) {
                         onChange={(e) => setIsAuditSample(e.target.checked)}
                         style={{ width: "15px", height: "15px" }}
                       />
-                      Mark as random audit sample (unbiased accuracy tracking)
+                      Tandai sebagai sampel audit acak
                     </label>
                     <div style={{ display: "flex", gap: "6px" }}>
                       <button type="submit" className="btn btn-primary btn-sm" disabled={reviewBusy}>
-                        {reviewBusy ? "Saving..." : "Save"}
+                        {reviewBusy ? "Menyimpan..." : "Simpan"}
                       </button>
                       <button type="button" className="btn btn-sm" onClick={() => setEditingTarget(null)}>
                         Cancel
@@ -925,7 +929,7 @@ export function DocumentsPage({ token, user }: Props) {
                     <div>
                       <div className="section-header-inline">
                         <h3 className="panel-title" style={{ margin: 0 }}>
-                          Structured fields ({detail.fields.length})
+                          Nilai terstruktur ({detail.fields.length})
                         </h3>
                         {activeSchemaVersion && <span className="section-caption mono-num">Schema {activeSchemaVersion}</span>}
                         {canReview && (
@@ -934,7 +938,7 @@ export function DocumentsPage({ token, user }: Props) {
                             className="btn btn-sm"
                             onClick={() => setTeachTarget({ documentId: detail.document_id, filename: detail.filename, pageCount: detail.page_count, pageNum: 1 })}
                           >
-                            Add field from page
+                            Tambah kolom dari halaman
                           </button>
                         )}
                       </div>

@@ -24,15 +24,20 @@ dependencies = [
     "pymupdf>=1.24.0",
     "reportlab>=4.0.0",
     "pillow>=10.3.0",
-    "opencv-python>=4.9.0",
-    "paddlepaddle>=3.0.0",
-    "paddleocr>=3.0.0",
+    "numpy==1.26.4",
+    "opencv-python==4.10.0.84",
+    "paddlepaddle==3.3.1",
+    "paddleocr==3.7.0",
+    "paddlex==3.7.2",
+    "langgraph==1.3.3; python_version >= '3.11'",
+    "langgraph==1.0.10; python_version < '3.11'",
     "rapidfuzz>=3.8.0",
     "httpx>=0.27.0",
     "psutil>=5.9.0",
 ]
 
 [project.optional-dependencies]
+torch = ["torch==2.5.1"]
 dev = [
     "pytest>=7.4.0",
     "pytest-asyncio>=0.21.0",

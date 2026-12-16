@@ -25,6 +25,16 @@ router = APIRouter()
 _PURE_NIK_RE = re.compile(r"^\d{16}$")
 
 
+def _check_reviewed_identifier(s: Session, version_id: str, value: str | None) -> None:
+    from app.agentic.observation import nik_problem
+
+    if nik_problem(value, None) and s.scalar(text("""
+        SELECT EXISTS (SELECT 1 FROM agent_runs WHERE version_id = :vid
+                       AND summary->>'mode' IN ('active', 'assisted'))
+    """), {"vid": version_id}):
+        raise HTTPException(422, "Periksa kembali 16 digit NIK pada dokumen sumber")
+
+
 def _mark_ready_if_verification_complete(s: Session, document_id: str) -> None:
     rem_verify = s.execute(
         text(
@@ -32,6 +42,10 @@ def _mark_ready_if_verification_complete(s: Session, document_id: str) -> None:
             SELECT
               (SELECT count(*) FROM extracted_fields WHERE document_id = :did AND is_active = true AND status = 'perlu_verifikasi')
               + (SELECT count(*) FROM kk_members WHERE document_id = :did AND is_active = true AND status = 'perlu_verifikasi')
+              + (SELECT count(*) FROM review_history h JOIN documents d
+                    ON d.id = h.document_id AND d.active_version_id = h.version_id
+                 WHERE d.id = :did AND h.target_type = 'agent_run'
+                   AND h.reason IN ('reject', 'unreadable', 'request_copy'))
             """
         ),
         {"did": document_id},
@@ -117,7 +131,7 @@ def apply_field_review(
             SELECT id, version_id, field_name, field_value, is_sensitive, status, confidence,
                    page_num, bbox_json, schema_version, ocr_engine
             FROM extracted_fields
-            WHERE id = :tid AND document_id = :did
+            WHERE id = :tid AND document_id = :did AND is_active
             """
         ),
         {"tid": req.target_id, "did": document_id},
@@ -125,6 +139,8 @@ def apply_field_review(
     if row is None:
         raise HTTPException(status_code=404, detail="Field tidak ditemukan")
 
+    if row.field_name == "nik":
+        _check_reviewed_identifier(s, row.version_id, req.new_value)
     doc_type_snap = _snapshot_document_type(s, document_id)
     is_sens = bool(row.is_sensitive)
 
@@ -231,13 +247,15 @@ def _review_doc_type(s: Session, document_id: str, doc_type: str) -> dict[str, A
                     WHEN :nv IN ('ktp', 'kk', 'npwp') THEN 'sensitive_pii'
                     ELSE sensitivity
                 END,
-                status = 'ready', updated_at = now()
+                status = 'needs_review', updated_at = now()
             WHERE id = :did
             """
         ),
         {"nv": doc_type, "did": document_id},
     )
-    return {"document_id": document_id, "doc_type": doc_type, "status": "ready"}
+    _mark_ready_if_verification_complete(s, document_id)
+    status = s.scalar(text("SELECT status FROM documents WHERE id = :did"), {"did": document_id})
+    return {"document_id": document_id, "doc_type": doc_type, "status": status}
 
 
 def _review_member(
@@ -251,7 +269,7 @@ def _review_member(
             """
             SELECT id, version_id, row_index, nik, status, confidence, page_num, bbox_json, schema_version, ocr_engine
             FROM kk_members
-            WHERE id = :tid AND document_id = :did
+            WHERE id = :tid AND document_id = :did AND is_active
             """
         ),
         {"tid": req.target_id, "did": document_id},
@@ -261,6 +279,7 @@ def _review_member(
 
     candidate_nik = req.new_value.strip()
     updated_nik = candidate_nik if _PURE_NIK_RE.fullmatch(candidate_nik) else row.nik
+    _check_reviewed_identifier(s, row.version_id, candidate_nik or row.nik)
     doc_type_snap = _snapshot_document_type(s, document_id)
 
     s.execute(

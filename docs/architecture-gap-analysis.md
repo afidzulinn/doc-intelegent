@@ -1,5 +1,7 @@
 # Analisis kesenjangan arsitektur
 
+Dokumen ini mencatat kondisi awal November 2026. Untuk penilaian ulang worker, OCR, tinjauan, pembelajaran dan pemrosesan dwibahasa pada 16 Desember 2026, lihat [audit OCR adaptif](agentic-ocr/README.md#2-hasil-audit-fondasi) dan [ADR 0007](architecture-decisions/0007-ocr-adaptif.md).
+
 Tanggal: 27 November 2026. Acuan: prompt induk "Universal On-Premise Intelligent Document Processing Platform" (selanjutnya "prompt induk"). Titik awal: repo pada commit `c19d983` ditambah perubahan yang belum di-commit.
 
 ## Ringkasan

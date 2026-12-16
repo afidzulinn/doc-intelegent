@@ -3,11 +3,11 @@ import { DocumentFlow, FlowLoopTrace, FlowState, FlowStep } from "../api/flow";
 import { formatPercent, plainDuration } from "../labels";
 
 const STATE_LABELS: Record<FlowState, string> = {
-  done: "Done",
-  skipped: "Skipped",
-  attention: "Needs attention",
-  waiting: "In progress",
-  idle: "Not started",
+  done: "Selesai",
+  skipped: "Dilewati",
+  attention: "Perlu dicek",
+  waiting: "Dalam proses",
+  idle: "Belum mulai",
 };
 
 function TimelineRow({
@@ -44,7 +44,7 @@ function TimelineRow({
                     {STATE_LABELS[step.state]}
                   </span>
                   <span className={`flow-compute-tag${isGpu ? " flow-compute-gpu" : ""}`}>
-                    {isGpu ? "GPU" : "CPU"}
+                    {isGpu ? "OCR" : "CPU"}
                   </span>
                 </div>
                 <h3 className={`flow-node-title${isGpu ? " flow-node-title-gpu" : ""}`}>{step.title}</h3>
@@ -67,7 +67,7 @@ interface TenStepProps {
   steps: FlowStep[];
 }
 
-/** Exact Slide 5 two-row 10-step timeline ("Of ten steps, only OCR uses the GPU"). */
+/** The fixed step key ocr_gpu identifies the optional imaging lane in the legacy API. */
 export function TenStepTimeline({ summary, steps }: TenStepProps) {
   const reading = steps.filter((s) => s.phase === "pembacaan");
   const checking = steps.filter((s) => s.phase === "pemahaman");
@@ -78,36 +78,36 @@ export function TenStepTimeline({ summary, steps }: TenStepProps) {
     <section className="flow-sheet" aria-label="10-step processing timeline">
       <header className="flow-sheet-head">
         <div>
-          <h2>Of ten steps, only OCR uses the GPU</h2>
+          <h2>Jejak pemrosesan per versi</h2>
           <p className="flow-sheet-summary">{summary}</p>
         </div>
         <div className="flow-legend" aria-label="Stage legend">
           <span className="flow-legend-item">
             <i className="flow-legend-dot flow-legend-dot-gpu" aria-hidden="true" />
-            GPU stage (OCR)
+            Jalur OCR
           </span>
           <span className="flow-legend-item">
             <i className="flow-legend-dot flow-legend-dot-done" aria-hidden="true" />
-            Done (CPU)
+            Selesai
           </span>
           <span className="flow-legend-item">
             <i className="flow-legend-dot flow-legend-dot-warn" aria-hidden="true" />
-            Needs attention
+            Perlu dicek
           </span>
           <span className="flow-legend-item">
             <i className="flow-legend-dot flow-legend-dot-skip" aria-hidden="true" />
-            Skipped
+            Dilewati
           </span>
         </div>
       </header>
 
       <div className="flow-rows">
-        <TimelineRow eyebrow="Reading (Steps 1 to 5)" steps={fallbackReading} />
-        <TimelineRow eyebrow="Understanding and checking (Steps 6 to 10)" steps={fallbackChecking} />
+        <TimelineRow eyebrow="Pembacaan halaman" steps={fallbackReading} />
+        <TimelineRow eyebrow="Ekstraksi, pemeriksaan, dan status" steps={fallbackChecking} />
       </div>
 
       <p className="flow-sheet-foot">
-        Each document version is published in one atomic transaction. Completed pages are checkpointed encrypted in PostgreSQL so an interrupted job resumes without re-reading.
+        Berkas halaman disimpan terenkripsi di penyimpanan lokal. PostgreSQL mencatat lokasi dan statusnya agar worker bisa melanjutkan pekerjaan.
       </p>
     </section>
   );
@@ -130,9 +130,9 @@ export function DocumentLoopMap({ flow, trace, onNavigate, onExport, exportBusy 
     <section className="flow-sheet" aria-label="Document position in the Read, Learn, and Release loop">
       <header className="flow-sheet-head">
         <div>
-          <h2>How this file moves through Read, Learn, and Release</h2>
+          <h2>Dokumen, umpan balik, dan rilis</h2>
           <p className="flow-sheet-summary">
-            Officers review only flagged values and random spot checks, while label versioning, drift monitoring, two-gate checks, and rollback run automatically.
+            Pemrosesan satu dokumen berakhir saat status ditetapkan. Audit dan perubahan ambang berjalan terpisah atas tindakan pengguna berizin.
           </p>
         </div>
       </header>
@@ -143,43 +143,43 @@ export function DocumentLoopMap({ flow, trace, onNavigate, onExport, exportBusy 
           <div className="flow-loop-col-head">
             <span className="flow-loop-num">1</span>
             <div>
-              <h3>Read</h3>
-              <p>Runs on every uploaded document</p>
+              <h3>Pemrosesan</h3>
+              <p>Per dokumen</p>
             </div>
           </div>
 
           <div className="flow-diagram-stack">
             <div className="flow-box flow-box-active">
-              <div className="flow-box-title">OCR pipeline</div>
+              <div className="flow-box-title">Konfigurasi saat ini</div>
               <div className="flow-box-body">
-                Live model: <strong>{trace.live_model_version}</strong> ({trace.ocr_summary}).
+                Versi aktif <strong>{trace.live_model_version}</strong> ({trace.ocr_summary}).
               </div>
             </div>
             <div className="flow-connector" aria-hidden="true" />
             <div className="flow-box">
-              <div className="flow-box-title">Rule checks</div>
+              <div className="flow-box-title">Pemeriksaan aturan</div>
               <div className="flow-box-body">
-                {trace.auto_accepted_values} passed automatically, {trace.flagged_values_open} flagged for review (threshold {Math.round(trace.live_review_threshold * 100)}%).
+                {trace.auto_accepted_values} diterima otomatis, {trace.flagged_values_open} menunggu verifikasi (ambang saat ini {Math.round(trace.live_review_threshold * 100)}%).
               </div>
             </div>
             <div className="flow-connector" aria-hidden="true" />
             <div className={`flow-box${needsReview ? " flow-box-highlight" : ""}`}>
-              <div className="flow-box-title">Officer review</div>
+              <div className="flow-box-title">Verifikasi petugas</div>
               <div className="flow-box-body">
                 {needsReview
-                  ? `${trace.flagged_values_open} flagged values waiting for officer verification with source image crops.`
+                  ? `${trace.flagged_values_open} nilai perlu dicek. Periksa juga status dokumen.`
                   : trace.officer_reviews_count > 0
-                    ? `${trace.officer_reviews_count} officer reviews recorded on this document.`
-                    : "No values held on the review desk."}
+                    ? `${trace.officer_reviews_count} tindakan petugas tercatat.`
+                    : "Tidak ada nilai yang menunggu verifikasi."}
               </div>
             </div>
             <div className="flow-connector" aria-hidden="true" />
             <div className={`flow-box${flow.ready_for_export ? " flow-box-ok" : ""}`}>
-              <div className="flow-box-title">Final output</div>
+              <div className="flow-box-title">Keluaran</div>
               <div className="flow-box-body">
                 {flow.ready_for_export
-                  ? "Ready to export (auto-accepted and officer-corrected values)."
-                  : "Held from full export until officer review is completed."}
+                  ? "Versi siap digunakan."
+                  : "Ekspor dari layar ini tersedia setelah dokumen siap."}
               </div>
             </div>
           </div>
@@ -187,16 +187,16 @@ export function DocumentLoopMap({ flow, trace, onNavigate, onExport, exportBusy 
           <div className="flow-loop-actions">
             {needsReview && onNavigate && (
               <button type="button" className="btn btn-primary btn-sm" onClick={() => onNavigate("tinjauan")}>
-                Open Review &amp; Audit
+                Buka tinjauan
               </button>
             )}
             {flow.ready_for_export && onExport && (
               <>
                 <button type="button" className="btn btn-sm" disabled={exportBusy} onClick={() => onExport("json")}>
-                  Download JSON
+                  Unduh JSON
                 </button>
                 <button type="button" className="btn btn-sm" disabled={exportBusy} onClick={() => onExport("csv")}>
-                  Download CSV
+                  Unduh CSV
                 </button>
               </>
             )}
@@ -208,40 +208,40 @@ export function DocumentLoopMap({ flow, trace, onNavigate, onExport, exportBusy 
           <div className="flow-loop-col-head">
             <span className="flow-loop-num">2</span>
             <div>
-              <h3>Learn</h3>
-              <p>Turns officer work into versioned training labels</p>
+              <h3>Umpan balik</h3>
+              <p>Berdasarkan hasil tinjauan</p>
             </div>
           </div>
 
           <div className="flow-diagram-stack">
             <div className="flow-box">
-              <div className="flow-box-title">Spot check</div>
+              <div className="flow-box-title">Audit acak</div>
               <div className="flow-box-body">
                 {trace.spot_checks_count > 0
-                  ? `${trace.spot_checks_count} values on this file were audited via random spot check.`
-                  : "Audits a random sample of auto-accepted values to catch errors that slip past rules."}
+                  ? `${trace.spot_checks_count} nilai diperiksa dalam audit acak.`
+                  : "Belum ada audit acak pada versi ini."}
               </div>
             </div>
             <div className="flow-connector" aria-hidden="true" />
             <div className={`flow-box${trace.labels_recorded > 0 ? " flow-box-active" : ""}`}>
-              <div className="flow-box-title">Label store</div>
+              <div className="flow-box-title">Label terverifikasi</div>
               <div className="flow-box-body">
-                {trace.labels_recorded} validated labels recorded from this file (officer fixes &amp; spot checks). Deterministic split:{" "}
-                <strong>{isGolden ? "Frozen golden holdout (never trained on)" : "AutoML train split"}</strong>.
+                {trace.labels_recorded} label tercatat. Kelompok data{" "}
+                <strong>{isGolden ? "uji terpisah" : "pelatihan"}</strong>.
               </div>
             </div>
             <div className="flow-connector" aria-hidden="true" />
             <div className="flow-box">
-              <div className="flow-box-title">Drift monitor</div>
+              <div className="flow-box-title">Pemantauan mutu</div>
               <div className="flow-box-body">
-                Tracks flag rate and spot-check error rate continuously to detect quality drift.
+                Proporsi tinjauan dan koreksi audit membantu menilai perubahan mutu.
               </div>
             </div>
             <div className="flow-connector" aria-hidden="true" />
             <div className="flow-box">
-              <div className="flow-box-title">AutoML training</div>
+              <div className="flow-box-title">Penyetelan ambang</div>
               <div className="flow-box-body">
-                Retunes review thresholds and builds a candidate version from the train split when drift or label volume triggers it.
+                Petugas berizin memulai pencarian ambang. Bobot mesin OCR tidak berubah.
               </div>
             </div>
           </div>
@@ -260,7 +260,7 @@ export function DocumentLoopMap({ flow, trace, onNavigate, onExport, exportBusy 
           <div className="flow-loop-col-head">
             <span className="flow-loop-num">3</span>
             <div>
-              <h3>Release</h3>
+              <h3>Rilis ambang</h3>
               <p>A new model goes live only after passing two gates</p>
             </div>
           </div>
@@ -269,7 +269,7 @@ export function DocumentLoopMap({ flow, trace, onNavigate, onExport, exportBusy 
             <div className="flow-box">
               <div className="flow-box-title">Gate 1: Frozen golden test set</div>
               <div className="flow-box-body">
-                Candidate must record 0 wrong values passed on the frozen golden holdout that is never used during training.
+                Bandingkan hasil ambang pada label uji terpisah. Tahan bila label kosong atau ada nilai salah yang lolos.
               </div>
             </div>
             <div className="flow-connector" aria-hidden="true" />
@@ -283,15 +283,15 @@ export function DocumentLoopMap({ flow, trace, onNavigate, onExport, exportBusy 
                     {trace.shadow_comparison.live_flagged_count} vs shadow {trace.shadow_comparison.shadow_flagged_count}).
                   </>
                 ) : (
-                  "No shadow model has compared this document yet. Shadow runs never alter live output."
+                  "Belum ada perbandingan ambang pada versi ini. Simulasi tidak mengubah hasil."
                 )}
               </div>
             </div>
             <div className="flow-connector" aria-hidden="true" />
             <div className="flow-box flow-box-ok">
-              <div className="flow-box-title">Model registry &amp; rollback</div>
+              <div className="flow-box-title">Registri dan pemulihan</div>
               <div className="flow-box-body">
-                Live version: <strong>{trace.live_model_version}</strong>. Deployed releases feed directly back into the OCR pipeline (Step 1 Read), with one-step rollback.
+                Versi aktif <strong>{trace.live_model_version}</strong>. Promosi dan pemulihan versi memerlukan tindakan pengguna berizin.
               </div>
             </div>
           </div>
@@ -299,7 +299,7 @@ export function DocumentLoopMap({ flow, trace, onNavigate, onExport, exportBusy 
           {onNavigate && (
             <div className="flow-loop-actions">
               <button type="button" className="btn btn-sm" onClick={() => onNavigate("siklus")}>
-                Manage AutoML &amp; Models
+                Buka AutoML dan model
               </button>
             </div>
           )}

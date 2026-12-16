@@ -1,0 +1,21 @@
+.agent-panel {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  padding: 16px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.agent-panel p { margin: 0; color: var(--ink-2); }
+.agent-panel summary { color: var(--brand); cursor: pointer; font-weight: 600; }
+.agent-panel details[open] summary { margin-bottom: 8px; }
+.agent-panel ol { padding-inline-start: 22px; margin-bottom: 0; }
+.agent-panel button { justify-self: start; white-space: normal; }
+.agent-candidate { display: grid; gap: 4px; padding: 12px; background: var(--sheet-2); }
+.agent-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }

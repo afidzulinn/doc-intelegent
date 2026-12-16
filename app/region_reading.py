@@ -104,7 +104,7 @@ def _words_inside(view: PageView, box: Box) -> list[OCRWord]:
     return [w for w in view.words if box[0] <= _center(w)[0] <= box[2] and box[1] <= _center(w)[1] <= box[3]]
 
 
-def _read_image_part(image: np.ndarray, box: Box) -> tuple[str, float]:
+def read_image_part(image: np.ndarray, box: Box) -> tuple[str, float]:
     x1, y1, x2, y2 = (int(round(v)) for v in box)
     crop = image[max(y1, 0) : y2, max(x1, 0) : x2]
     if crop.shape[0] < 8 or crop.shape[1] < 8:
@@ -125,7 +125,7 @@ def read_region(view: PageView, bbox_rel: Box) -> RegionRead:
         text = " ".join(w.text for line in reading_lines(inside) for w in line)
         return RegionRead(text, round(sum(w.confidence for w in inside) / len(inside), 4), _union(inside), "teks")
     if view.image is not None:
-        text, confidence = _read_image_part(view.image, box)
+        text, confidence = read_image_part(view.image, box)
         if text:
             return RegionRead(text, confidence, box, "baca_ulang")
     return RegionRead("", 0.0, None, "teks")

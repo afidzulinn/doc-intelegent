@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "studio": "node scripts/preview.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@xyflow/react": "12.12.1",
+    "lucide-react": "0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

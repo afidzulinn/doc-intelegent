@@ -1,5 +1,20 @@
 # Rencana implementasi
 
+## Evaluasi OCR adaptif pada 16 Desember 2026
+
+[Laporan dan hasil pengujian](agentic-ocr/README.md) melengkapi fase awal di bawah. Dukungan pindai pada lingkungan ini masih terbatas oleh ketersediaan bobot dan manifest.
+
+- [x] Audit ulang jalur awal, keputusan arsitektur dan pembanding E0.
+- [x] Graf lokal dengan anggaran, refleksi kemampuan dan riwayat, pengujian penghentian, pembatalan serta pemulihan NIK menggunakan pembaca tiruan.
+- [x] Pengamatan Indonesia, Inggris, campuran dan tidak diketahui serta normalisasi dengan acuan sintetis.
+- [x] Migrasi maju, RLS, bukti terenkripsi, perlindungan mode pembanding dan pengujian API di PostgreSQL sementara.
+- [x] Panel detail, tinjauan dan pemantauan dengan verifikasi build terpisah.
+- [x] Umpan balik pertama per kolom, pemisahan grup dan perbandingan kalibrasi pada data uji.
+- [x] Ablasi E0 sampai E5 untuk 60 PDF digital sintetis.
+- [ ] Uji keenam regresi tertahan dengan bobot dan manifest resmi. Ukur dampak pemulihan pada pindai berlabel dan perangkat sasaran.
+- [ ] Verifikasi alur petugas di browser, pembatasan sumber daya, rotasi kunci dan kebijakan retensi.
+- [ ] Evaluasi terpisah strategi terlatih, kalibrasi produksi, manfaat pengulangan dan VLM dengan persetujuan versi sebelum E6 dan E7.
+
 Acuan: prompt induk IDP dan [analisis kesenjangan](architecture-gap-analysis.md). Setiap fase ditutup dengan tes yang lulus. Kotak yang dicentang berarti sudah dikerjakan dan diuji; tanggal di sebelahnya adalah tanggal selesai.
 
 ## Fase 1: Penilaian repo dan pemangkasan ruang lingkup

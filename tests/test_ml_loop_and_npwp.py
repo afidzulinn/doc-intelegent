@@ -453,6 +453,17 @@ def test_export_queues_labels_and_two_gate_automl_lifecycle(pg_db: DatabaseManag
     )
     assert premature_deploy.status_code == 409
 
+    # A status change or cached summary alone does not prove a comparison was executed.
+    with pg_db.owner_session() as osess:
+        osess.execute(text("""
+            UPDATE model_versions SET status='shadow', shadow_metrics_json='{"documents_compared": 1}'
+            WHERE id=:id
+        """), {"id": cand_id})
+    h = {"Authorization": f"Bearer {tok_reviewer}"}
+    overview = client.get("/api/v1/ml/overview", headers=h).json()
+    assert not overview["shadow_summary"]["ready_to_promote"]
+    assert client.post(f"/api/v1/ml/versions/{cand_id}/deploy", headers=h).status_code == 409
+
     # 7. Gate 2 Shadow Run -> non-destructive comparison without altering live documents/fields
     with pg_db.owner_session() as osess:
         before_statuses = osess.execute(

@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { PageKey, UserProfile, fetchMe, loginApi } from "./api/client";
 import { AppShell, NavItem } from "./components/AppShell";
 import { AutoMlPage } from "./pages/AutoMlPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
-import { FlowPage } from "./pages/FlowPage";
+const FlowPage = lazy(() => import("./pages/FlowPage").then(m => ({default:m.FlowPage})));
 import { LoginPage } from "./pages/LoginPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { ReviewDeskPage } from "./pages/ReviewDeskPage";
@@ -12,29 +12,29 @@ type ThemeMode = "light" | "dark";
 
 const PAGE_META: Record<PageKey, Omit<NavItem, "key">> = {
   ringkasan: {
-    group: "Operations",
-    label: "Overview",
-    hint: "Queue status, benchmarks, capacity",
+    group: "Operasional",
+    label: "Ringkasan",
+    hint: "Antrean, pengukuran, kapasitas",
   },
   dokumen: {
-    group: "Operations",
-    label: "Documents",
-    hint: "Upload, read, and export results",
+    group: "Operasional",
+    label: "Dokumen",
+    hint: "Unggah, baca, dan ekspor",
   },
   tinjauan: {
-    group: "Operations",
-    label: "Review & Audit",
-    hint: "Flagged values and random spot checks",
+    group: "Operasional",
+    label: "Tinjauan dan audit",
+    hint: "Verifikasi dan audit acak",
   },
   siklus: {
-    group: "Quality & Models",
-    label: "AutoML & Models",
-    hint: "Drift, retrain, shadow run, release",
+    group: "Mutu dan model",
+    label: "AutoML dan model",
+    hint: "Pemantauan, simulasi, rilis",
   },
   alur: {
-    group: "Quality & Models",
-    label: "Document Flow",
-    hint: "Follow all 10 steps for one file",
+    group: "Mutu dan model",
+    label: "Studio alur",
+    hint: "Kanvas dan jejak dokumen",
   },
 };
 
@@ -110,10 +110,10 @@ export function App() {
 
   useEffect(() => {
     if (!user) {
-      document.title = "Sign In | DocIntel Local";
+      document.title = "Masuk | DocIntel Lokal";
       return;
     }
-    document.title = `${PAGE_META[activePage].label} | DocIntel Local`;
+    document.title = `${PAGE_META[activePage].label} | DocIntel Lokal`;
   }, [user, activePage]);
 
   useEffect(() => {
@@ -132,7 +132,7 @@ export function App() {
       window.sessionStorage.setItem("docintel_token", jwt);
       setToken(jwt);
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : "Failed to sign in to local session.");
+      setLoginError(err instanceof Error ? err.message : "Gagal masuk ke aplikasi lokal.");
     } finally {
       setLoginBusy(false);
     }
@@ -202,7 +202,9 @@ export function App() {
         <ReviewDeskPage token={token} user={user} onNavigate={navigateTo} />
       )}
       {activePage === "siklus" && <AutoMlPage token={token} user={user} />}
-      {activePage === "alur" && <FlowPage token={token} user={user} onNavigate={navigateTo} />}
+      {activePage === "alur" && <Suspense fallback={<p>Memuat studio alur...</p>}>
+        <FlowPage token={token} user={user} onNavigate={navigateTo} />
+      </Suspense>}
     </AppShell>
   );
 }

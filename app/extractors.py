@@ -52,6 +52,9 @@ class ExtractedFieldCandidate:
     is_sensitive: bool = False
     schema_version: str | None = None
     ocr_engine: str | None = None
+    region_reads: int = 0
+    identifier_inferred: bool = False
+    identifier_conflict: bool = False
 
 
 @dataclass
@@ -74,6 +77,7 @@ class KKMemberCandidate:
     validation_notes: str | None = None
     schema_version: str | None = None
     ocr_engine: str | None = None
+    identifier_inferred: bool = False
 
 
 PUBLIC_MARKERS = (
@@ -327,10 +331,12 @@ def extract_ktp_fields(
             bbox = _union_bbox(val_words) or _union_bbox(line)
             valid_nik = is_valid_indonesian_nik_format(compact)
             needs_reocr = not valid_nik or conf < review_threshold
+            conflicting_read = False
 
             if needs_reocr and enable_crop_reocr and page_image is not None and bbox is not None:
                 crop_txt, crop_conf = reocr_field_crop(page_image, bbox)
                 crop_compact = crop_txt.replace(" ", "")
+                conflicting_read = valid_nik and is_valid_indonesian_nik_format(crop_compact) and compact != crop_compact
                 if is_valid_indonesian_nik_format(crop_compact) and (not valid_nik or crop_conf > conf):
                     compact = crop_compact
                     conf = crop_conf
@@ -351,6 +357,8 @@ def extract_ktp_fields(
                 bbox=bbox,
                 evidence_snippet=" ".join(w.text for w in line),
                 is_sensitive=True,
+                region_reads=int(needs_reocr and enable_crop_reocr and page_image is not None and bbox is not None),
+                identifier_conflict=conflicting_read,
             )
             continue
 
@@ -475,8 +483,11 @@ def extract_ktp_fields(
             recovered = False
             if tgl_is_iso and enable_crop_reocr and page_image is not None and nik_cand.bbox is not None:
                 crop_txt, crop_conf = reocr_field_crop(page_image, nik_cand.bbox)
+                nik_cand.region_reads += 1
                 crop_compact = crop_txt.replace(" ", "").translate(AMBIGUOUS_CHAR_MAP)
                 if is_valid_indonesian_nik_format(crop_compact) and _nik_matches_birthdate(crop_compact, tgl_cand.field_value):
+                    nik_cand.identifier_inferred = crop_compact != crop_txt.replace(" ", "")
+                    nik_cand.identifier_conflict |= is_valid_indonesian_nik_format(nik_cand.field_value) and crop_compact != nik_cand.field_value
                     nik_cand.field_value = str(crop_compact)
                     nik_cand.confidence = crop_conf
                     nik_cand.status = "ditemukan" if crop_conf >= review_threshold else "perlu_verifikasi"
@@ -513,7 +524,7 @@ def extract_ktp_fields(
     return list(found.values())
 
 
-def _nik_matches_birthdate(nik: str | None, iso_date: str | None) -> bool:
+def nik_matches_birthdate(nik: str | None, iso_date: str | None) -> bool:
     if not nik or not iso_date or not PURE_16_DIGITS_RE.match(nik):
         return False
     parts = iso_date.split("-")
@@ -528,6 +539,9 @@ def _nik_matches_birthdate(nik: str | None, iso_date: str | None) -> bool:
     nik_mm = int(nik[8:10])
     nik_yy = int(nik[10:12])
     return nik_dd == dd and nik_mm == mm and nik_yy == yy
+
+
+_nik_matches_birthdate = nik_matches_birthdate
 
 
 def extract_kk_members(
@@ -612,6 +626,7 @@ def extract_kk_members(
                     row_index=row_counter,
                     nama_lengkap=nama_str,
                     nik=clean_nik,
+                    identifier_inferred=clean_nik != nik_tok.text,
                     jenis_kelamin=None,
                     tempat_lahir=None,
                     tanggal_lahir=tgl_iso,
@@ -687,6 +702,7 @@ def extract_kk_members(
                 row_index=row_idx,
                 nama_lengkap=nama_str,
                 nik=nik_str,
+                identifier_inferred=nik_str != anchor.text,
                 jenis_kelamin=jk_str,
                 tempat_lahir=tempat_str,
                 tanggal_lahir=tgl_iso or (tgl_raw or None),
@@ -747,6 +763,7 @@ def extract_kk_members_by_nik_anchor(words: list[OCRWord], page_num: int = 1) ->
                 row_index=len(members) + 1,
                 nama_lengkap=nama,
                 nik=nik,
+                identifier_inferred=nik != anchor.text,
                 jenis_kelamin=None,
                 tempat_lahir=None,
                 tanggal_lahir=tgl_iso,
@@ -895,6 +912,7 @@ def extract_npwp_fields(
                         crop_val, crop_valid = normalize_npwp_number(crop_txt)
                         if not is_valid and crop_valid:
                             norm_val = crop_val
+                            raw_val = crop_txt
                             conf = crop_conf
                             is_valid = True
                         elif is_valid and crop_valid:
@@ -913,6 +931,8 @@ def extract_npwp_fields(
                         snippet = f"{snippet} | Dua kali baca NPWP memberi hasil berbeda"
                     found["nomor_npwp"] = ExtractedFieldCandidate(
                         field_name="nomor_npwp",
+                        identifier_inferred=is_valid and _npwp_digits_only(norm_val) != _npwp_digits_only(raw_val),
+                        identifier_conflict=disagreed,
                         field_value=norm_val,
                         status=status,
                         confidence=conf,
@@ -934,6 +954,7 @@ def extract_npwp_fields(
                 found["nik"] = ExtractedFieldCandidate(
                     field_name="nik",
                     field_value=compact,
+                    identifier_inferred=compact != re.sub(r"\s+", "", raw_val),
                     status="ditemukan" if (valid_nik and conf >= review_threshold) else "perlu_verifikasi",
                     confidence=conf,
                     page_num=page_num,

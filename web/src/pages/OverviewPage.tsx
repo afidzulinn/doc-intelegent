@@ -218,14 +218,14 @@ export function OverviewPage({ token, allowedPages, onNavigate }: Props) {
     <div className="page-stack">
       <div className="page-intro">
         <div>
-          <h1 className="page-title">Operational Overview</h1>
+          <h1 className="page-title">Ringkasan operasional</h1>
           <p className="page-lead">
-            Monitor the local document queue, officer review load, measured reading accuracy, and batch processing capacity.
+            Pantau antrean dokumen, beban tinjauan, ketepatan pembacaan, dan kapasitas pemrosesan.
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
           <button type="button" className="btn btn-sm" onClick={() => void loadOverview()} disabled={loading}>
-            {loading ? "Refreshing..." : "Refresh"}
+            {loading ? "Memuat..." : "Perbarui"}
           </button>
           {allowedPages.includes("dokumen") && (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => onNavigate("dokumen")}>

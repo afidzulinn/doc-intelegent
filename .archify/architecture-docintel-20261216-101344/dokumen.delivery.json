@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "d01a28e8-b256-4eab-adf4-df4da116a981",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\omnia teknologi\\Documents\\doc-intelegent\\.archify\\architecture-docintel-20261216-101344\\dokumen.json",
+  "output": "C:\\Users\\omnia teknologi\\Documents\\doc-intelegent\\.archify\\architecture-docintel-20261216-101344\\dokumen.html",
+  "specification": {
+    "sha256": "e3b7162664063969fabd480f87fd51fae90db2bbd161815b5d56c1635b4d0e62",
+    "bytes": 6144
+  },
+  "artifact": {
+    "sha256": "0721987039df5e97abb032277852d2639cbd2c626827bb63073428ca256ef37c",
+    "bytes": 956150
+  }
+}

@@ -11,6 +11,7 @@ import {
   triggerAutoMlTrain,
 } from "../api/ops";
 import { engineLabel } from "../components/ReadingResultPanels";
+import { AgentMonitor } from "../components/AgentProcessing";
 import { formatPercent, formatSeconds, formatTimestamp, statusBadgeClass, statusLabel } from "../labels";
 
 interface Props {
@@ -191,13 +192,13 @@ export function AutoMlPage({ token, user }: Props) {
     <div className="page-stack">
       <div className="page-intro">
         <div>
-          <h1 className="page-title">AutoML, Drift &amp; Model Releases</h1>
+          <h1 className="page-title">AutoML dan rilis model</h1>
           <p className="page-lead">
-            Monitor reading quality drift, manage the Label Store and candidate tuning, and release updates through two safety gates with one-step rollback.
+            Pantau perubahan mutu, tinjau label petugas, dan uji kandidat sebelum menyetujui rilis.
           </p>
         </div>
         <button type="button" className="btn btn-sm" onClick={() => void loadOverview()} disabled={loading}>
-          {loading ? "Refreshing..." : "Refresh"}
+          {loading ? "Memuat..." : "Perbarui"}
         </button>
       </div>
 
@@ -215,6 +216,8 @@ export function AutoMlPage({ token, user }: Props) {
           This account has read-only access. Tuning, gate evaluation, release, and rollback controls are disabled.
         </div>
       )}
+
+      {canManage && !loading && <AgentMonitor token={token} />}
 
       {/* Part 2: Learn (Drift Monitor + Label Store + AutoML Tuning) */}
       <section aria-labelledby="part-learn-heading">
@@ -383,7 +386,7 @@ export function AutoMlPage({ token, user }: Props) {
               Part 3: Two-Gate Model Release
             </h2>
             <p className="section-caption">
-              A candidate never replaces production until it passes both the Frozen Golden Test Set and a parallel Shadow Run.
+              Kandidat harus lulus evaluasi data acuan dan simulasi ambang sebelum disetujui.
             </p>
           </div>
 
@@ -449,16 +452,16 @@ export function AutoMlPage({ token, user }: Props) {
               </span>
             </div>
             <p className="gate-step-desc">
-              Hard requirement: <strong>0 wrong values passed</strong> on the Frozen Golden Holdout.
+              Ambang harus diuji pada label terpisah tanpa nilai salah yang lolos.
               {focusVersion?.golden_eval
                 ? ` Candidate ${focusVersion.version_tag}: ${focusVersion.golden_eval.auto_accepted}/${focusVersion.golden_eval.total_values} auto-accepted, ${focusVersion.golden_eval.wrong_values_passed} wrong passed.`
-                : " Select a candidate below and click Run Gate 1."}
+                : " Select a candidate below and click Uji ambang."}
             </p>
           </div>
 
           <div className="gate-step" data-state={gate2State}>
             <div className="gate-step-head">
-              <h3 className="gate-step-title">Gate 2: Shadow Run</h3>
+              <h3 className="gate-step-title">Tahap 2 · Simulasi ambang tinjauan</h3>
               <span
                 className={
                   gate2State === "passed"
@@ -468,11 +471,11 @@ export function AutoMlPage({ token, user }: Props) {
                       : "badge badge-neutral"
                 }
               >
-                {gate2State === "passed" ? "Ready to Deploy" : gate2State === "active" ? "Running" : "Inactive"}
+                {gate2State === "passed" ? "Bisa ditinjau untuk rilis" : gate2State === "active" ? "Running" : "Inactive"}
               </span>
             </div>
             <p className="gate-step-desc">
-              Runs beside the live model without changing live output.
+              Simulasi ini membandingkan dua ambang pada hasil ekstraksi yang sama.
               {shadow_summary.active_version_tag
                 ? ` Version ${shadow_summary.active_version_tag}: ${shadow_summary.documents_compared} files compared, agreement ${formatPercent(shadow_summary.mean_agreement_rate, 1)} (live flag rate ${formatPercent(shadow_summary.live_flag_rate, 1)} vs shadow ${formatPercent(shadow_summary.shadow_flag_rate, 1)}).`
                 : " Start a Shadow Run on a candidate that has passed Gate 1."}
@@ -481,7 +484,7 @@ export function AutoMlPage({ token, user }: Props) {
 
           <div className="gate-step" data-state={gate3State}>
             <div className="gate-step-head">
-              <h3 className="gate-step-title">Production Release &amp; Rollback</h3>
+              <h3 className="gate-step-title">Promosi dan pemulihan versi</h3>
               <span className="badge badge-ready">Live</span>
             </div>
             <p className="gate-step-desc">
@@ -583,7 +586,7 @@ export function AutoMlPage({ token, user }: Props) {
                                   )
                                 }
                               >
-                                {busyAction === `eval-${row.id}` ? "Testing..." : "Run Gate 1"}
+                                {busyAction === `eval-${row.id}` ? "Testing..." : "Uji ambang"}
                               </button>
                               <button
                                 type="button"
@@ -602,7 +605,7 @@ export function AutoMlPage({ token, user }: Props) {
                                   )
                                 }
                               >
-                                {busyAction === `shadow-${row.id}` ? "Starting..." : "Start Shadow Run"}
+                                {busyAction === `shadow-${row.id}` ? "Starting..." : "Mulai simulasi"}
                               </button>
                               <button
                                 type="button"
@@ -610,7 +613,7 @@ export function AutoMlPage({ token, user }: Props) {
                                 disabled
                                 title={deployCheck.reason}
                               >
-                                Promote to Live
+                                Promosikan versi
                               </button>
                             </>
                           )}
@@ -629,7 +632,7 @@ export function AutoMlPage({ token, user }: Props) {
                                   )
                                 }
                               >
-                                {busyAction === `eval-${row.id}` ? "Testing..." : "Run Gate 1"}
+                                {busyAction === `eval-${row.id}` ? "Testing..." : "Uji ambang"}
                               </button>
                               <button
                                 type="button"
@@ -644,7 +647,7 @@ export function AutoMlPage({ token, user }: Props) {
                                   )
                                 }
                               >
-                                {busyAction === `deploy-${row.id}` ? "Promoting..." : "Promote to Live"}
+                                {busyAction === `deploy-${row.id}` ? "Promoting..." : "Promosikan versi"}
                               </button>
                             </>
                           )}

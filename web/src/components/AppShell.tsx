@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 
 export interface NavItem {
   key: string;
-  group: "Operations" | "Quality & Models";
+  group: "Operasional" | "Mutu dan model";
   label: string;
   hint: string;
 }
@@ -28,7 +28,7 @@ const ICON_PATHS: Record<string, string> = {
   alur: "M3 5h6v5H3zM15 14h6v5h-6zM9 7.5h3.5a2.5 2.5 0 0 1 2.5 2.5v4",
 };
 
-const GROUP_ORDER: Array<NavItem["group"]> = ["Operations", "Quality & Models"];
+const GROUP_ORDER: Array<NavItem["group"]> = ["Operasional", "Mutu dan model"];
 
 function NavIcon({ name }: { name: string }) {
   return (
@@ -122,8 +122,8 @@ export function AppShell({
             type="button"
             className="rail-collapse-btn"
             aria-expanded={!collapsed}
-            aria-label={collapsed ? "Expand navigation sidebar" : "Collapse navigation sidebar"}
-            title={collapsed ? "Expand navigation" : "Collapse navigation"}
+            aria-label={collapsed ? "Perluas bilah navigasi" : "Ciutkan bilah navigasi"}
+            title={collapsed ? "Perluas navigasi" : "Ciutkan navigasi"}
             onClick={() => setCollapsed((v) => !v)}
           >
             <CollapseIcon collapsed={collapsed} />
@@ -137,12 +137,12 @@ export function AppShell({
             aria-controls="rail-body"
             onClick={() => setMenuOpen((v) => !v)}
           >
-            {menuOpen ? "Close" : "Menu"}
+            {menuOpen ? "Tutup" : "Menu"}
           </button>
         </header>
 
         <div id="rail-body" className="rail-body">
-          <nav className="rail-nav" aria-label="Main navigation">
+          <nav className="rail-nav" aria-label="Navigasi utama">
             {groups.map((group) => (
               <div key={group.name} className="rail-group" role="group" aria-label={group.name}>
                 <span className="rail-group-label">{group.name}</span>
@@ -182,20 +182,20 @@ export function AppShell({
               <button
                 type="button"
                 className="rail-btn"
-                aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
-                title={theme === "light" ? "Dark mode" : "Light mode"}
+                aria-label={theme === "light" ? "Aktifkan mode gelap" : "Aktifkan mode terang"}
+                title={theme === "light" ? "Mode gelap" : "Mode terang"}
                 onClick={onToggleTheme}
               >
-                {collapsed ? (theme === "light" ? "Dark" : "Light") : theme === "light" ? "Dark mode" : "Light mode"}
+                {collapsed ? (theme === "light" ? "Gelap" : "Terang") : theme === "light" ? "Mode gelap" : "Mode terang"}
               </button>
               <button
                 type="button"
                 className="rail-btn"
-                aria-label="Sign out of session"
-                title="Sign out"
+                aria-label="Keluar dari sesi"
+                title="Keluar"
                 onClick={onLogout}
               >
-                Sign out
+                Keluar
               </button>
             </div>
           </div>

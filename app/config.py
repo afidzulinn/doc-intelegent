@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +31,31 @@ class Settings(BaseSettings):
     backup_retention_days: int = 30
 
     offline_mode: bool = True
+
+    agentic_ocr_enabled: bool = False
+    agentic_ocr_mode: Literal["off", "shadow", "assisted", "active"] = "shadow"
+    agent_max_refinement_rounds: int = Field(3, ge=0, le=12)
+    agent_max_actions_per_page: int = Field(12, ge=0, le=32)
+    agent_max_actions_per_document: int = Field(24, ge=0, le=128)
+    agent_max_region_retries_per_field: int = Field(2, ge=0, le=6)
+    agent_max_no_improvement_rounds: int = Field(2, ge=1, le=12)
+    agent_max_alternative_ocr_runs: int = Field(1, ge=0, le=3)
+    agent_page_timeout_seconds: float = Field(60, gt=0, le=600)
+    agent_document_timeout_seconds: float = Field(180, gt=0, le=3600)
+    agent_local_vlm_enabled: bool = False
+    agent_local_vlm_port: int | None = Field(None, ge=1024, le=65535)
+    agent_learned_policy_enabled: bool = False
+    agent_compute_weight: float = Field(0.25, ge=0, le=1)
+    agent_risk_weight: float = Field(0.5, ge=0, le=1)
+
+    @field_validator("agentic_ocr_mode", mode="before")
+    @classmethod
+    def normalize_agent_mode(cls, value: str) -> str:
+        return value.strip().lower()
+
+    @property
+    def agent_mode(self) -> str:
+        return self.agentic_ocr_mode if self.agentic_ocr_enabled else "off"
 
     paddle_cache_dir: Path = REPO_ROOT / "models" / "paddleocr"
     # One of the keys in app.ocr_engines.ENGINES. Changing it needs a restart.

@@ -26,11 +26,11 @@ export function FieldsTable({ fields, labels, canReview, onEvidence, onEdit, onT
       <table className="data-table">
         <thead>
           <tr>
-            <th>Field</th>
-            <th>Value</th>
+            <th>Kolom</th>
+            <th>Nilai</th>
             <th>Status</th>
-            <th>Confidence</th>
-            <th className="num-right">Actions</th>
+            <th>Skor pembaca</th>
+            <th className="num-right">Tindakan</th>
           </tr>
         </thead>
         <tbody>
@@ -44,9 +44,9 @@ export function FieldsTable({ fields, labels, canReview, onEvidence, onEdit, onT
               <tr key={f.id}>
                 <td>
                   <div style={{ fontWeight: 600 }}>{label}</div>
-                  <div className="section-caption">Page {f.page_num}</div>
+                  <div className="section-caption">Halaman {f.page_num}</div>
                 </td>
-                <td>{shown ? <span className="field-value">{shown}</span> : <span className="field-empty">Not found</span>}</td>
+                <td>{shown ? <span className="field-value">{shown}</span> : <span className="field-empty">Belum ditemukan</span>}</td>
                 <td>
                   <span className={statusBadgeClass(f.status)}>{statusLabel(f.status)}</span>
                 </td>
@@ -56,15 +56,15 @@ export function FieldsTable({ fields, labels, canReview, onEvidence, onEdit, onT
                 <td className="num-right">
                   <div className="table-actions" style={{ justifyContent: "flex-end" }}>
                     <button type="button" className="btn btn-sm" onClick={() => onEvidence(f)}>
-                      Evidence
+                      Lihat bukti
                     </button>
                     {canReview && (
                       <>
                         <button type="button" className="btn btn-sm" onClick={() => onEdit(f, label)}>
-                          Review
+                          Verifikasi
                         </button>
                         <button type="button" className="btn btn-sm" onClick={() => onTeach(f, label)}>
-                          Mark on page
+                          Tandai di halaman
                         </button>
                       </>
                     )}

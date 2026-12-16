@@ -129,6 +129,13 @@ class EncryptedFileStore:
         self.root_dir.mkdir(parents=True, exist_ok=True)
         self._fernet = _derive_fernet(fernet_key or settings.storage_fernet_key)
 
+    def seal(self, plaintext: bytes) -> bytes:
+        """Protect a payload stored inline in the version transaction."""
+        return self._fernet.encrypt(plaintext)
+
+    def unseal(self, ciphertext: bytes) -> bytes:
+        return self._fernet.decrypt(ciphertext)
+
     def _resolve_safe(self, rel_key: str) -> Path:
         cleaned = rel_key.replace("\\", "/").lstrip("/")
         parts = Path(cleaned).parts
@@ -142,7 +149,7 @@ class EncryptedFileStore:
         cleaned = rel_key.replace("\\", "/").lstrip("/")
         target = self._resolve_safe(cleaned)
         target.parent.mkdir(parents=True, exist_ok=True)
-        ciphertext = self._fernet.encrypt(plaintext)
+        ciphertext = self.seal(plaintext)
         tmp_target = target.with_suffix(target.suffix + ".tmp")
         tmp_target.write_bytes(ciphertext)
         os.replace(tmp_target, target)
@@ -152,7 +159,7 @@ class EncryptedFileStore:
         target = self._resolve_safe(rel_key)
         if not target.exists():
             raise FileNotFoundError(f"Encrypted object not found: {rel_key}")
-        return self._fernet.decrypt(target.read_bytes())
+        return self.unseal(target.read_bytes())
 
     def exists(self, rel_key: str) -> bool:
         try:

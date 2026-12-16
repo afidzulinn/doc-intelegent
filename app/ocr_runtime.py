@@ -184,6 +184,8 @@ def _accelerate_recognition(pipeline: Any, model_dirs: dict[str, str], recogniti
 def load_ocr() -> LoadedOcr:
     engine = active_engine()
     backend = choose_backend(engine)
+    if settings.offline_mode and backend == "paddle" and not is_installed(engine):
+        raise FileNotFoundError("Model OCR lokal belum lengkap")
     device = choose_device(backend)
     precision = choose_precision(engine, backend, device)
     return LoadedOcr(_build_pipeline(engine, backend, device, precision), engine, backend, device, precision)

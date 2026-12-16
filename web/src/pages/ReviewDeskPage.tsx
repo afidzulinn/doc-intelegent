@@ -3,6 +3,7 @@ import { FieldLabels, PageKey, UserProfile, fetchFieldLabels, submitReviewPatch 
 import { ReviewQueueItem, ReviewQueueResponse, fetchReviewQueue } from "../api/ops";
 import { ConfidenceMark } from "../components/ConfidenceMark";
 import { EvidenceModal, EvidenceTarget } from "../components/EvidenceModal";
+import { AgentProcessing } from "../components/AgentProcessing";
 import { TeachRegionModal, TeachTarget } from "../components/TeachRegionModal";
 import { docTypeLabel, formatTimestamp, humanizeFieldName, statusBadgeClass, statusLabel } from "../labels";
 
@@ -23,7 +24,7 @@ interface DraftState {
 function resolveItemLabel(item: ReviewQueueItem, labels: FieldLabels | null): string {
   if (item.target_type === "kk_member") {
     const match = item.field_name.match(/(\d+)$/);
-    return match ? `Family Card Row ${match[1]}` : item.field_label;
+    return match ? `Baris KK ${match[1]}` : item.field_label;
   }
   return labels?.fields[item.field_name] ?? humanizeFieldName(item.field_name);
 }
@@ -68,15 +69,15 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
               value: item.field_value ?? "",
               reason:
                 targetMode === "spot_check"
-                  ? "Spot check correction verified against source document"
-                  : "Verified against source document",
+                  ? "Koreksi audit sesuai dokumen sumber"
+                  : "Sesuai dokumen sumber",
               expanded: false,
             };
           }
           return next;
         });
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load officer review queue.");
+        setError(err instanceof Error ? err.message : "Antrean tinjauan gagal dimuat.");
       } finally {
         setLoading(false);
       }
@@ -104,7 +105,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
       ...prev,
       [targetId]: {
         value: prev[targetId]?.value ?? "",
-        reason: prev[targetId]?.reason ?? "Verified against source document",
+        reason: prev[targetId]?.reason ?? "Sesuai dokumen sumber",
         expanded: prev[targetId]?.expanded ?? false,
         ...patch,
       },
@@ -120,21 +121,21 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
         target_type: item.target_type,
         target_id: item.target_id,
         new_value: newValue,
-        reason: reason.trim() || "Verified against source document",
+        reason: reason.trim() || "Sesuai dokumen sumber",
         is_audit_sample: mode === "spot_check",
       });
       setNotice({
         tone: "ok",
         text:
           mode === "spot_check"
-            ? `Spot check for ${displayLabel} (${item.filename}) saved to Label Store and Drift Monitor.`
-            : `${displayLabel} (${item.filename}) approved and recorded in the audit trail.`,
+            ? `Hasil audit ${displayLabel} (${item.filename}) tercatat.`
+            : `${displayLabel} (${item.filename}) disetujui dan dicatat dalam riwayat audit.`,
       });
       await loadQueue(mode);
     } catch (err) {
       setNotice({
         tone: "error",
-        text: err instanceof Error ? err.message : "Failed to save review.",
+        text: err instanceof Error ? err.message : "Tinjauan gagal disimpan.",
       });
     } finally {
       setSubmittingId(null);
@@ -148,7 +149,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
       item,
       displayLabel,
       draft?.value ?? item.field_value ?? "",
-      draft?.reason ?? "Verified against source document"
+      draft?.reason ?? "Sesuai dokumen sumber"
     );
   }
 
@@ -158,21 +159,21 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
     <div className="page-stack">
       <div className="page-intro">
         <div>
-          <h1 className="page-title">Officer Review &amp; Audit Desk</h1>
+          <h1 className="page-title">Tinjauan dan audit</h1>
           <p className="page-lead">
-            Verify flagged values held by the system and run random spot checks on auto-accepted values to safeguard accuracy and feed model tuning.
+            Cocokkan nilai yang ditandai dengan bukti sumber. Periksa juga sampel acak dari hasil yang diterima otomatis.
           </p>
         </div>
         <button type="button" className="btn btn-sm" onClick={() => void loadQueue(mode)} disabled={loading}>
-          {loading ? "Refreshing..." : "Refresh Queue"}
+          {loading ? "Memuat..." : "Perbarui antrean"}
         </button>
       </div>
 
       {/* Label Store vs Golden Holdout Safeguard Banner */}
-      <div className="safeguard-banner" role="region" aria-label="Label Store and Golden Holdout safeguard">
+      <div className="safeguard-banner" role="region" aria-label="Pemisahan label untuk pelatihan dan evaluasi">
         <div>
-          <strong>Training Safeguard:</strong> Every approval or correction is versioned in the{" "}
-          <strong>Label Store</strong> for AutoML tuning. The <strong>Frozen Golden Set</strong> stays strictly isolated and is never used for training.
+          <strong>Riwayat verifikasi</strong>{" "}
+          Setiap persetujuan atau koreksi disimpan dengan nomor versi. Sampel uji dipisahkan dari data pelatihan.
         </div>
         {!canReview && (
           <span className="badge badge-review">Read-only mode (no review permission)</span>
@@ -181,7 +182,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
 
       {/* Accessible 2-Tab Queue Switcher */}
       <div>
-        <div className="tab-list" role="tablist" aria-label="Review queue mode">
+        <div className="tab-list" role="tablist" aria-label="Jenis antrean tinjauan">
           <button
             id="review-tab-flagged"
             type="button"
@@ -193,7 +194,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
             onClick={() => setMode("flagged")}
             onKeyDown={handleTabKeyDown}
           >
-            <span>Needs Review</span>
+            <span>Perlu tinjauan</span>
             <span className="tab-count">{queue?.total_open_flagged ?? 0}</span>
           </button>
 
@@ -208,7 +209,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
             onClick={() => setMode("spot_check")}
             onKeyDown={handleTabKeyDown}
           >
-            <span>Random Spot Check</span>
+            <span>Audit acak</span>
             <span className="tab-count">{queue?.total_eligible_spot_check ?? 0}</span>
           </button>
         </div>
@@ -236,7 +237,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
 
           {error && (
             <div className="state-box state-error" role="alert">
-              <strong>Failed to load queue.</strong> {error}
+              <strong>Antrean gagal dimuat.</strong> {error}
               <div className="state-actions">
                 <button type="button" className="btn btn-sm" onClick={() => void loadQueue(mode)}>
                   Retry
@@ -249,26 +250,26 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
             <div className="state-box">
               <strong>
                 {mode === "flagged"
-                  ? "No values are waiting for review right now."
-                  : "No auto-accepted values are eligible for spot checks yet."}
+                  ? "Antrean tinjauan kosong."
+                  : "Belum ada nilai yang dapat diaudit."}
               </strong>
               <p className="section-caption" style={{ marginTop: "4px" }}>
                 {mode === "flagged"
-                  ? "All flagged items have been handled. Switch to Random Spot Check to audit auto-accepted values, or upload new documents."
-                  : "Upload and finish reading documents first so auto-accepted values enter the random audit pool."}
+                  ? "Semua nilai yang ditandai sudah diperiksa. Buka audit acak atau unggah dokumen baru."
+                  : "Unggah dokumen untuk mulai mengumpulkan sampel audit."}
               </p>
               <div className="state-actions">
                 {mode === "flagged" ? (
                   <button type="button" className="btn btn-sm" onClick={() => setMode("spot_check")}>
-                    Open Random Spot Check
+                    Buka audit acak
                   </button>
                 ) : (
                   <button type="button" className="btn btn-sm" onClick={() => setMode("flagged")}>
-                    View Needs Review
+                    Buka tinjauan
                   </button>
                 )}
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => onNavigate("dokumen")}>
-                  Open Documents Page
+                  Buka dokumen
                 </button>
               </div>
             </div>
@@ -280,7 +281,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
                 const displayLabel = resolveItemLabel(item, fieldLabels);
                 const draft = drafts[item.target_id] ?? {
                   value: item.field_value ?? "",
-                  reason: "Verified against source document",
+                  reason: "Sesuai dokumen sumber",
                   expanded: false,
                 };
                 const busy = submittingId === item.target_id;
@@ -311,21 +312,23 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
                     </div>
 
                     <div className="review-value-box">
-                      <span className="meta-label">Extracted value</span>
+                      <span className="meta-label">Nilai terbaca</span>
                       <div className="review-value-text">
-                        {item.field_value ? item.field_value : "(not found / empty)"}
+                        {item.field_value ? item.field_value : "(belum ditemukan)"}
                       </div>
                       {item.evidence_snippet && (
-                        <p className="review-snippet">Surrounding text snippet: {item.evidence_snippet}</p>
+                        <p className="review-snippet">Konteks sumber · {item.evidence_snippet}</p>
                       )}
                     </div>
 
+                    {mode === "flagged" && <AgentProcessing token={token} user={user} documentId={item.document_id}
+                      field={item.field_name} onUse={(value) => updateDraft(item.target_id, { value })} />}
                     {mode === "flagged" ? (
                       <form onSubmit={(e) => handleFlaggedSubmit(e, item, displayLabel)} style={{ display: "grid", gap: "12px" }}>
                         <div className="review-form-grid">
                           <div className="field-group">
                             <label htmlFor={`rev-val-${item.target_id}`} className="field-label">
-                              Verified value
+                              Nilai terverifikasi
                             </label>
                             <input
                               id={`rev-val-${item.target_id}`}
@@ -339,7 +342,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
                           </div>
                           <div className="field-group">
                             <label htmlFor={`rev-reason-${item.target_id}`} className="field-label">
-                              Review note
+                              Catatan petugas
                             </label>
                             <input
                               id={`rev-reason-${item.target_id}`}
@@ -370,7 +373,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
                                 })
                               }
                             >
-                              View Source Image
+                              Lihat bukti sumber
                             </button>
                             {canReview && item.target_type === "field" && (
                               <button
@@ -390,13 +393,13 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
                                   })
                                 }
                               >
-                                Mark on Page
+                                Tandai di halaman
                               </button>
                             )}
                           </div>
 
                           <button type="submit" className="btn btn-primary btn-sm" disabled={!canReview || busy}>
-                            {busy ? "Saving..." : "Save & Approve"}
+                            {busy ? "Menyimpan..." : "Simpan dan setujui"}
                           </button>
                         </div>
                       </form>
@@ -414,7 +417,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
                             <div className="review-form-grid">
                               <div className="field-group">
                                 <label htmlFor={`spot-val-${item.target_id}`} className="field-label">
-                                  Corrected value
+                                  Nilai koreksi
                                 </label>
                                 <input
                                   id={`spot-val-${item.target_id}`}
@@ -428,7 +431,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
                               </div>
                               <div className="field-group">
                                 <label htmlFor={`spot-reason-${item.target_id}`} className="field-label">
-                                  Audit correction note
+                                  Catatan koreksi
                                 </label>
                                 <input
                                   id={`spot-reason-${item.target_id}`}
@@ -443,7 +446,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
                             </div>
                             <div className="review-action-group">
                               <button type="submit" className="btn btn-primary btn-sm" disabled={!canReview || busy}>
-                                {busy ? "Saving..." : "Save Audit Correction"}
+                                {busy ? "Menyimpan..." : "Simpan koreksi audit"}
                               </button>
                               <button
                                 type="button"
@@ -472,7 +475,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
                               })
                             }
                           >
-                            View Source Image
+                            Lihat bukti sumber
                           </button>
 
                           <div className="review-action-group">
@@ -483,7 +486,7 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
                               aria-expanded={draft.expanded}
                               onClick={() => updateDraft(item.target_id, { expanded: !draft.expanded })}
                             >
-                              Correct Value
+                              Koreksi nilai
                             </button>
                             <button
                               type="button"
@@ -494,11 +497,11 @@ export function ReviewDeskPage({ token, user, onNavigate }: Props) {
                                   item,
                                   displayLabel,
                                   item.field_value ?? "",
-                                  "Random spot check confirmed: value matches source document"
+                                  "Hasil audit sesuai dokumen sumber"
                                 )
                               }
                             >
-                              {busy ? "Saving..." : "Confirm Correct"}
+                              {busy ? "Menyimpan..." : "Konfirmasi sesuai"}
                             </button>
                           </div>
                         </div>

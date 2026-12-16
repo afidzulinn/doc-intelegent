@@ -1,5 +1,7 @@
 # DocIntel Lokal
 
+**Pembaruan 16 Desember 2026.** [OCR adaptif](docs/agentic-ocr/README.md) tersedia untuk evaluasi lokal. Mode awal OFF mempertahankan jalur utama. Lihat [perbandingan dengan fondasi awal](docs/agentic-ocr/testing-report.md) dan [panduan mengaktifkan atau memulihkan mode](docs/agentic-ocr/README.md#23-mengaktifkan-di-lingkungan-uji).
+
 DocIntel Lokal mengambil data dari dokumen fisik yang sudah dipindai maupun dari berkas digital, seluruhnya di satu mesin tanpa koneksi internet. Berkas diunggah, setiap halaman dibaca (teks asli bila ada, OCR bila berupa gambar), jenis dokumennya dikenali, nilai pentingnya diambil beserta letaknya di halaman, lalu nilai yang meragukan diserahkan ke petugas untuk dicek sebelum dipakai.
 
 Proyek ini adalah Intelligent Document Processing untuk Indonesia Eximbank: KTP, KK, NPWP, sertifikat, polis, dan dokumen lain yang tidak boleh keluar dari jaringan internal. **Tidak ada chatbot, tanya jawab, RAG, atau pencarian vektor** (lihat [ADR 0001](docs/architecture-decisions/0001-ruang-lingkup-idp.md)).
