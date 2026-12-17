@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.config import settings
+
 Kind = Literal["ktp", "kk", "npwp", "sertifikat", "dokumen_umum", "unrecognized"]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=48,
                                        pattern=r"^[a-zA-Z][a-zA-Z ._()/-]*$")]
@@ -32,7 +34,10 @@ def lookup(session: Session, kind: str) -> tuple[Rule, int]:
         SELECT policy, revision FROM workflow_rules
         WHERE tenant_id = current_setting('app.current_tenant_id') AND kind = :kind
     """), {"kind": kind}).one_or_none()
-    return (Rule.model_validate(row.policy), row.revision) if row else (Rule(), 0)
+    policy = Rule.model_validate(row.policy) if row else Rule()
+    if settings.review_locked:
+        policy.manual = True
+    return policy, row.revision if row else 0
 
 
 def save(session: Session, kind: Kind, rule: Rule, actor: str, tenant: str,

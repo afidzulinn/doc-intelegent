@@ -30,6 +30,7 @@ from app.ocr_engines import active_engine
 from app.region_reading import view_of
 from app.ocr import PageInspectionResult, crop_evidence_png
 from app.security import EncryptedFileStore
+from app.structured.v1 import REQUIRED
 
 
 IDENTITY_PAGE_MAX_WORDS = 150
@@ -215,11 +216,7 @@ def extract_version(
     if taught_templates is not None and classification.doc_type != "unrecognized":
         _apply_taught_regions(taught_templates, classification.doc_type, pages, fields, store, version_prefix)
 
-    required_fields = {
-        "ktp": ("nik",),
-        "npwp": ("nomor_npwp", "nama_wajib_pajak"),
-        "sertifikat": ("nomor_sertifikat",),
-    }.get(classification.doc_type, ())
+    required_fields = REQUIRED.get(classification.doc_type, ())
     missing_required = any(
         rf not in fields or not fields[rf][0].field_value or fields[rf][0].status == "tidak_ditemukan"
         for rf in required_fields
@@ -312,9 +309,11 @@ def publish_version(
             text(
                 """
                 INSERT INTO kk_members
-                  (id, document_id, version_id, tenant_id, is_active, row_index, nama_lengkap, nik, jenis_kelamin, tempat_lahir, tanggal_lahir, agama, pendidikan, jenis_pekerjaan, status_hubungan, row_valid, status, confidence, page_num, bbox_json, crop_storage_key, validation_notes, schema_version, ocr_engine)
+                  (id, document_id, version_id, tenant_id, is_active, row_index, nama_lengkap, nik, jenis_kelamin, tempat_lahir, tanggal_lahir, agama, pendidikan, jenis_pekerjaan, status_hubungan, row_valid, status, confidence, page_num, bbox_json, crop_storage_key, validation_notes, schema_version, ocr_engine,
+                   golongan_darah, status_perkawinan, tanggal_perkawinan, kewarganegaraan, no_paspor, no_kitap, nama_ayah, nama_ibu)
                 VALUES
-                  (:id, :did, :vid, :tid, true, :ridx, :nama, :nik, :jk, :tl, :tgl, :agama, :pend, :pek, :hub, :rval, :st, :conf, :pnum, CAST(:bbox AS jsonb), :ckey, :notes, :sver, :oeng)
+                  (:id, :did, :vid, :tid, true, :ridx, :nama, :nik, :jk, :tl, :tgl, :agama, :pend, :pek, :hub, :rval, :st, :conf, :pnum, CAST(:bbox AS jsonb), :ckey, :notes, :sver, :oeng,
+                   :blood, :married, :married_date, :citizenship, :passport, :kitap, :father, :mother)
                 """
             ),
             {
@@ -332,6 +331,14 @@ def publish_version(
                 "pend": mc.pendidikan,
                 "pek": mc.jenis_pekerjaan,
                 "hub": mc.status_hubungan,
+                "blood": mc.golongan_darah,
+                "married": mc.status_perkawinan,
+                "married_date": mc.tanggal_perkawinan,
+                "citizenship": mc.kewarganegaraan,
+                "passport": mc.no_paspor,
+                "kitap": mc.no_kitap,
+                "father": mc.nama_ayah,
+                "mother": mc.nama_ibu,
                 "rval": mc.row_valid,
                 "st": mc.status,
                 "conf": mc.confidence,

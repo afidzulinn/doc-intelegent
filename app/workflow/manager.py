@@ -33,6 +33,10 @@ def orchestrate(*, db: DatabaseManager, store: EncryptedFileStore, tenant_id: st
                 load_pages: Callable[[], list[PageInspectionResult]], cancelled: Callable[[], bool]) -> Outcome:
     # The existing reader scores each PDF layer before rasterization and reuses encrypted checkpoints.
     pages = load_pages()
+    plan = None
+    if settings.workflow_enabled and settings.review_locked:
+        from app.structured.planner import apply_plan, plan_pages
+        plan = plan_pages(pages, settings, cancelled)
 
     def taught(kind: str):
         with session_factory() as session:
@@ -40,6 +44,8 @@ def orchestrate(*, db: DatabaseManager, store: EncryptedFileStore, tenant_id: st
 
     document = extract_version(pages, store, f"{tenant_id}/{document_id}/{version_id}",
                                taught_templates=taught, review_threshold=get_active_live_threshold(db))
+    if plan is not None:
+        apply_plan(plan, document, pages, store, f"{tenant_id}/{document_id}/{version_id}")
     reading = extract_layout(pages, document) if settings.workflow_enabled else None
     result = None
     if settings.agent_mode != "off":
@@ -60,6 +66,8 @@ def orchestrate(*, db: DatabaseManager, store: EncryptedFileStore, tenant_id: st
             policy, revision = lookup(session, document.classification.doc_type)
         reasons = validate(document, reading, policy)
         summary = enrich(document, reading, policy, revision)
+        if plan is not None:
+            summary["structured"] = plan.report(settings.qwen_vl_enabled)
         summary.update(reasons=reasons, mode=settings.agent_mode, policy=policy.model_dump(),
                        attempts=len(result.state.history) if result else 0,
                        refinement=result.state.route if result else None)

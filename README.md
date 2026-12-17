@@ -1,5 +1,9 @@
 # DocIntel Lokal
 
+[Panduan penggunaan dan cara kerja (PDF)](docs/panduan/panduan-docintel.pdf) · [Berkas latihan dua halaman](docs/panduan/latihan-docintel.pdf) · [Sumber LaTeX](docs/panduan/panduan-docintel.tex)
+
+Untuk mencoba alur dari unggah hingga ekspor, siapkan ruang latihan terpisah mengikuti halaman 14, lalu ikuti contoh di halaman 5 sampai 8.
+
 ## Menjalankan seluruh aplikasi dengan Docker
 
 Gunakan kontainer Linux melalui Docker Desktop di Windows atau macOS, atau Docker Engine dengan Compose di Linux. Siapkan model satu kali pada mesin terhubung. Lewati langkah ini bila model sudah tersedia di `models/`.

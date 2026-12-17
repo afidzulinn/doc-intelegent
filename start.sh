@@ -14,10 +14,22 @@ case "${2:-}" in
     *) echo "Expected --offline" >&2; exit 2 ;;
 esac
 
-base() { docker compose -f compose.local.yaml "$@"; }
+qwen=
+if [ "${DOCINTEL_QWEN:-auto}" = 1 ] || { [ "${DOCINTEL_QWEN:-auto}" = auto ] &&
+    [ -s models/qwen3-vl-4b/Qwen3VL-4B-Instruct-Q4_K_M.gguf ] &&
+    [ -s models/qwen3-vl-4b/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf ]; }; then
+    qwen=qwen
+fi
+base() {
+    if [ -n "$qwen" ]; then
+        docker compose -f compose.local.yaml -f compose.qwen.yaml "$@"
+    else
+        docker compose -f compose.local.yaml "$@"
+    fi
+}
 gpu() { base -f compose.gpu.yaml "$@"; }
 
-base up -d --wait --wait-timeout 180 "$@" db api
+base up -d --wait --wait-timeout 180 "$@" db api $qwen
 if [ "$device" != cpu ]; then
     if gpu run --rm -T --no-deps --pull never gpu-check 2>/dev/null; then
         export DOCINTEL_SELECTION="$device"

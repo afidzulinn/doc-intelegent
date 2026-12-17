@@ -1,5 +1,7 @@
 # DocIntel Lokal dalam Docker
 
+Baca [panduan operator](../panduan/panduan-docintel.pdf) bersama [PDF latihan](../panduan/latihan-docintel.pdf). Halaman 14 menjelaskan cara memisahkan ruang latihan dari data dan aturan layanan utama.
+
 Gunakan [aplikasi lokal](http://127.0.0.1:8787/#/alur) untuk mengolah dokumen. [Kanvas luring](studio.html) menjalankan simulasi. [Peta kode](index.html), [PowerPoint V.3](OCR-benchmark-datauji-Eximbank-V.3.pptx) dan [PDF V.3](OCR-benchmark-datauji-Eximbank-V.3.pdf) mendokumentasikan fondasi dan pengukuran sebelumnya.
 
 ## 1. Menjalankan aplikasi

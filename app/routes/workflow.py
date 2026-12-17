@@ -1,5 +1,6 @@
 """Workflow rules, version-scoped human decisions and local system handoff."""
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 
 from app.api_reference import operation
@@ -8,6 +9,8 @@ from app.routes.auth import CurrentPrincipal, require_perm
 from app.routes.dependencies import Database
 from app.workflow import actions
 from app.workflow.policy import Kind, Rule, lookup, save
+from app.structured.v1 import mapping, MEMBER_COLUMNS
+from app.structured.results import approved, correct_member
 
 router = APIRouter()
 
@@ -19,7 +22,8 @@ def read_rule(kind: Kind, db: Database, principal: CurrentPrincipal) -> dict:
     require_perm(principal, "doc:read")
     with db.principal_session(principal) as session:
         rule, revision = lookup(session, kind)
-    return {"kind": kind, "policy": rule, "revision": revision,
+    return {"kind": kind, "policy": rule, "revision": revision, "mapping": mapping(kind),
+            "review_locked": settings.review_locked, "qwen_enabled": settings.qwen_vl_enabled,
             "enabled": settings.workflow_enabled, "mode": settings.agent_mode, "engine": settings.ocr_engine}
 
 
@@ -31,6 +35,8 @@ def configure(kind: Kind, rule: Rule, db: Database, principal: CurrentPrincipal,
     require_perm(principal, "doc:review")
     if not settings.workflow_enabled:
         raise HTTPException(409, "Alur lokal belum diaktifkan.")
+    if settings.review_locked:
+        rule.manual = True
     with db.principal_session(principal) as session:
         revision = save(session, kind, rule, principal.user_id, principal.tenant_id, expected_revision)
         if revision is None:
@@ -90,3 +96,56 @@ def outbox(db: Database, principal: CurrentPrincipal, queue: str | None = None,
     require_perm(principal, "doc:read")
     with db.principal_session(principal) as session:
         return {"items": actions.outbox(session, queue, limit, offset)}
+
+
+_ACCESS = ["doc:read", "pii:read_sensitive", "pii:read_unmasked", "confidential:read"]
+_structured = operation("Dokumen", "Baca kolom terverifikasi", "Hanya versi aktif yang disetujui petugas.",
+                        permission="doc:read", errors=(404, 409))
+_structured["openapi_extra"]["x-required-permissions"] = _ACCESS
+
+
+@router.get("/documents/{document_id}/structured/{version_id}", **_structured)
+def structured(document_id: str, version_id: str, db: Database, principal: CurrentPrincipal, response: Response) -> dict:
+    for permission in _ACCESS:
+        require_perm(principal, permission)
+    with db.principal_session(principal) as session:
+        row = actions.find(session, document_id, lock=True)
+        if not row:
+            raise HTTPException(404, "Dokumen tidak ditemukan.")
+        data = approved(session, document_id, version_id, row.doc_type)
+        if data is None:
+            raise HTTPException(409, "Versi aktif perlu disetujui petugas.")
+    response.headers["Cache-Control"] = "no-store"
+    db.record_audit_event(principal.user_id, "document.structured", principal.tenant_id, document_id,
+                          {"version": version_id})
+    return data
+
+
+class MemberCorrection(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, hide_input_in_errors=True)
+    column: str = Field(max_length=40)
+    value: str | None = Field(max_length=240)
+
+
+_correction = operation("Review", "Koreksi isian anggota KK", "Perubahan menahan kembali keluaran versi ini.",
+                        permission="doc:review", errors=(404, 409, 422))
+_correction["openapi_extra"]["x-required-permissions"] = [*_ACCESS, "doc:review"]
+
+
+@router.patch("/documents/{document_id}/workflow/{version_id}/members/{member_id}", **_correction)
+def edit_member(document_id: str, version_id: str, member_id: str, edit: MemberCorrection,
+                db: Database, principal: CurrentPrincipal) -> dict:
+    for permission in (*_ACCESS, "doc:review"):
+        require_perm(principal, permission)
+    if edit.column not in MEMBER_COLUMNS or edit.column == "nik" or (edit.value and not edit.value.isprintable()):
+        raise HTTPException(422, "Pilih kolom anggota yang tersedia. Gunakan verifikasi NIK untuk nomor identitas.")
+    with db.principal_session(principal) as session:
+        row = actions.find(session, document_id, lock=True)
+        if not row or row.doc_type != "kk" or row.version_id != version_id or row.version_num != row.current_version_num:
+            raise HTTPException(409, "Periksa versi KK yang aktif.")
+        if not correct_member(session, document_id, version_id, member_id, edit.column, edit.value or None,
+                              principal.user_id):
+            raise HTTPException(404, "Baris anggota tidak ditemukan.")
+    db.record_audit_event(principal.user_id, "document.member.correct", principal.tenant_id, document_id,
+                          {"version": version_id, "member": member_id, "column": edit.column})
+    return {"status": "needs_review"}

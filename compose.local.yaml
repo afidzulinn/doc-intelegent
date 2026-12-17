@@ -17,6 +17,7 @@ x-runtime: &runtime
     AGENTIC_OCR_MODE: ${DOCINTEL_MODE:-assisted}
     LOCAL_WORKSPACE_PORT: ${DOCINTEL_PORT:-8787}
     WORKFLOW_ENABLED: "true"
+    REQUIRE_HUMAN_REVIEW: ${DOCINTEL_REQUIRE_REVIEW:-true}
   volumes:
     - pg_socket:/var/run/postgresql:ro
     - pg_key:/run/db-key:ro
@@ -24,6 +25,15 @@ x-runtime: &runtime
     - ./models:/srv/docintel/models:ro
 
 services:
+  qwen-models:
+    image: python:3.11-slim-bookworm
+    profiles: ["setup"]
+    working_dir: /setup
+    command: ["python", "deploy/prepare_qwen.py"]
+    volumes:
+      - ./deploy/prepare_qwen.py:/setup/deploy/prepare_qwen.py:ro
+      - ./models:/setup/models
+
   models:
     image: python:3.11-slim-bookworm
     profiles: ["setup"]

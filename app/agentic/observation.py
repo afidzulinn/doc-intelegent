@@ -15,7 +15,7 @@ from app.ingest_pipeline import ExtractedVersion
 from app.ocr import PageInspectionResult
 from app.ocr_engines import active_engine
 
-REQUIRED = {"ktp": ("nik",), "npwp": ("nomor_npwp", "nama_wajib_pajak"), "sertifikat": ("nomor_sertifikat",)}
+from app.structured.v1 import REQUIRED
 
 
 def valid_box(page: PageInspectionResult, box: list[float] | None) -> bool:

@@ -24,6 +24,7 @@ from app.routes.auth import CurrentPrincipal, require_perm
 from app.raster_pages import read_rgb_page
 from app.routes.dependencies import Database, FileStore, Ingest
 from app.security import ValidationError, mask_nik, mask_sensitive_field
+from app.structured.v1 import MEMBER_COLUMNS
 
 router = APIRouter()
 
@@ -236,7 +237,9 @@ def _load_document_detail(
         kk_rows = s.execute(
             text(
                 """
-                SELECT id, row_index, nama_lengkap, nik, jenis_kelamin, tempat_lahir, tanggal_lahir, agama, jenis_pekerjaan, row_valid, status, confidence, page_num, bbox_json
+                SELECT id, row_index, nama_lengkap, nik, jenis_kelamin, tempat_lahir, tanggal_lahir, agama, jenis_pekerjaan, row_valid, status, confidence, page_num, bbox_json,
+                       pendidikan, status_hubungan, golongan_darah, status_perkawinan, tanggal_perkawinan,
+                       kewarganegaraan, no_paspor, no_kitap, nama_ayah, nama_ibu
                 FROM kk_members
                 WHERE document_id = :did AND is_active = true
                 ORDER BY row_index ASC
@@ -333,6 +336,8 @@ def _load_document_detail(
                 "tanggal_lahir": m.tanggal_lahir,
                 "agama": m.agama,
                 "jenis_pekerjaan": m.jenis_pekerjaan,
+                "member_fields": {k: m._mapping[k] for k in MEMBER_COLUMNS if k != "nik"}
+                                 if principal.allow_unmasked_nik else None,
                 "row_valid": m.row_valid,
                 "status": m.status,
                 "confidence": m.confidence,

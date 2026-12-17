@@ -298,7 +298,7 @@ class IngestWorker:
                     applied_preprocess=tuple(cached.get("applied_preprocess", ())),
                     transform_matrix=cached.get("transform_matrix"),
                 ))
-                if settings.agent_mode in ("assisted", "active") and cached.get("transform_matrix") is not None:
+                if (settings.qwen_vl_enabled or settings.agent_mode in ("assisted", "active")) and cached.get("transform_matrix") is not None:
                     image = render_reading_image(raw_bytes, pnum - 1, doc_row.mime_type, inspected[-1].rotation_deg)
                     if inspected[-1].page_size == (image.shape[1], image.shape[0]):
                         inspected[-1].rendered_image = image

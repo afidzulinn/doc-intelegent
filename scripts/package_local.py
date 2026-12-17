@@ -10,12 +10,13 @@ BUNDLE = ROOT / "dist" / "docintel-local.zip"
 SLIDES = "docs/workflow/OCR-benchmark-datauji-Eximbank-V.3"
 REQUIRED = (
     ".dockerignore", "Dockerfile", "pyproject.toml", "alembic.ini", "compose.local.yaml",
-    "compose.gpu.yaml", "start.cmd", "start.sh", "deploy/gpu_probe.py",
+    "compose.gpu.yaml", "compose.qwen.yaml", "deploy/prepare_qwen.py", "start.cmd", "start.sh", "deploy/gpu_probe.py",
     "deploy/prepare_onnx.py", "deploy/runtime.py", "deploy/check_stack.py", "deploy/requirements.py",
     "web/index.html", "web/tsconfig.json", "web/vite.config.ts", "web/package.json", "web/package-lock.json",
     "web/scripts/check_workspace.py", "web/scripts/check_studio.py", "web/scripts/check_formats.py",
     "swagger_portal/package.json", "swagger_portal/package-lock.json",
     "docs/workflow/index.html", "docs/workflow/studio.html", "docs/workflow/README.md", "docs/workflow/agentic-ocr.png",
+    "docs/panduan/panduan-docintel.pdf", "docs/panduan/latihan-docintel.pdf",
     SLIDES + ".pdf", SLIDES + ".pptx",
 )
 
@@ -42,6 +43,7 @@ def main() -> None:
             out.write(path, "docintel-local/" + path.relative_to(ROOT).as_posix())
         out.writestr("docintel-local/MULAI.txt", (
             "DocIntel Lokal | Docker Compose\n\n"
+            "Baca docs/panduan/panduan-docintel.pdf dan gunakan docs/panduan/latihan-docintel.pdf di ruang latihan.\n"
             "Buka terminal di folder ini dan jalankan perintah berikut untuk instalasi baru.\n"
             "docker compose -f compose.local.yaml run --rm --no-deps models\n"
             "Jalankan satu peluncur sesuai sistem operasi. Mode otomatis memilih CUDA jika lolos uji.\n"

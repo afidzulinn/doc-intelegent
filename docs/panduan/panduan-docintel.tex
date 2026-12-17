@@ -1,0 +1,387 @@
+% !TeX program = pdflatex
+% Compile twice from this directory. All illustrations are vector graphics
+% or interface captures from an isolated workspace with synthetic documents.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,tgpagella,tgheros}
+\usepackage{graphicx,xcolor,microtype}
+% Preserve double hyphens in flags copied from the PDF into a terminal.
+\DisableLigatures{encoding = *, family = lmtt}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[unicode,pdfencoding=auto,bookmarksopen=true,bookmarksnumbered=false]{hyperref}
+\hypersetup{pdftitle={DocIntel | Panduan penggunaan dan cara kerja Agentic OCR},
+ pdfauthor={DocIntel},pdfsubject={Panduan operator dan pengelola instalasi lokal},
+ pdflang={id-ID},colorlinks=true,linkcolor=Blue,urlcolor=Blue,filecolor=Blue}
+\definecolor{Ink}{HTML}{10233D}
+\definecolor{Navy}{HTML}{0E2040}
+\definecolor{Blue}{HTML}{174BD1}
+\definecolor{Bright}{HTML}{3666F4}
+\definecolor{Ice}{HTML}{EAF1FF}
+\definecolor{Pale}{HTML}{F3F6FB}
+\definecolor{Rule}{HTML}{D2DEE9}
+\definecolor{Muted}{HTML}{485E76}
+\definecolor{Teal}{HTML}{006C60}
+\definecolor{Mint}{HTML}{E2F6EF}
+\definecolor{Sun}{HTML}{FFF1D1}
+\definecolor{Amber}{HTML}{884700}
+\definecolor{Sky}{HTML}{ABC7FF}
+\definecolor{Aqua}{HTML}{61E2CC}
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{empty}
+\setlength\parindent{0pt}
+\setlength{\emergencystretch}{1.2em}
+\hyphenpenalty=10000
+\exhyphenpenalty=9000
+\graphicspath{{gambar/}}
+\newcommand{\uk}[2]{\fontsize{#1}{#2}\selectfont}
+\newcommand{\isi}{\uk{10.9}{15.4}}
+\newcommand{\rinci}{\uk{10.25}{14.35}}
+\newcommand{\kecil}{\uk{9.15}{12.4}}
+\newcommand{\captext}{\uk{8.6}{10.8}\bfseries}
+\newcommand{\bagian}{\uk{13.6}{16.4}\bfseries}
+\newcommand{\ui}[1]{{\bfseries #1}}
+\newcommand{\kode}[1]{{\fontfamily{lmtt}\selectfont #1}}
+\newcommand{\go}[2]{\hyperlink{hal-#1}{\textbf{#2}}}
+\newcommand{\lokal}{\href{http://127.0.0.1:8787/\#/alur}{\kode{http://127.0.0.1:8787/\#/alur}}}
+\newcommand{\siap}{\href{http://127.0.0.1:8787/ready}{\kode{http://127.0.0.1:8787/ready}}}
+\newcommand{\bingkai}[2]{%
+ \pdfbookmark[0]{#2}{bag-#1}\hypertarget{hal-#1}{}%
+ \begin{tikzpicture}[remember picture,overlay,x=1mm,y=-1mm,
+   every node/.style={inner sep=0pt,outer sep=0pt,anchor=north west,text=Ink},
+   line cap=round,line join=round]
+ \begin{scope}[shift={(current page.north west)}]}
+\newcommand{\tutup}{\end{scope}\end{tikzpicture}\par\clearpage}
+\newcommand{\blok}[5]{\node[text width=#3mm,align=left] at (#1,#2)
+ {\raggedright #4\strut #5\strut\par};}
+\newcommand{\baris}[4]{\node[anchor=base west] at (#1,#2) {#3#4};}
+\newcommand{\pas}[4]{\node[anchor=center] at (#1,#2) {#3#4};}
+\newcommand{\garis}[3]{\draw[Rule,line width=.45pt] (#1,#2)--(#3,#2);}
+\newcommand{\bidang}[5]{\fill[#5] (#1,#2) rectangle (#3,#4);}
+\newcommand{\judul}[3]{\blok{#1}{#2}{173}{\bagian}{#3}}
+\newcommand{\titik}[4]{%
+ \fill[#4] (#1,#2) circle (3.9mm);
+ \pas{#1}{#2}{\color{white}\uk{10.2}{10.2}\bfseries}{#3}}
+\newcommand{\langkah}[4]{%
+ \titik{22}{#1+2.8}{#2}{Blue}
+ \blok{31}{#1}{160}{\uk{11.85}{14.5}\bfseries}{#3}
+ \blok{31}{#1+7}{160}{\isi}{#4}}
+\newcommand{\catat}[5]{%
+ \bidang{18}{#1}{192}{#2}{#3}
+ \bidang{18}{#1}{19.3}{#2}{#4}
+ \blok{24}{#1+4.5}{162}{\rinci\color{#4}}{#5}}
+\newcommand{\dua}[3]{%
+ \garis{18}{#1}{192}
+ \blok{18}{#1+3.5}{51}{\rinci\bfseries}{#2}
+ \blok{73}{#1+3.5}{119}{\rinci}{#3}}
+\newcommand{\markdoc}[3]{%
+ \begin{scope}[shift={(#1,#2)},scale=#3]
+ \draw[white,line width=1.05pt,rounded corners=.7mm] (0,0)--(5,0)--(7.7,2.7)--(7.7,10)--(0,10)--cycle;
+ \draw[white,line width=.8pt] (4.9,.1)--(4.9,2.8)--(7.6,2.8);
+ \fill[Aqua] (4.9,7.1) circle(1.45mm);
+ \end{scope}}
+\newcommand{\buka}[4]{%
+ \bingkai{#1}{#3}
+ \bidang{0}{0}{210}{2}{Navy}
+ \bidang{0}{0}{52}{2}{Bright}
+ \baris{18}{14}{\captext\color{Blue}}{DOCINTEL}
+ \baris{41}{14}{\captext\color{Muted}}{/ \hspace{2mm} #2}
+ \node[anchor=base east] at (192,14) {\captext\go{isi}{DAFTAR ISI}};
+ \garis{18}{18.6}{192}
+ \baris{17.5}{33}{\rmfamily\uk{25.1}{28.4}\bfseries}{#3}
+ \blok{18}{39.5}{174}{\uk{11.4}{15.6}\color{Muted}}{#4}
+ \garis{18}{278}{192}
+ \baris{18}{285.2}{\kecil\color{Muted}}{DocIntel \quad / \quad Agentic OCR lokal}
+ \node[anchor=base east] at (192,285.2) {\kecil\color{Muted}Desember 2026\hspace{7mm}{\color{Blue}\bfseries\ifnum\value{page}<10 0\fi\thepage}};}
+\tikzset{arah/.style={draw=Blue,line width=1pt,-{Stealth[length=2.3mm,width=1.7mm]}},
+          ujung/.style={draw=Teal,line width=1pt,-{Stealth[length=2.3mm,width=1.7mm]}}}
+\begin{document}
+\color{Ink}
+
+% 01
+\bingkai{sampul}{Panduan DocIntel}
+\bidang{0}{0}{210}{297}{Navy}
+\bidang{0}{0}{210}{2.5}{Bright}
+\markdoc{18}{16}{1.1}
+\baris{31}{25}{\uk{19}{22}\bfseries\color{white}}{DocIntel}
+\node[anchor=base east] at (192,24.4) {\captext\color{Sky}EDISI LOKAL \quad / \quad DESEMBER 2026};
+\draw[Sky,opacity=.32] (18,35)--(192,35);
+\baris{18}{55}{\uk{10.2}{13}\bfseries\color{Aqua}}{PANDUAN PENGGUNAAN DAN CARA KERJA}
+\baris{16.7}{80}{\rmfamily\uk{46}{48}\bfseries\color{white}}{Agentic OCR}
+\blok{18}{90}{157}{\uk{16.3}{22.7}\color{white}}{Cara membaca dokumen, memeriksa bukti, dan meneruskan hasil yang sudah disetujui.}
+% A document, the two reading paths, and one verified output.
+\foreach \x in {20,25,...,190} {
+ \foreach \y in {132,137,...,212} {\fill[Sky,opacity=.19] (\x,\y) circle (.23mm);}}
+\begin{scope}[shift={(19,146)}]
+ \fill[Bright,rounded corners=2mm] (4,4) rectangle (40,56);
+ \fill[white,rounded corners=2mm] (0,0) rectangle (36,52);
+ \fill[Ice] (5,6) rectangle (30,15);
+ \fill[Bright] (5,6) rectangle (8,15);
+ \foreach \y/\e in {21/30,25/26,29/30,33/20,41/28,45/23}{\draw[Muted!55,line width=1.7pt] (5,\y)--(\e,\y);}
+ \draw[Blue,line width=1.1pt,rounded corners=.65mm] (3,37.8) rectangle (31.5,48);
+\end{scope}
+\foreach \y in {151,192}{
+ \draw[Sky,line width=1.25pt,rounded corners=5mm] (59,172)--(71,172)--(71,\y)--(83,\y);
+ \draw[Sky,line width=1.25pt,rounded corners=5mm] (133,\y)--(144,\y)--(144,172)--(160,172);
+ \fill[Blue,rounded corners=2mm] (83,\y-8.5) rectangle (133,\y+8.5);
+ \fill[white] (83,\y) circle(1.3mm);
+ \fill[white] (133,\y) circle(1.3mm);}
+\pas{108}{151}{\uk{12}{14}\bfseries\color{white}}{Teks PDF}
+\pas{108}{192}{\uk{12}{14}\bfseries\color{white}}{OCR lokal}
+\fill[Aqua] (171,172) circle (14mm);
+\draw[Navy,line width=3.4pt] (164.5,172)--(169,176.7)--(177.6,167);
+\baris{19}{225}{\captext\color{Sky}}{01 \quad UNGGAH}
+\baris{82}{225}{\captext\color{Sky}}{02 \quad BACA PER HALAMAN}
+\baris{156}{225}{\captext\color{Sky}}{03 \quad PERIKSA}
+\bidang{0}{247}{210}{297}{Ice}
+\baris{18}{263}{\captext\color{Blue}}{LATIHAN TERPANDU \quad / \quad DUA HALAMAN}
+\baris{18}{276}{\uk{14.3}{17}\bfseries}{Satu berkas, dua jalur baca}
+\baris{18}{285}{\uk{10.4}{13}\color{Muted}}{Gunakan \kode{latihan-docintel.pdf} bersama panduan ini.}
+\node[anchor=base east] at (192,277) {\uk{12.2}{15}\go{isi}{Mulai \(\rightarrow\)}};
+\tutup
+
+% 02
+\buka{isi}{MULAI DI SINI}{Dari unggahan sampai keluaran}{DocIntel mengubah PDF dan pindaian menjadi data yang dapat diperiksa dan diunduh. Jika aplikasi belum berjalan, mulai dari \go{pasang}{halaman 11}. Klik judul di daftar isi untuk berpindah.}
+\langkah{59}{1}{Buka ruang kerja lokal}{Kunjungi \lokal. Pilih \ui{ID} di kiri bawah untuk bahasa Indonesia. Pilihan awalnya bahasa Inggris (\ui{EN}).}
+\langkah{83}{2}{Periksa aturan yang berlaku}{Di \ui{Agentic OCR}, buka \ui{Proses berkas} lalu \ui{Aturan}. Pastikan jenis, label wajib dan antrean tujuan sesuai. Ubah aturan hanya jika Anda berwenang.}
+\langkah{108}{3}{Unggah satu dokumen}{Pada tab \ui{Dokumen}, klik \ui{Unggah dan proses}. Pilih berkas, lalu periksa jumlah halaman dan jalur bacanya setelah pemrosesan selesai.}
+\langkah{133}{4}{Bandingkan hasil dengan sumber}{Klik \ui{Periksa jejak dan bukti}. Jika statusnya \ui{Menunggu tinjauan}, tangani alasan yang ditampilkan. Setujui hanya bila bukti mendukung hasilnya.}
+\langkah{158}{5}{Ambil hasil yang siap}{Buka \ui{Keluaran}, pilih nama berkas dan periksa tujuan. Unduh JSON untuk integrasi atau CSV untuk memeriksa baris di aplikasi lembar kerja.}
+\bidang{18}{189}{192}{268}{Pale}
+\baris{24}{200}{\captext\color{Muted}}{DAFTAR ISI}
+\garis{24}{205}{186}
+\foreach \n/\lbl/\teks/\y in {03/layar/Mengenal kanvas/215,04/berkas/Menyiapkan dokumen/224,05/aturan/Mengatur validasi/233,06/latihan/Mencoba berkas latihan/242,07/tinjau/Memeriksa dan mengoreksi/251,08/ekspor/Mengambil hasil/260}{
+ \baris{24}{\y}{\rinci}{\go{\lbl}{\n \quad \teks}}}
+\foreach \n/\lbl/\teks/\y in {09/mesin/Alur kerja sistem/215,10/agen/OCR dan batas agen/224,11/pasang/Menjalankan Docker/233,12/kendala/Mengatasi kendala/242,13/audit/Pemantauan dan audit/251,14/uji/Membuat ruang latihan/260}{
+ \baris{111}{\y}{\rinci}{\go{\lbl}{\n \quad \teks}}}
+\tutup
+
+% 03
+\buka{layar}{PANDUAN OPERATOR}{Mengenal kanvas Agentic OCR}{Gunakan panel di kanan untuk mengolah berkas. Kartu di tengah memperlihatkan tahap yang dilalui dokumen pilihan. Di layar kecil, buka panel dengan \ui{Proses berkas}.}
+\draw[Rule,line width=.7pt] (17.6,57.6) rectangle (192.4,176);
+\node at (18,58) {\includegraphics[width=174mm]{kanvas.png}};
+\blok{18}{180}{174}{\kecil\color{Muted}}{Tampilan bahasa Indonesia saat dua halaman latihan sudah terbaca dan menunggu verifikasi petugas.}
+\blok{18}{194}{83}{\bagian}{Mengolah berkas}
+\blok{18}{203}{81}{\rinci}{\ui{Proses berkas} (\ui{Process files}) membuka tab \ui{Dokumen}, \ui{Aturan} dan \ui{Keluaran}. Pilih berkas pada daftar untuk melihat keputusan untuk versi aktifnya.}
+\blok{109}{194}{82}{\bagian}{Mencoba rancangan}
+\blok{109}{203}{82}{\rinci}{Di \ui{Simulasi} (\ui{Simulation}), seret kartu, tambah tahap, atau ubah sambungan. Pilih skenario, lalu klik \ui{Uji alur} (\ui{Test run}) untuk melihat jalur percobaan.}
+\catat{237}{269}{Ice}{Blue}{\ui{Apa yang disimpan?} Browser menyimpan rancangan kanvas. \ui{Unduh rancangan JSON} menyimpan posisi dan sambungan. Pemrosesan berkas mengikuti aturan server. Untuk mengunduh data dokumen, buka \ui{Keluaran}.}
+\tutup
+
+
+% 04
+\buka{berkas}{PANDUAN OPERATOR}{Menyiapkan dokumen}{Simpan semua halaman satu dokumen dalam urutan yang benar. Untuk dua dokumen berbeda, buat dua berkas agar pemeriksaan dan persetujuannya bisa dipisahkan.}
+\bidang{18}{57}{192}{82}{Navy}
+\foreach \x/\a/\b in {24/25 MiB/ukuran maksimum per berkas,81/50 halaman/batas PDF dan TIFF,136/16 s.d. 8.000 px/tiap sisi gambar}{
+ \baris{\x}{68}{\uk{13.1}{16}\bfseries\color{white}}{\a}
+ \baris{\x}{76}{\uk{9.1}{11}\color{Sky}}{\b}}
+\judul{18}{91}{Pilih format yang menjaga informasi penting}
+\dua{103}{PDF}{Pertahankan PDF digital jika tersedia. Untuk hasil pindai, pastikan huruf kecil, angka dan tepi tabel terlihat jelas.}
+\dua{122}{TIFF atau TIF}{Semua halaman dibaca berurutan. Jika versi lama hanya menampilkan halaman pertama, unggah sebagai versi baru.}
+\dua{141}{JPEG, PNG, WebP}{Gunakan gambar statis dan hindari pantulan cahaya. Gabungkan beberapa halaman dalam satu PDF atau TIFF.}
+\dua{160}{DOCX}{Aplikasi mengubah paragraf dan tabel utama menjadi PDF lokal. Batasnya 6.000 blok. Gunakan PDF dari Word bila posisi, gambar atau tanda tangan penting.}
+\dua{184}{XLSX}{Hitung ulang rumus dan simpan hasilnya sebelum mengunggah. Batasnya 400 karakter per sel. Untuk grafik atau format angka khusus, ekspor ke PDF dari aplikasi asal.}
+\garis{18}{209}{192}
+\blok{18}{214}{174}{\rinci\color{Muted}}{Batas tabel Word dan lembar Excel adalah 2.000 baris berisi data dan 12 kolom. DocIntel menyimpan PDF hasil konversi. Simpan berkas Office asli di lokasi yang disetujui organisasi.}
+\catat{238}{269}{Ice}{Blue}{\ui{Mengganti salinan yang salah.} Buka \ui{Dokumen} dari menu kiri, pilih berkas, lalu klik \ui{Ganti versi} (\ui{Replace Version}). Pilih salinan baru dan klik \ui{Simpan versi baru} (\ui{Save New Version}). Periksa nomor versi setelah pemrosesan selesai.}
+\tutup
+
+% 05
+\buka{aturan}{PANDUAN OPERATOR}{Mengatur validasi dan tujuan}{Untuk latihan, gunakan \go{uji}{ruang uji terpisah}. Aturan berlaku bagi dokumen berikutnya dari jenis yang sama. Perubahan di sini dapat memengaruhi pekerjaan operator lain.}
+\blok{18}{58}{174}{\bagian}{Agentic OCR \(\rightarrow\) Proses berkas \(\rightarrow\) Aturan}
+\blok{18}{69}{174}{\isi}{Pilih \ui{Dokumen umum} (\ui{General document}). Catat konfigurasi awal jika Anda perlu mengembalikannya setelah latihan. Gunakan pengaturan berikut hanya untuk contoh.}
+\draw[Rule,rounded corners=2mm] (18,87) rectangle (87,232);
+\node at (23,92) {\includegraphics[width=59mm]{aturan.png}};
+\blok{94}{87}{98}{\uk{11.2}{13.4}\bfseries\color{Blue}}{Label wajib}
+\blok{94}{94}{98}{\rinci}{Ketik \ui{Departemen}. Untuk beberapa label, pisahkan dengan koma. Isikan nama label yang harus ditemukan. Hindari nilai atau identitas orang.}
+\blok{94}{118}{98}{\uk{11.2}{13.4}\bfseries\color{Blue}}{Min. kata dan skor}
+\blok{94}{125}{98}{\rinci}{Masukkan \ui{1} untuk jumlah kata minimum seluruh dokumen dan \ui{0} untuk skor. Nol menonaktifkan ambang skor tambahan. Pemeriksaan lain tetap berlaku.}
+\blok{94}{150}{98}{\uk{11.2}{13.4}\bfseries\color{Blue}}{Tinjauan petugas}
+\blok{94}{157}{98}{\rinci}{Centang \ui{Selalu minta tinjauan petugas}. Dengan demikian Anda dapat berlatih memeriksa bukti sebelum hasil tersedia.}
+\blok{94}{178}{98}{\uk{11.2}{13.4}\bfseries\color{Blue}}{Tim penerima dan antrean}
+\blok{94}{185}{98}{\rinci}{Isi tim \ui{Operasi} dan kode antrean \kode{operasi}. Kode diawali huruf kecil dan dapat memuat huruf kecil, angka, garis bawah atau tanda hubung. Maksimum 32 karakter.}
+\blok{94}{211}{98}{\rinci}{Klik \ui{Simpan aturan} (\ui{Save rules}). Tunggu pesan \emph{Tersimpan untuk pemrosesan berikutnya.}}
+\catat{240}{269}{Sun}{Amber}{\ui{Skor perlu konteks.} Jika ambang skor diaktifkan, isian dengan skor kurang atau tanpa skor dapat memicu tinjauan. Angka ini tidak menyatakan peluang pasti bahwa suatu nilai benar. Uji ambang pada dokumen berlabel sebelum dipakai untuk operasi.}
+\tutup
+
+% 06
+\buka{latihan}{LATIHAN TERPANDU}{Satu berkas, dua jalur baca}{Gunakan \kode{latihan-docintel.pdf} dan aturan di \go{aturan}{halaman 5}. Contoh sintetis ini memuat permintaan perlengkapan dan bukti penerimaan. Tidak ada data nasabah di dalamnya.}
+\blok{18}{59}{97}{\bagian}{1 \quad Unggah berkas latihan}
+\blok{18}{69}{97}{\isi}{Di panel kanan, pilih \ui{Dokumen} lalu \ui{Unggah dan proses} (\ui{Upload and process}). Pilih PDF latihan. Tunggu sampai nama berkas dan dua halaman tampil.}
+\blok{18}{98}{97}{\bagian}{2 \quad Baca jalur per halaman}
+\blok{18}{108}{97}{\isi}{Halaman 1 berisi teks PDF yang bisa dipilih. Sistem membacanya langsung dan memeriksa tata letak.}
+\blok{18}{128}{97}{\isi}{Huruf di halaman 2 berupa bentuk vektor tanpa lapisan teks. Sistem merender halaman dan memakai OCR, seperti saat membaca pindaian.}
+\blok{18}{155}{97}{\bagian}{3 \quad Cocokkan bukti}
+\blok{18}{165}{97}{\isi}{Klik \ui{Periksa jejak dan bukti}, lalu \ui{Lihat bukti di Dokumen}. Buka \ui{Pratinjau halaman}. Periksa apakah jumlah yang diterima cocok dengan permintaan dua kotak arsip.}
+\draw[Rule,rounded corners=2mm] (121,58) rectangle (192,185);
+\node at (125,62) {\includegraphics[width=63mm]{keputusan.png}};
+\blok{121}{189}{71}{\kecil\color{Muted}}{Hasil satu uji CPU. Jumlah kata dapat berubah menurut model dan versi.}
+\garis{18}{207}{192}
+\blok{18}{212}{174}{\bagian}{Mengapa belum ada tombol unduh?}
+\blok{18}{222}{174}{\isi}{Di contoh ini, 88 kata dan dua pasangan label dan nilai berhasil dibaca. Aturan masih meminta tinjauan manusia. Status \ui{Menunggu tinjauan} menunjukkan bahwa petugas perlu mengambil keputusan.}
+\catat{247}{269}{Mint}{Teal}{\ui{Pemeriksaan latihan.} Pastikan tujuan tertulis \kode{operasi}. Ikuti \go{tinjau}{halaman 7} untuk menyetujui hasil, kemudian periksa kolom \ui{Departemen} di \go{ekspor}{halaman 8}.}
+\tutup
+
+% 07
+\buka{tinjau}{PANDUAN OPERATOR}{Memeriksa dan mengoreksi}{Mulai dari alasan yang tampil di bawah status keputusan. Bedakan masalah yang bisa Anda selesaikan dengan memeriksa nilai dan masalah yang memerlukan salinan baru.}
+\judul{18}{58}{Jika ada nilai yang perlu diverifikasi}
+\langkah{71}{1}{Temukan halaman sumber}{Dari menu kiri, buka \ui{Tinjauan dan audit} (\ui{Review and audit}). Pilih item yang perlu ditinjau dan klik \ui{Lihat bukti sumber}. Cocokkan karakter, satuan dan halaman.}
+\langkah{99}{2}{Simpan nilai yang didukung bukti}{Di \ui{Nilai terverifikasi}, pertahankan nilai yang benar atau masukkan koreksi. Isi \ui{Catatan petugas} dengan alasan singkat tanpa menyalin data pribadi. Klik \ui{Simpan dan setujui} untuk item tersebut.}
+\langkah{132}{3}{Periksa kembali seluruh dokumen}{Buka \ui{Agentic OCR} dan pilih kembali berkasnya. Untuk latihan yang hanya memerlukan persetujuan dokumen, Anda dapat langsung ke langkah ini. Verifikasi satu isian tidak otomatis melepaskan dokumen.}
+\garis{18}{166}{192}
+\blok{18}{173}{81}{\uk{12.7}{15}\bfseries\color{Teal}}{Bukti lengkap dan sesuai}
+\blok{18}{183}{81}{\rinci}{Centang \ui{Saya sudah memeriksa bukti sumber}. Klik \ui{Setujui dan teruskan} (\ui{Approve and forward}). Pastikan status menjadi \ui{Disetujui petugas}.}
+\blok{109}{173}{83}{\uk{12.7}{15}\bfseries\color{Amber}}{Tombol persetujuan tidak ada}
+\blok{109}{183}{83}{\rinci}{Baca alasan penahanan. Selesaikan isian wajib dan baris KK yang belum valid. Bila halaman kosong, label wajib hilang atau sumber ditolak, siapkan versi baru. Periksa juga izin tinjauan.}
+\catat{224}{269}{Sun}{Amber}{\ui{Jangan menebak isi yang tidak terbaca.} Minta salinan yang lebih jelas jika bukti tidak mendukung nilai. Gunakan \ui{Ganti versi} pada dokumen yang sama. Bila petugas mengoreksi hasil yang sebelumnya sudah disetujui, DocIntel menahan kembali keluaran sampai pemeriksaan berikutnya. Beri tahu penerima bila hasil lama sudah mereka salin.}
+\tutup
+
+% 08
+\buka{ekspor}{PANDUAN OPERATOR}{Mengambil hasil yang siap}{Hasil dapat diambil setelah \ui{Lolos otomatis} atau \ui{Disetujui petugas}. Antrean lokal menyimpan rujukan ke versi yang siap. Sistem penerima perlu mengambil datanya.}
+\draw[Rule,rounded corners=2mm] (18,57) rectangle (84,216);
+\node at (18.5,58) {\includegraphics[width=65mm]{keluaran.png}};
+\blok{92}{57}{100}{\bagian}{Pilih versi yang tepat}
+\blok{92}{67}{100}{\isi}{Buka \ui{Keluaran} (\ui{Output}) dan pilih berkas dalam antrean \kode{operasi}. Panel kembali ke tab \ui{Dokumen}. Cocokkan nama, tujuan dan jumlah halaman sebelum mengunduh.}
+\blok{92}{98}{100}{\uk{11.5}{14}\bfseries\color{Blue}}{Unduh JSON}
+\blok{92}{105}{100}{\rinci}{Untuk aplikasi internal. Periksa metadata versi, isian, pasangan label dan nilai, tabel serta tujuan dalam \kode{workflow}. Pada latihan, \kode{generic\_pairs} memuat label Departemen dengan nilai Operasi.}
+\blok{92}{135}{100}{\uk{11.5}{14}\bfseries\color{Blue}}{Unduh CSV}
+\blok{92}{142}{100}{\rinci}{Untuk pemeriksaan di aplikasi lembar kerja. Impor sebagai UTF-8. Atur kolom kode sebagai teks agar nol di depan tidak hilang. Cari \kode{generic\_pair} pada kolom \kode{section}, lalu cek \kode{field\_or\_row} dan \kode{value}.}
+\blok{92}{174}{100}{\rinci\color{Muted}}{Panel \ui{Keluaran} menampilkan hingga 100 rujukan terbaru. Berkas sebelumnya bisa dicari melalui \ui{Dokumen}. Ekspor XLSX belum tersedia.}
+\blok{92}{200}{100}{\kecil\bfseries\color{Teal}}{Setelah latihan, kembalikan aturan awal jika diperlukan.}
+\catat{228}{269}{Ice}{Blue}{\ui{Untuk pengelola integrasi.} Gunakan token berizin untuk mengambil daftar dari \kode{GET /api/v1/workflow/outbox?queue=operasi}. Baca \kode{version\_id} dan sertakan saat meminta ekspor. Jika server mengembalikan HTTP 409, baca ulang status dan versi aktif. Hasil yang telah disalin ke luar aplikasi perlu diperbarui oleh sistem penerima.}
+\tutup
+
+
+% 09
+\buka{mesin}{CARA KERJA}{Apa yang terjadi setelah unggah?}{Orkestrator mengoordinasikan pekerjaan untuk satu versi dokumen. Ia perlu membaca isi sebelum dapat mengenali jenis dokumen dan memilih aturan yang sesuai.}
+\fill[Navy,rounded corners=2mm] (18,57) rectangle (192,79);
+\baris{24}{66}{\uk{11.9}{15}\bfseries\color{white}}{1 \quad Penerimaan dan antrean}
+\baris{24}{73}{\rinci\color{white}}{API memeriksa berkas, menyimpan versi terenkripsi dan membuat tugas di PostgreSQL.}
+\draw[arah] (105,79)--(105,87);
+\pas{105}{93}{\uk{11.6}{14}\bfseries\color{Blue}}{2 \quad Worker memilih jalur untuk setiap halaman}
+\draw[arah,rounded corners=1.5mm] (105,98)--(105,101)--(45.5,101)--(45.5,106);
+\draw[arah] (105,98)--(105,106);
+\draw[arah,rounded corners=1.5mm] (105,98)--(105,101)--(164.5,101)--(164.5,106);
+\foreach \x/\label in {18/Teks asli,77.5/OCR lokal,137/Gabungan}{
+ \fill[Ice,rounded corners=2mm] (\x,107) rectangle (\x+55,140);
+ \pas{\x+27.5}{114}{\uk{11.5}{14}\bfseries\color{Blue}}{\label}}
+\blok{22}{120}{47}{\kecil}{PDF memuat lapisan teks yang cukup baik. Sistem mengambil kata dan posisi aslinya.}
+\blok{81.5}{120}{47}{\kecil}{Halaman berupa gambar atau teks PDF kurang layak. Model membaca gambar halaman.}
+\blok{141}{120}{47}{\kecil}{Ada teks asli dan area gambar berisi tulisan. Sistem menggabungkan keduanya untuk ditinjau.}
+\foreach \x in {45.5,105,164.5}{\draw[arah] (\x,140)--(\x,146);}
+\fill[Pale,rounded corners=2mm] (18,147) rectangle (192,169);
+\baris{24}{155.7}{\uk{11.3}{14}\bfseries}{3 \quad Klasifikasi, ekstraksi dan tata letak}
+\baris{24}{163}{\rinci}{Sistem mengenali jenis, menyusun isian, pasangan label dan nilai, tabel serta bukti halaman.}
+\draw[arah] (105,169)--(105,175);
+\fill[Pale,rounded corners=2mm] (18,176) rectangle (192,198);
+\baris{24}{185}{\uk{11.3}{14}\bfseries}{4 \quad Validasi dan pengayaan}
+\baris{24}{192}{\rinci}{Sistem memeriksa bukti dan aturan, lalu mencatat tim penerima serta antrean tujuan.}
+\draw[ujung,rounded corners=2mm] (105,198)--(105,203)--(59,203)--(59,209);
+\draw[arah,rounded corners=2mm] (105,198)--(105,203)--(151,203)--(151,209);
+\fill[Mint,rounded corners=2mm] (18,210) rectangle (100,233);
+\fill[Sun,rounded corners=2mm] (110,210) rectangle (192,233);
+\pas{59}{217}{\uk{11}{14}\bfseries\color{Teal}}{Lolos otomatis}
+\pas{59}{226}{\kecil\color{Teal}}{Semua pemeriksaan yang berlaku lolos.}
+\pas{151}{217}{\uk{11}{14}\bfseries\color{Amber}}{Menunggu tinjauan}
+\pas{151}{226}{\kecil\color{Amber}}{Petugas memeriksa bukti dan kendala.}
+\draw[ujung] (59,233)--(59,247);
+\draw[ujung] (151,233)--(151,247);
+\baris{155}{241}{\kecil\color{Teal}}{Jika disetujui}
+\fill[Teal,rounded corners=2mm] (18,248) rectangle (192,269);
+\pas{105}{255}{\uk{11.5}{14}\bfseries\color{white}}{5 \quad Hasil tersedia di Keluaran}
+\pas{105}{263}{\rinci\color{white}}{Versi yang masih tertahan tetap berada di luar antrean keluaran.}
+\tutup
+
+% 10
+\buka{agen}{CARA KERJA}{Apa yang bisa dipastikan OCR?}{Pengenalan karakter optis (OCR) mengubah bentuk huruf menjadi teks. Ketepatan isian bergantung pada mutu sumber, letak tulisan dan aturan dokumen. Gunakan halaman sumber sebagai acuan.}
+\judul{18}{58}{Tiga keputusan yang berbeda}
+\dua{71}{Baca teks atau gambar?}{Pembaca menilai lapisan teks PDF. OpenCV membantu menemukan area gambar yang mungkin berisi tulisan. Pada halaman gabungan, periksa teks asli dan hasil pembacaan gambar.}
+\dua{98}{Nilai apa yang bisa diambil?}{DocIntel memiliki aturan untuk KTP, KK, NPWP dan sertifikat. Pada dokumen umum, sistem mencari pasangan label dan nilai serta tabel. Kolom tanpa bukti bisa tetap kosong.}
+\dua{125}{Perlukah pemeriksaan tambahan?}{Agen lokal memeriksa kondisi yang bisa ditangani. Jika area NIK pada pindaian KTP tersedia dan memenuhi syarat, agen dapat mencoba membaca ulang bagian itu. Petugas memeriksa kandidatnya.}
+\garis{18}{155}{192}
+\blok{18}{163}{173}{\bagian}{Mengapa percobaan tambahan bisa nol?}
+\blok{18}{174}{173}{\isi}{Pada latihan, halaman kedua menjalani OCR biasa. Jenis dokumennya umum. Tidak ada area identitas yang perlu dicoba ulang oleh agen. Angka \ui{0 percobaan tambahan} tetap sesuai dengan hasil \ui{OCR + tata letak} pada halaman kedua.}
+\bidang{18}{199}{192}{235}{Pale}
+\blok{24}{204}{76}{\uk{10.7}{14}\bfseries\color{Blue}}{Model pembaca}
+\blok{24}{212}{76}{\kecil}{Profil Docker memakai PP-OCRv5 mobile melalui ONNX Runtime. Model dan berkas diproses secara lokal.}
+\blok{109}{204}{77}{\uk{10.7}{14}\bfseries\color{Blue}}{Batas tindakan agen}
+\blok{109}{212}{76}{\kecil}{LangGraph membatasi upaya baca ulang. Mode \kode{assisted} membantu verifikasi. Petugas tetap memutuskan kandidat identitas.}
+\catat{241}{269}{Mint}{Teal}{\ui{Untuk menilai mutu,} cocokkan sampel dengan nilai acuan yang diperiksa terpisah. Catat isian wajib yang terlewat, kesalahan yang lolos dan beban tinjauan per jenis dokumen. Jumlah kata saja tidak mengukur akurasi.}
+\tutup
+
+% 11
+\buka{pasang}{PENGELOLA SISTEM}{Menjalankan DocIntel di Docker}{Gunakan kontainer Linux dengan Docker Desktop di Windows atau macOS, atau Docker Engine dan Compose di Linux. Buka terminal di folder yang berisi \kode{compose.local.yaml}.}
+\judul{18}{58}{1 \quad Siapkan model sekali}
+\blok{18}{68}{174}{\isi}{Bila bobot sudah tersedia di folder \kode{models/}, lewati langkah ini. Pada instalasi baru, jalankan perintah berikut di mesin yang diizinkan mengunduh model.}
+\bidang{18}{84}{192}{98}{Navy}
+\baris{23}{93}{\uk{10.1}{13}\color{white}}{\kode{docker compose -f compose.local.yaml run --rm --no-deps models}}
+\judul{18}{107}{2 \quad Jalankan satu peluncur sesuai sistem operasi}
+\bidang{18}{118}{192}{129}{Ice}
+\baris{22}{125.2}{\captext\color{Blue}}{MODE}
+\baris{79}{125.2}{\captext\color{Blue}}{WINDOWS}
+\baris{135}{125.2}{\captext\color{Blue}}{LINUX DAN MACOS}
+\foreach \y/\label/\opsi in {137/Otomatis/{},149/CPU saja/{ cpu},161/GPU wajib/{ gpu}}{
+ \baris{22}{\y}{\rinci\bfseries}{\label}
+ \baris{79}{\y}{\rinci}{\kode{.\textbackslash{}start.cmd\opsi}}
+ \baris{135}{\y}{\rinci}{\kode{sh ./start.sh\opsi}}
+ \garis{18}{\y+4}{192}}
+\blok{18}{170}{174}{\rinci}{Dalam mode otomatis, Docker menguji akses NVIDIA dan menjalankan OCR pada gambar sintetis. Jika GPU tidak siap, worker beralih ke CPU. Mode \kode{gpu} berhenti saat uji gagal. Menjalankan \kode{compose.local.yaml} saja memakai CPU.}
+\blok{18}{190}{174}{\rinci}{Untuk instalasi luring dengan bobot dan image yang sudah disiapkan, tambahkan \kode{auto --offline} setelah nama peluncur. Jalankan kembali peluncur setelah mengganti perangkat atau driver.}
+\judul{18}{212}{3 \quad Periksa kesiapan}
+\blok{18}{222}{174}{\rinci}{Buka \siap. Cari \kode{status} bernilai \kode{ok}, \kode{worker\_status} bernilai \kode{ready} dan \kode{ocr\_files} bernilai \kode{present}. Perangkat terpilih tercantum di \kode{device}. Buka \lokal.}
+\catat{244}{270}{Sun}{Amber}{\ui{Batasi akses.} Dashboard memakai sesi operator bersama tanpa layar masuk. Gunakan hanya dari komputer tepercaya. Jangan membuka port 8787 ke jaringan publik. Lindungi berkas ekspor, cadangan dan kunci penyimpanan.}
+\tutup
+
+% 12
+\buka{kendala}{REFERENSI CEPAT}{Mengatasi kendala}{Periksa versi aktif dan pesan pada panel kanan sebelum mengulang unggahan. Gunakan petunjuk berikut untuk menentukan tindakan yang sesuai.}
+\bidang{18}{57}{192}{69}{Navy}
+\baris{22}{65}{\captext\color{white}}{GEJALA}
+\baris{73}{65}{\captext\color{white}}{YANG PERLU DILAKUKAN}
+\dua{69}{Dashboard tidak terbuka}{Periksa Docker dan port yang digunakan. Jalankan \kode{docker compose -f compose.local.yaml ps}. Pastikan \kode{db}, \kode{api} dan \kode{worker} berstatus \kode{healthy}.}
+\dua{93}{Masih dalam antrean}{Periksa \ui{Ringkasan} dan \href{http://127.0.0.1:8787/ready}{status worker}. Bila worker tidak siap, minta pengelola memeriksa layanan. Hindari mengunggah salinan yang sama berulang kali.}
+\dua{117}{OCR tak tersedia}{Jika \kode{ocr\_files} bernilai \kode{missing}, siapkan bobot sesuai \go{pasang}{halaman 11}. Setelah pembaca tersedia, proses salinan sebagai versi baru dan tinjau kembali.}
+\dua{141}{GPU tidak terpilih}{\kode{gpu\_unavailable} berarti pemeriksaan perangkat gagal. \kode{gpu\_start\_failed} menandai kegagalan saat menyiapkan atau memulai worker GPU. Pada mode otomatis, pekerjaan tetap bisa berjalan di CPU.}
+\dua{169}{Versi atau aturan berubah}{Pada HTTP 409, muat ulang dokumen atau buka kembali tab \ui{Aturan}. Bandingkan revisi terbaru sebelum menyimpan, menyetujui atau mengambil hasil.}
+\dua{193}{Hasil belum muncul di Keluaran}{Pilih berkas kembali di \ui{Dokumen}. Periksa alasan penahanan, nomor versi dan izin. Koreksi atau unggahan versi baru mengharuskan pemeriksaan ulang.}
+\garis{18}{218}{192}
+\blok{18}{225}{174}{\bagian}{Menghentikan layanan tanpa menghapus data}
+\blok{18}{236}{174}{\rinci}{Setelah antrean kosong, jalankan \kode{docker compose -f compose.local.yaml stop}. Untuk mulai lagi dengan deteksi perangkat, gunakan peluncur pada \go{pasang}{halaman 11}. Opsi \kode{down -v} menghapus volume yang menyimpan dokumen, basis data dan kunci.}
+\blok{18}{259}{174}{\kecil\color{Muted}}{Baca \kode{docs/workflow/README.md} untuk konfigurasi Docker dan API. Di repositori lengkap, \kode{docs/agentic-ocr/README.md} menjelaskan batas OCR adaptif.}
+\tutup
+
+% 13
+\buka{audit}{PENGELOLA MUTU}{Pemantauan dan audit}{Periksa beban kerja di \ui{Ringkasan} dan mutu hasil di \ui{Tinjauan dan audit}. Jumlah dokumen yang selesai dan jumlah isian yang benar menjawab pertanyaan berbeda.}
+\judul{18}{58}{Menentukan pekerjaan berikutnya}
+\dua{71}{Ringkasan\\{\normalfont\kecil Overview}}{Periksa jumlah dokumen, antrean dan versi model yang digunakan. Bandingkan pekerjaan tertahan dengan kapasitas pemeriksa. Pisahkan hasil simulasi beban dari pekerjaan yang benar-benar terjadi.}
+\dua{100}{Dokumen\\{\normalfont\kecil Documents}}{Pilih satu berkas. Bandingkan \ui{Hasil ekstraksi} dengan \ui{Teks lengkap} dan \ui{Pratinjau halaman}. Tab \ui{JSON dan data teknis} membantu menelusuri hasil per versi.}
+\dua{126}{Tinjauan dan audit\\{\normalfont\kecil Review and audit}}{Tuntaskan isian yang ditandai. Buka \ui{Audit acak} (\ui{Spot checks}) untuk memeriksa sampel isian yang sudah lolos. Antrean tinjauan yang kosong masih memungkinkan adanya kesalahan pada hasil otomatis.}
+\dua{155}{AutoML dan model\\{\normalfont\kecil AutoML and models}}{Periksa model aktif dan hasil pembandingan. Jika tersedia kandidat, pilih \ui{Uji ambang} untuk melihat dampaknya. Hasil pembanding tidak mengubah nilai dokumen. Evaluasi mutu sebelum memutuskan rilis.}
+\garis{18}{184}{192}
+\judul{18}{192}{Contoh tindak lanjut}
+\blok{18}{203}{174}{\isi}{Misalkan audit menemukan kode yang kehilangan angka nol di depan. Lihat bukti sumber, nilai JSON, lalu tampilan CSV di lembar kerja. Jika nol masih ada di JSON dan berkas CSV, impor ulang kolom sebagai teks. Jika hasil ekstraksi keliru, lakukan koreksi berdasarkan bukti.}
+\catat{236}{269}{Ice}{Blue}{\ui{Saat melaporkan mutu,} sebutkan periode, jenis dokumen, jumlah sampel dan jumlah kesalahan yang ditemukan. Nyatakan apakah sampel berasal dari audit acak atau antrean masalah. Jika belum ada sampel, tulis bahwa mutu belum diukur.}
+\tutup
+
+% 14
+\buka{uji}{PENGELOLA SISTEM}{Membuat ruang latihan}{Gunakan proyek Docker terpisah agar perubahan aturan dan persetujuan latihan tidak memengaruhi antrean utama. Contoh ini memakai CPU dan port 18973 di komputer yang sama.}
+\judul{18}{58}{1 \quad Periksa prasyarat}
+\blok{18}{68}{174}{\isi}{Ikuti \go{pasang}{halaman 11} terlebih dahulu agar image CPU, PostgreSQL dan model tersedia. Buka terminal baru di folder proyek. Pastikan port 18973 belum digunakan dan nama proyek \kode{docintel-latihan} hanya dipakai untuk latihan.}
+\judul{18}{94}{2 \quad Tetapkan port di terminal baru}
+\bidang{18}{105}{192}{130}{Pale}
+\baris{23}{114.5}{\rinci\bfseries}{Windows PowerShell}
+\baris{83}{114.5}{\rinci}{\kode{\$env:DOCINTEL\_PORT=18973}}
+\baris{23}{124}{\rinci\bfseries}{Linux atau macOS}
+\baris{83}{124}{\rinci}{\kode{export DOCINTEL\_PORT=18973}}
+\judul{18}{139}{3 \quad Mulai proyek latihan}
+\blok{18}{149}{174}{\isi}{Jalankan perintah ini di terminal yang sama. Docker memakai volume terpisah untuk basis data, dokumen dan kunci. Model lokal dibaca dari folder yang sama.}
+\bidang{18}{165}{192}{179}{Navy}
+\baris{22}{174}{\uk{9.4}{12}\color{white}}{\kode{docker compose -p docintel-latihan -f compose.local.yaml up -d --no-build --pull never --wait}}
+\blok{18}{186}{174}{\isi}{Buka \href{http://127.0.0.1:18973/\#/alur}{\kode{http://127.0.0.1:18973/\#/alur}} dan pilih \ui{ID}. Periksa angka port sebelum menyimpan aturan. Lanjutkan dari \go{aturan}{halaman 5}, lalu unggah \kode{latihan-docintel.pdf}.}
+\judul{18}{210}{4 \quad Hentikan proyek latihan}
+\bidang{18}{221}{192}{235}{Navy}
+\baris{22}{230}{\uk{10.2}{13}\color{white}}{\kode{docker compose -p docintel-latihan -f compose.local.yaml stop}}
+\blok{18}{242}{174}{\isi}{Tutup terminal latihan agar pengaturan port tidak terbawa. Perintah \kode{stop} mempertahankan riwayat latihan. Saat memulai ulang proyek ini, aturan yang telah disimpan masih berlaku. Gunakan kembali port 8787 untuk layanan utama.}
+\tutup
+\end{document}

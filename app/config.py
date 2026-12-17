@@ -32,6 +32,14 @@ class Settings(BaseSettings):
 
     offline_mode: bool = True
     workflow_enabled: bool = False
+    require_human_review: bool = False
+    qwen_vl_enabled: bool = False
+    qwen_vl_timeout_seconds: int = Field(90, ge=1, le=300)
+    qwen_vl_max_pages: int = Field(3, ge=1, le=12)
+
+    @property
+    def review_locked(self) -> bool:
+        return self.require_human_review or self.qwen_vl_enabled
 
     agentic_ocr_enabled: bool = False
     agentic_ocr_mode: Literal["off", "shadow", "assisted", "active"] = "shadow"

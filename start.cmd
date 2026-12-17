@@ -9,10 +9,15 @@ set "build=--build"
 if /i "%~2"=="--offline" set "build=--no-build --pull never"
 if not "%~2"=="" if /i not "%~2"=="--offline" goto usage
 set "base=-f compose.local.yaml"
+set "qwen="
+if not defined DOCINTEL_QWEN set "DOCINTEL_QWEN=auto"
+if "%DOCINTEL_QWEN%"=="1" set "qwen=qwen"
+if /i "%DOCINTEL_QWEN%"=="auto" if exist models\qwen3-vl-4b\Qwen3VL-4B-Instruct-Q4_K_M.gguf if exist models\qwen3-vl-4b\mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf set "qwen=qwen"
+if defined qwen set "base=%base% -f compose.qwen.yaml"
 set "gpu=%base% -f compose.gpu.yaml"
 set "up=up -d --wait --wait-timeout 180"
 
-docker compose %base% %up% %build% db api
+docker compose %base% %up% %build% db api %qwen%
 if errorlevel 1 goto failed
 set "DOCINTEL_SELECTION=%mode%"
 if "%mode%"=="cpu" goto cpu

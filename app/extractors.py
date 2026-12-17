@@ -78,6 +78,14 @@ class KKMemberCandidate:
     schema_version: str | None = None
     ocr_engine: str | None = None
     identifier_inferred: bool = False
+    golongan_darah: str | None = None
+    status_perkawinan: str | None = None
+    tanggal_perkawinan: str | None = None
+    kewarganegaraan: str | None = None
+    no_paspor: str | None = None
+    no_kitap: str | None = None
+    nama_ayah: str | None = None
+    nama_ibu: str | None = None
 
 
 PUBLIC_MARKERS = (

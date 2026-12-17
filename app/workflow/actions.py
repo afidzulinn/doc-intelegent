@@ -6,6 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.workflow.manager import Outcome
+from app.structured.v1 import REQUIRED
 
 
 def dispatch(session: Session, tenant: str, document_id: str, version_id: str, outcome: Outcome) -> None:
@@ -62,8 +63,7 @@ def blockers(session: Session, row) -> list[str]:
         SELECT field_name, status, field_value IS NOT NULL AND length(trim(field_value)) > 0 AS present
         FROM extracted_fields WHERE version_id=:vid AND is_active
     """), params).all()
-    required = {"ktp": {"nik"}, "npwp": {"nomor_npwp", "nama_wajib_pajak"},
-                "sertifikat": {"nomor_sertifikat"}}.get(row.doc_type, set())
+    required = set(REQUIRED.get(row.doc_type, ()))
     if required - {x.field_name for x in fields if x.present and x.status == "ditemukan"}:
         issues.append("required_field")
     if any(x.status == "perlu_verifikasi" for x in fields):

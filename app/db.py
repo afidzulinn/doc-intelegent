@@ -110,6 +110,7 @@ class DatabaseManager:
         allow_sensitive_pii: bool = False,
         allow_confidential: bool = False,
         is_ingest_worker: bool = False,
+        allow_unmasked: bool = False,
     ) -> Iterator[Session]:
         """Transaction-scoped session running as docintel_app (NOBYPASSRLS) with PostgreSQL RLS active."""
         if not self._bootstrapped or self._app_session_factory is None:
@@ -125,6 +126,7 @@ class DatabaseManager:
                       set_config('app.current_tenant_id', :tid, true),
                       set_config('app.allow_sensitive_pii', :pii, true),
                       set_config('app.allow_confidential', :conf, true),
+                      set_config('app.allow_unmasked', :unmasked, true),
                       set_config('app.is_ingest_worker', :wrk, true)
                     """
                 ),
@@ -133,6 +135,7 @@ class DatabaseManager:
                     "tid": str(tenant_id),
                     "pii": "true" if allow_sensitive_pii else "false",
                     "conf": "true" if allow_confidential else "false",
+                    "unmasked": "true" if allow_unmasked else "false",
                     "wrk": "true" if is_ingest_worker else "false",
                 },
             )
@@ -151,6 +154,7 @@ class DatabaseManager:
             tenant_id=principal.tenant_id,
             allow_sensitive_pii=principal.allow_sensitive_pii,
             allow_confidential=principal.allow_confidential,
+            allow_unmasked=principal.allow_unmasked_nik,
         )
 
     def record_audit_event(
