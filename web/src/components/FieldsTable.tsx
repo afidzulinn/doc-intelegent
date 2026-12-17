@@ -1,3 +1,4 @@
+import { t, translatedLabel } from "../i18n";
 import { ExtractedFieldItem, FieldLabels } from "../api/client";
 import { humanizeFieldName, statusBadgeClass, statusLabel } from "../labels";
 import { ConfidenceMark } from "./ConfidenceMark";
@@ -7,7 +8,7 @@ interface Props {
   labels: FieldLabels | null;
   canReview: boolean;
   onEvidence: (field: ExtractedFieldItem) => void;
-  onEdit: (field: ExtractedFieldItem, label: string) => void;
+  onEdit: (field: ExtractedFieldItem) => void;
   onTeach: (field: ExtractedFieldItem, label: string) => void;
 }
 
@@ -16,7 +17,7 @@ export function FieldsTable({ fields, labels, canReview, onEvidence, onEdit, onT
   if (fields.length === 0) {
     return (
       <div className="state-box">
-        No structured fields were recognized for this document yet. Mark any field directly on the page image, and future files of the same type will be read from that location.
+        {t("No structured fields were recognized for this document yet. Mark any field directly on the page image, and future files of the same type will be read from that location.")}
       </div>
     );
   }
@@ -26,27 +27,27 @@ export function FieldsTable({ fields, labels, canReview, onEvidence, onEdit, onT
       <table className="data-table">
         <thead>
           <tr>
-            <th>Kolom</th>
-            <th>Nilai</th>
+            <th>{t("Field")}</th>
+            <th>{t("Value")}</th>
             <th>Status</th>
-            <th>Skor pembaca</th>
-            <th className="num-right">Tindakan</th>
+            <th>{t("Reader score")}</th>
+            <th className="num-right">{t("Actions")}</th>
           </tr>
         </thead>
         <tbody>
           {fields.map((f) => {
-            const label = labels?.fields[f.field_name] ?? humanizeFieldName(f.field_name);
+            const label = translatedLabel(labels?.fields[f.field_name]) ?? humanizeFieldName(f.field_name);
             const shown =
               f.field_name === "tipe_sertifikat" && f.field_value
-                ? labels?.certificateTypes[f.field_value] ?? f.field_value
+                ? translatedLabel(labels?.certificateTypes[f.field_value]) ?? f.field_value
                 : f.field_value;
             return (
               <tr key={f.id}>
                 <td>
                   <div style={{ fontWeight: 600 }}>{label}</div>
-                  <div className="section-caption">Halaman {f.page_num}</div>
+                  <div className="section-caption">{t("Page")} {f.page_num}</div>
                 </td>
-                <td>{shown ? <span className="field-value">{shown}</span> : <span className="field-empty">Belum ditemukan</span>}</td>
+                <td>{shown ? <span className="field-value">{shown}</span> : <span className="field-empty">{t("Not found")}</span>}</td>
                 <td>
                   <span className={statusBadgeClass(f.status)}>{statusLabel(f.status)}</span>
                 </td>
@@ -56,15 +57,15 @@ export function FieldsTable({ fields, labels, canReview, onEvidence, onEdit, onT
                 <td className="num-right">
                   <div className="table-actions" style={{ justifyContent: "flex-end" }}>
                     <button type="button" className="btn btn-sm" onClick={() => onEvidence(f)}>
-                      Lihat bukti
+                      {t("View evidence")}
                     </button>
                     {canReview && (
                       <>
-                        <button type="button" className="btn btn-sm" onClick={() => onEdit(f, label)}>
-                          Verifikasi
+                        <button type="button" className="btn btn-sm" onClick={() => onEdit(f)}>
+                          {t("Verify")}
                         </button>
                         <button type="button" className="btn btn-sm" onClick={() => onTeach(f, label)}>
-                          Tandai di halaman
+                          {t("Mark on page")}
                         </button>
                       </>
                     )}

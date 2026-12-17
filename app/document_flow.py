@@ -28,7 +28,7 @@ from sqlalchemy import text
 from app.config import settings
 from app.db import DatabaseManager
 from app.ml_loop import deterministic_label_split
-from app.ocr import loaded_ocr_device
+from app.ocr import reader_configuration
 from app.ocr_engines import active_engine
 from app.security import Principal
 
@@ -50,7 +50,13 @@ DOC_TYPE_LABELS = {
     "unrecognized": "Unrecognized",
 }
 ACCESS_LABELS = {"general": "general", "confidential": "confidential", "sensitive_pii": "personal data (PII)"}
-FILE_KIND_LABELS = {"application/pdf": "PDF", "image/png": "PNG image", "image/jpeg": "JPEG image"}
+FILE_KIND_LABELS = {
+    "application/pdf": "PDF",
+    "image/png": "PNG image",
+    "image/jpeg": "JPEG image",
+    "image/webp": "WebP image",
+    "image/tiff": "TIFF image",
+}
 
 
 def _step(
@@ -83,11 +89,10 @@ def _plural(count: int, singular: str, plural: str | None = None) -> str:
     return f"{count} {word}"
 
 
-def _active_ocr_summary() -> tuple[str, str]:
+def _active_ocr_summary(worker_id: str | None = None) -> tuple[str, str]:
     eng = active_engine()
-    dev = (loaded_ocr_device() or settings.ocr_device or "gpu").upper()
-    prec = "FP32" if dev == "CPU" else (settings.ocr_precision or "auto").upper()
-    return f"{eng.label} ({prec}, {dev})", dev.lower()
+    device, precision = reader_configuration(worker_id)
+    return f"{eng.label} ({precision.upper()}, {device.upper()})", device
 
 
 def _upload_step(doc: Any, version: Any, pages: list[Any]) -> dict[str, Any]:
@@ -100,7 +105,7 @@ def _upload_step(doc: Any, version: Any, pages: list[Any]) -> dict[str, Any]:
         "pembacaan",
         "cpu",
         "Unggah",
-        "PDF, PNG, JPEG",
+        "PDF, PNG, JPEG, WebP, TIFF, DOCX, XLSX",
         "done",
         f"{kind_label}, {size_kb} KB, {_plural(max(page_count, 1), 'page')}.",
     )
@@ -204,10 +209,9 @@ def _digital_text_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
     )
 
 
-def _ocr_gpu_step(pages: list[Any], doc_status: str) -> dict[str, Any]:
+def _ocr_gpu_step(pages: list[Any], doc_status: str, device: str) -> dict[str, Any]:
     # Keep the historical step identifier for saved clients. Compute describes
     # the configured local reader, not a measurement of device use on the page.
-    _, device = _active_ocr_summary()
     scanned = [p for p in pages if p.extraction_method == OCR_METHOD]
     pending = [p for p in pages if not p.extraction_method]
     if any(p.status == "failed" for p in pages):
@@ -644,11 +648,12 @@ def document_flow(db: DatabaseManager, principal: Principal, document_id: str) -
     total_pages = int(version.page_count) if version is not None and version.page_count else len(pages)
     kk_rows = int(kk.n)
     kk_review = int(kk.review)
+    ocr_label, ocr_dev = _active_ocr_summary(job.worker_id if job else None)
     steps = [
         _upload_step(doc, version, pages),
         _encrypt_queue_step(doc, job),
         _digital_text_step(pages, doc.status),
-        _ocr_gpu_step(pages, doc.status),
+        _ocr_gpu_step(pages, doc.status, ocr_dev),
         _checkpoint_step(pages, total_pages, doc.status),
         _recognise_step(doc, pages),
         _extract_values_step(fields, kk_rows, doc.status),
@@ -663,7 +668,6 @@ def document_flow(db: DatabaseManager, principal: Principal, document_id: str) -
             if step["id"] in ("enkripsi_antrean", "tetapkan_status", "terbitkan") or step["state"] == "waiting":
                 step.update(state="attention", detail="Pekerjaan dibatalkan sebelum publikasi.")
     auto_accepted = sum(1 for f in fields if f.status == "ditemukan" and not f.reviewed_by) + int(kk.automatic)
-    ocr_label, ocr_dev = _active_ocr_summary()
 
     loop_trace: dict[str, Any] = {
         "registry_status": "live" if live_model is not None else "unregistered",

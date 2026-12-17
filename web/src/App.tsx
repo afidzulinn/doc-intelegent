@@ -1,3 +1,4 @@
+import { t, useLanguage } from "./i18n";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { PageKey, UserProfile, fetchMe, workspaceSession } from "./api/client";
 import { AppShell, NavItem } from "./components/AppShell";
@@ -12,29 +13,29 @@ type ThemeMode = "light" | "dark";
 
 const PAGE_META: Record<PageKey, Omit<NavItem, "key">> = {
   ringkasan: {
-    group: "Operasional",
-    label: "Ringkasan",
-    hint: "Antrean, pengukuran, kapasitas",
+    group: "Operations",
+    label: "Overview",
+    hint: "Queue, metrics and capacity",
   },
   dokumen: {
-    group: "Operasional",
-    label: "Dokumen",
-    hint: "Unggah, baca, dan ekspor",
+    group: "Operations",
+    label: "Documents",
+    hint: "Upload, read and export",
   },
   tinjauan: {
-    group: "Operasional",
-    label: "Tinjauan dan audit",
-    hint: "Verifikasi dan audit acak",
+    group: "Operations",
+    label: "Review and audit",
+    hint: "Verification and spot checks",
   },
   siklus: {
-    group: "Mutu dan model",
-    label: "AutoML dan model",
-    hint: "Pemantauan, simulasi, rilis",
+    group: "Quality and models",
+    label: "AutoML and models",
+    hint: "Monitoring, simulations and releases",
   },
   alur: {
-    group: "Mutu dan model",
+    group: "Quality and models",
     label: "Agentic OCR",
-    hint: "Alur, aturan dan keputusan",
+    hint: "Workflow, rules and decisions",
   },
 };
 
@@ -57,10 +58,11 @@ function pageFromHash(allowed: string[]): PageKey {
 }
 
 function roleShortLabel(user: UserProfile): string {
-  return user.permissions.includes("doc:review") ? "Akses tinjauan" : "Akses terbatas";
+  return user.permissions.includes("doc:review") ? t("Reviewer access") : t("Limited access");
 }
 
 export function App() {
+  const language = useLanguage();
   const [theme, setTheme] = useState<ThemeMode>(() => {
     const saved = window.localStorage.getItem("docintel_theme");
     return saved === "dark" ? "dark" : "light";
@@ -105,11 +107,11 @@ export function App() {
 
   useEffect(() => {
     if (!user) {
-      document.title = "DocIntel Lokal";
+      document.title = t("DocIntel Local");
       return;
     }
-    document.title = `${PAGE_META[activePage].label} | DocIntel Lokal`;
-  }, [user, activePage]);
+    document.title = `${t(PAGE_META[activePage].label)} | ${t("DocIntel Local")}`;
+  }, [user, activePage, language]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -131,24 +133,24 @@ export function App() {
   const toggleTheme = () => setTheme((t) => (t === "light" ? "dark" : "light"));
 
   if (failure) return <main className="state-box boot-state" role="alert">
-    <p>Ruang kerja tidak tersedia. Buka dari alamat lokal DocIntel atau periksa layanan API.</p>
-    <button className="btn" onClick={() => window.location.reload()}>Coba lagi</button>
+    <p>{t("Workspace unavailable. Open DocIntel at its local address or check the API service.")}</p>
+    <button className="btn" onClick={() => window.location.reload()}>{t("Retry")}</button>
   </main>;
-  if (!user || !token) return <div className="state-box boot-state" role="status">Membuka ruang kerja...</div>;
+  if (!user || !token) return <div className="state-box boot-state" role="status">{t("Opening workspace...")}</div>;
 
   return (
     <AppShell
       items={allowedPages.map((p) => ({
         key: p,
         group: PAGE_META[p].group,
-        label: PAGE_META[p].label,
-        hint: PAGE_META[p].hint,
+        label: t(PAGE_META[p].label),
+        hint: t(PAGE_META[p].hint),
       }))}
       activeKey={activePage}
       onNavigate={(key) => {
         if (isPageKey(key)) navigateTo(key);
       }}
-      userName="Ruang kerja lokal"
+      userName={t("Local workspace")}
       userRole={roleShortLabel(user)}
       theme={theme}
       onToggleTheme={toggleTheme}
@@ -162,7 +164,7 @@ export function App() {
         <ReviewDeskPage token={token} user={user} onNavigate={navigateTo} />
       )}
       {activePage === "siklus" && <AutoMlPage token={token} user={user} />}
-      {activePage === "alur" && <Suspense fallback={<p>Memuat studio alur...</p>}>
+      {activePage === "alur" && <Suspense fallback={<p>{t("Loading workflow studio...")}</p>}>
         <FlowPage token={token} user={user} documentId={documentId} onSelect={setDocumentId} onNavigate={navigateTo} />
       </Suspense>}
     </AppShell>

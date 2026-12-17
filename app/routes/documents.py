@@ -12,16 +12,16 @@ from typing import Any
 
 import fitz
 from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile, status
-from PIL import Image
 from sqlalchemy import text
 
 from app import api_reference
 from app.config import settings
 from app.document_reading import load_pages_reading_content
-from app.ocr import loaded_ocr_device
+from app.ocr import reader_configuration
 from app.ocr_engines import active_engine
 from app.workflow.actions import find as find_workflow
 from app.routes.auth import CurrentPrincipal, require_perm
+from app.raster_pages import read_rgb_page
 from app.routes.dependencies import Database, FileStore, Ingest
 from app.security import ValidationError, mask_nik, mask_sensitive_field
 
@@ -46,7 +46,7 @@ def _describe_stage(status_val: str, processed_pages: int, page_count: int, erro
 async def upload_batch(
     ingest_service: Ingest,
     principal: CurrentPrincipal,
-    files: list[UploadFile] = File(..., description="Satu field multipart files untuk setiap PDF atau gambar."),
+    files: list[UploadFile] = File(..., description="Satu field multipart files untuk setiap PDF, gambar, DOCX atau XLSX."),
     is_demo_data: bool = Form(default=False),
 ) -> dict[str, Any]:
     require_perm(principal, "doc:upload")
@@ -84,7 +84,7 @@ async def replace_document_version(
     ingest_service: Ingest,
     document_id: str,
     principal: CurrentPrincipal,
-    file: UploadFile = File(..., description="Satu PDF atau gambar untuk versi pengganti."),
+    file: UploadFile = File(..., description="Satu PDF, gambar, DOCX atau XLSX untuk versi pengganti."),
 ) -> dict[str, Any]:
     require_perm(principal, "doc:upload")
     raw = await file.read()
@@ -191,9 +191,13 @@ def _load_document_detail(
         doc = s.execute(
             text(
                 """
-                SELECT id, filename, mime_type, doc_type, sensitivity, status, active_version_id, current_version_num, is_demo_data, error_message
-                FROM documents
-                WHERE id = :did
+                SELECT d.id, filename, mime_type, doc_type, sensitivity, d.status, active_version_id,
+                       current_version_num, is_demo_data, error_message,
+                       (SELECT j.worker_id FROM ingest_jobs j
+                        WHERE j.document_id = d.id AND j.version_id = d.active_version_id
+                        ORDER BY j.created_at DESC LIMIT 1) AS worker_id
+                FROM documents d
+                WHERE d.id = :did
                 """ + (" FOR SHARE" if audit_action == "document.export" else "")
             ),
             {"did": document_id},
@@ -273,7 +277,7 @@ def _load_document_detail(
     )
     field_engine = next((f.ocr_engine for f in fields if f.ocr_engine), None)
     engine_label = field_engine or (active_engine().key if ocr_pages_count > 0 else "pdf_text_layer")
-    device_label = (loaded_ocr_device() or settings.ocr_device) if ocr_pages_count > 0 else "digital"
+    device_label = reader_configuration(doc.worker_id)[0] if ocr_pages_count > 0 else "digital"
 
     return {
         "document_id": doc.id,
@@ -590,6 +594,7 @@ def preview_document_page(
     document_id: str,
     page_num: int,
     principal: CurrentPrincipal,
+    version_id: str | None = None,
 ) -> Response:
     require_perm(principal, "doc:read")
     if page_num < 1:
@@ -598,7 +603,7 @@ def preview_document_page(
         row = s.execute(
             text(
                 """
-                SELECT d.filename, d.mime_type, d.doc_type, d.sensitivity, v.storage_key
+                SELECT d.mime_type, d.doc_type, d.sensitivity, v.id AS version_id, v.storage_key, v.page_count
                 FROM documents d
                 JOIN document_versions v ON v.id = d.active_version_id
                 WHERE d.id = :did AND d.status IN ('ready', 'needs_review')
@@ -615,6 +620,10 @@ def preview_document_page(
             status_code=403,
             detail="Membuka pratinjau halaman KTP/KK/NPWP memerlukan izin eksplisit pii:read_unmasked",
         )
+    if version_id is not None and row.version_id != version_id:
+        raise HTTPException(status_code=409, detail="Versi dokumen berubah. Periksa hasil pemrosesan terbaru.")
+    if page_num > row.page_count:
+        raise HTTPException(status_code=404, detail="Nomor halaman melebihi jumlah halaman dokumen")
 
     raw = file_store.read_bytes(row.storage_key)
     if row.mime_type == "application/pdf" or raw.startswith(b"%PDF-"):
@@ -623,12 +632,13 @@ def preview_document_page(
                 raise HTTPException(status_code=404, detail="Nomor halaman melebihi jumlah halaman dokumen")
             png_bytes = pdf[page_num - 1].get_pixmap(dpi=150, alpha=False).tobytes("png")
     else:
-        if page_num != 1:
-            raise HTTPException(status_code=404, detail="Dokumen gambar hanya memiliki 1 halaman")
-        with Image.open(io.BytesIO(raw)) as img:
-            out = io.BytesIO()
-            img.convert("RGB").save(out, format="PNG")
-            png_bytes = out.getvalue()
+        try:
+            with read_rgb_page(raw, page_num - 1) as img:
+                out = io.BytesIO()
+                img.save(out, format="PNG")
+                png_bytes = out.getvalue()
+        except IndexError as exc:
+            raise HTTPException(status_code=404, detail="Nomor halaman melebihi jumlah halaman dokumen") from exc
 
     db_mgr.record_audit_event(
         actor_id=principal.user_id,

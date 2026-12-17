@@ -1,3 +1,6 @@
+import { t } from "../i18n";
+import { apiMessage } from "../i18n/apiMessages";
+import { UPLOAD_ACCEPT, UPLOAD_FORMATS } from "../upload";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DocumentSummary,
@@ -22,21 +25,20 @@ interface Props {
   onNavigate?: (page: PageKey) => void;
 }
 
-const UPLOAD_ACCEPT = ".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg";
 const POLL_MS = 1500;
 
 function ingestSummary(flow: DocumentFlow): string {
   if (flow.status === "ready") {
     return flow.total_ms !== null
-      ? `Selesai dalam ${plainDuration(flow.total_ms)} termasuk waktu antre. Dokumen siap diekspor.`
-      : "Dokumen selesai dibaca dan siap diekspor.";
+      ? t("Completed in {0}, including queue time. The document is ready for export.", plainDuration(flow.total_ms))
+      : t("The document has been read and is ready for export.");
   }
   if (flow.status === "needs_review") {
-    return "Dokumen menunggu pemeriksaan petugas.";
+    return t("The document is awaiting human review.");
   }
-  if (flow.status === "failed") return "Proses gagal. Berkas sumber tetap terenkripsi.";
-  if (flow.status === "cancelled") return "Pekerjaan dibatalkan.";
-  return "Menunggu proses lokal. Status diperbarui otomatis.";
+  if (flow.status === "failed") return t("Processing failed. The source file remains encrypted.");
+  if (flow.status === "cancelled") return t("Job cancelled.");
+  return t("Waiting for local processing. Status updates automatically.");
 }
 
 export function FlowPage(props: Props) {
@@ -72,7 +74,7 @@ function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocum
   useEffect(() => {
     loadDocuments()
       .then((list) => setSelectedId((current) => current ?? list[0]?.document_id ?? null))
-      .catch((err) => setError(err instanceof Error ? err.message : "Daftar dokumen tidak dapat dimuat."));
+      .catch((err) => setError(err instanceof Error ? err.message : t("Could not load the document list.")));
   }, [loadDocuments]);
 
   useEffect(() => {
@@ -93,7 +95,7 @@ function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocum
           timer = window.setTimeout(load, POLL_MS);
         }
       } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "Jejak dokumen tidak dapat dimuat.");
+        if (active) setError(err instanceof Error ? err.message : t("Could not load the document trace."));
       }
     };
     setFlow(null);
@@ -114,7 +116,7 @@ function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocum
       await loadDocuments();
       setSelectedId(uploaded.document_id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to upload file.");
+      setError(err instanceof Error ? err.message : t("Failed to upload file."));
     } finally {
       setUploading(false);
       if (fileInput.current) fileInput.current.value = "";
@@ -127,9 +129,9 @@ function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocum
     setExportNotice(null);
     try {
       await downloadDocumentExport(token, flow.document_id, flow.filename, format);
-      setExportNotice(`Unduhan ${format.toUpperCase()} untuk ${flow.filename} dimulai.`);
+      setExportNotice(t("Started the {0} download for {1}.", format.toUpperCase(), flow.filename));
     } catch (err) {
-      setExportNotice(err instanceof Error ? err.message : "Failed to export document.");
+      setExportNotice(err instanceof Error ? err.message : t("Failed to export document."));
     } finally {
       setExportBusy(false);
     }
@@ -139,10 +141,10 @@ function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocum
     <div className="flow-page">
       <div className="page-intro">
         <div>
-          <button type="button" className="btn btn-sm" onClick={()=>onBack(selectedId)}>Kembali ke kanvas</button>
-          <h1 className="page-title">Jejak dokumen</h1>
+          <button type="button" className="btn btn-sm" onClick={()=>onBack(selectedId)}>{t("Back to canvas")}</button>
+          <h1 className="page-title">{t("Document trace")}</h1>
           <p className="page-lead">
-            Data berasal dari pekerjaan yang tercatat. Perubahan pada kanvas tidak mengubah pemrosesan berkas.
+            {t("These records show actual processing. Editing the canvas does not change how files are processed.")}
           </p>
         </div>
         {flow && (
@@ -156,7 +158,7 @@ function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocum
       <div className="flow-picker">
         <div className="field-group">
           <label className="field-label" htmlFor="flow-document">
-            Pilih dokumen
+            {t("Select a document")}
           </label>
           <select
             id="flow-document"
@@ -165,7 +167,7 @@ function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocum
             onChange={(e) => setSelectedId(e.target.value || null)}
             disabled={documents.length === 0}
           >
-            {documents.length === 0 && <option value="">Belum ada dokumen</option>}
+            {documents.length === 0 && <option value="">{t("No documents yet")}</option>}
             {documents.map((d) => (
               <option key={d.document_id} value={d.document_id}>
                 {d.filename} ({docTypeLabel(d.doc_type)})
@@ -184,7 +186,7 @@ function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocum
               onChange={(e) => void handleFile(e.target.files?.[0])}
             />
             <label htmlFor="flow-upload" className="btn btn-primary file-trigger-label" aria-disabled={uploading}>
-              {uploading ? "Mengunggah..." : "Unggah PDF atau gambar"}
+              {uploading ? t("Uploading...") : t("Upload document")}
             </label>
           </>
         )}
@@ -192,7 +194,7 @@ function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocum
 
       {error && (
         <div className="state-box state-error" role="alert">
-          {error}
+          {apiMessage(error)}
         </div>
       )}
       {exportNotice && (
@@ -202,12 +204,12 @@ function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocum
       )}
       {!flow && !error && selectedId && (
         <div className="state-box" role="status">
-          Memuat jejak dokumen...
+          {t("Loading document trace...")}
         </div>
       )}
       {!selectedId && !error && (
         <div className="state-box">
-          Unggah PDF atau gambar untuk melihat jejak pemrosesannya.
+          {t("Upload a document to see its processing trace. Supported formats include {0}.", UPLOAD_FORMATS)}
         </div>
       )}
 
@@ -226,12 +228,12 @@ function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocum
             />
           )}
 
-          <section className="flow-panel" aria-label="Hasil ekstraksi dokumen">
+          <section className="flow-panel" aria-label={t("Document extraction results")}>
             <div className="flow-panel-head">
-              <h2>Hasil ekstraksi</h2>
+              <h2>{t("Extraction results")}</h2>
               {onNavigate && (
                 <button type="button" className="btn btn-sm" onClick={() => onNavigate("dokumen")}>
-                  Lihat bukti di Dokumen
+                  {t("View evidence in Documents")}
                 </button>
               )}
             </div>

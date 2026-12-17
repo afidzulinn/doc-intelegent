@@ -18,5 +18,5 @@ const css = assets.find(a=>a.fileName.endsWith(".css")).source;
 const dir = new URL("../docs/workflow/", root);
 await mkdir(dir,{recursive:true});
 await writeFile(new URL("studio.html",dir),
-  '<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DocIntel | Studio alur</title><style>'
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DocIntel | Workflow studio</title><style>'
   +css+'</style></head><body><main id="root"></main><script>'+js.replaceAll(/<\/script/gi,"<\\/script")+'</script></body></html>');

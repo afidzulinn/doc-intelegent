@@ -1,3 +1,4 @@
+import { t, translatedLabel } from "../i18n";
 import { useCallback, useEffect, useState } from "react";
 import { Lesson, fetchLessons, forgetLesson } from "../api/regions";
 
@@ -18,9 +19,9 @@ const BASE_KINDS: Record<string, string> = {
 };
 
 function kindLabel(docKind: string, certificateTypes: Record<string, string>): string {
-  if (BASE_KINDS[docKind]) return BASE_KINDS[docKind];
+  if (BASE_KINDS[docKind]) return t(BASE_KINDS[docKind]);
   const key = docKind.startsWith("sertifikat:") ? docKind.slice("sertifikat:".length) : docKind;
-  return certificateTypes[key] ?? key;
+  return translatedLabel(certificateTypes[key]) ?? key;
 }
 
 /** What officers have taught the reader so far, with a way to make it forget. */
@@ -34,7 +35,7 @@ export function LessonsPanel({ token, canForget, refreshKey, certificateTypes }:
         setLessons(list);
         setError(null);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load taught locations."));
+      .catch((err) => setError(err instanceof Error ? err.message : t("Failed to load taught locations.")));
   }, [token]);
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export function LessonsPanel({ token, canForget, refreshKey, certificateTypes }:
       await forgetLesson(token, lesson.id);
       load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to remove lesson.");
+      setError(err instanceof Error ? err.message : t("Failed to remove lesson."));
     }
   }
 
@@ -58,10 +59,10 @@ export function LessonsPanel({ token, canForget, refreshKey, certificateTypes }:
   return (
     <details className="lessons-panel">
       <summary>
-        Taught locations <span className="mono-num">({lessons.length})</span>
+        {t("Taught locations")} <span className="mono-num">({lessons.length})</span>
       </summary>
       <p className="section-caption">
-        Field locations previously marked or corrected by officers. New files of the same type reuse these hints, and values are still held for review whenever the page layout differs.
+        {t("Field locations previously marked or corrected by officers. New files of the same type reuse these hints, and values are still held for review whenever the page layout differs.")}
       </p>
       {error && (
         <div className="state-box state-error" role="alert">
@@ -72,11 +73,11 @@ export function LessonsPanel({ token, canForget, refreshKey, certificateTypes }:
         <table className="data-table">
           <thead>
             <tr>
-              <th>Document type</th>
-              <th>Field</th>
-              <th>Source</th>
-              <th className="num-right">Times used</th>
-              {canForget && <th className="num-right">Action</th>}
+              <th>{t("Document type")}</th>
+              <th>{t("Field")}</th>
+              <th>{t("Source")}</th>
+              <th className="num-right">{t("Times used")}</th>
+              {canForget && <th className="num-right">{t("Action")}</th>}
             </tr>
           </thead>
           <tbody>
@@ -85,14 +86,14 @@ export function LessonsPanel({ token, canForget, refreshKey, certificateTypes }:
                 <td>{kindLabel(lesson.doc_kind, certificateTypes)}</td>
                 <td>
                   <div style={{ fontWeight: 600 }}>{lesson.label}</div>
-                  <div className="section-caption">Page {lesson.page_num}</div>
+                  <div className="section-caption">{t("Page")} {lesson.page_num}</div>
                 </td>
-                <td>{lesson.source === "digambar" ? "Drawn box" : "Typed correction"}</td>
-                <td className="num-right mono-num">{lesson.used} values</td>
+                <td>{lesson.source === "digambar" ? t("Drawn box") : t("Typed correction")}</td>
+                <td className="num-right mono-num">{lesson.used} {t("values")}</td>
                 {canForget && (
                   <td className="num-right">
                     <button type="button" className="btn btn-sm" onClick={() => void handleForget(lesson)}>
-                      Forget
+                      {t("Forget")}
                     </button>
                   </td>
                 )}

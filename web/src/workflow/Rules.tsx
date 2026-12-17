@@ -1,4 +1,6 @@
+import { t } from "../i18n";
 import { useEffect, useState, type FormEvent } from "react";
+import { ApiError } from "../api/client";
 import { kinds, modes, request, type Rule, type Settings } from "./workflowApi";
 
 export function Rules({token,canEdit}:{token:string;canEdit:boolean}) {
@@ -11,7 +13,7 @@ export function Rules({token,canEdit}:{token:string;canEdit:boolean}) {
     setConfig(null);setMessage("");
     request<Settings>(token,"workflow/rules/"+kind,{signal:controller.signal})
       .then(c=>{if(!controller.signal.aborted)setConfig(c);})
-      .catch(()=>{if(!controller.signal.aborted)setMessage("Aturan tidak dapat dimuat.");});
+      .catch(()=>{if(!controller.signal.aborted)setMessage("Could not load rules.");});
     return ()=>controller.abort();
   },[kind,token]);
 
@@ -25,45 +27,48 @@ export function Rules({token,canEdit}:{token:string;canEdit:boolean}) {
       required_labels:field("labels").split(",").map(x=>x.trim()).filter(Boolean)};
     setBusy(true);setMessage("");
     try {
-      const update=await request<Pick<Settings,"revision"|"policy">>(token,"workflow/rules/"+kind,
+      const update=await request<Pick<Settings,"revision"|"policy">>(token,"workflow/rules/"+kind+"?expected_revision="+config.revision,
         {method:"PUT",body:JSON.stringify(rule)});
       setConfig({...config,...update});
-      setMessage("Tersimpan untuk pemrosesan berikutnya.");
-    } catch {setMessage("Periksa format label, nama tim dan tujuan. Hindari data pribadi.");}
+      setMessage("Saved for future runs.");
+    } catch (e) {
+      setMessage(e instanceof ApiError && e.status===409 ? "Rules have changed. Reopen Rules to load the latest version." :
+        "Check the labels, team name and destination. Avoid personal data.");
+    }
     finally {setBusy(false);}
   }
 
   const rule=config?.policy;
   return <>
-    <label className="wf-field">Jenis dokumen
+    <label className="wf-field">{t("Document type")}
       <select value={kind} onChange={e=>setKind(e.target.value)} disabled={busy}>
-        {Object.entries(kinds).map(([key,name])=><option key={key} value={key}>{name}</option>)}
+        {Object.entries(kinds).map(([key,name])=><option key={key} value={key}>{t(name)}</option>)}
       </select>
     </label>
     {config && rule && <form onSubmit={save} key={kind+config.revision}>
-      <p className="wf-hint">Aturan {config.revision || "bawaan"} · OCR adaptif {modes[config.mode]}</p>
+      <p className="wf-hint">{t("Rules")} {config.revision || t("default")} {t("· Adaptive OCR")} {t(modes[config.mode])}</p>
       <fieldset disabled={!canEdit||busy||!config.enabled}>
-        <div className="wf-eyebrow">Validasi</div>
-        <label className="wf-field">Label wajib, pisahkan dengan koma
-          <input name="labels" defaultValue={rule.required_labels.join(", ")} placeholder="Contoh nomor faktur, total"/>
+        <div className="wf-eyebrow">{t("Validation")}</div>
+        <label className="wf-field">{t("Required labels, separated by commas")}
+          <input name="labels" defaultValue={rule.required_labels.join(", ")} placeholder={t("For example, invoice number, total")}/>
         </label>
         <div className="wf-field-row">
-          <label className="wf-field">Min. kata<input name="words" type="number" min="1" max="10000" required defaultValue={rule.min_words}/></label>
-          <label className="wf-field">Skor min. (%)<input name="score" type="number" min="0" max="100" step="0.1" required defaultValue={Number((rule.min_score*100).toFixed(1))}/></label>
+          <label className="wf-field">{t("Min. words")}<input name="words" type="number" min="1" max="10000" required defaultValue={rule.min_words}/></label>
+          <label className="wf-field">{t("Min. score (%)")}<input name="score" type="number" min="0" max="100" step="0.1" required defaultValue={Number((rule.min_score*100).toFixed(1))}/></label>
         </div>
-        <p className="wf-hint">Skor berlaku pada isian terstruktur. Nilai 0 menonaktifkan batas tambahan.</p>
-        <label className="wf-check"><input name="manual" type="checkbox" defaultChecked={rule.manual}/>Selalu minta tinjauan petugas</label>
-        <div className="wf-eyebrow">Pengayaan dan aksi</div>
-        <label className="wf-field">Tim penerima
-          <input name="team" defaultValue={rule.team??""} maxLength={48} placeholder="Nama unit internal"/>
+        <p className="wf-hint">{t("Applies to structured fields. Set to 0 to disable this additional threshold.")}</p>
+        <label className="wf-check"><input name="manual" type="checkbox" defaultChecked={rule.manual}/>{t("Always require human review")}</label>
+        <div className="wf-eyebrow">{t("Enrichment and actions")}</div>
+        <label className="wf-field">{t("Recipient team")}
+          <input name="team" defaultValue={rule.team??""} maxLength={48} placeholder={t("Internal team name")}/>
         </label>
-        <label className="wf-field">Antrean lokal
+        <label className="wf-field">{t("Local queue")}
           <input name="queue" defaultValue={rule.queue} required maxLength={32} pattern="[a-z][a-z0-9_\-]*"/>
         </label>
-        <p className="wf-hint">Gunakan kode tujuan huruf kecil. Jangan masukkan nilai dari dokumen.</p>
-        <button className="wf-action" type="submit">Simpan aturan</button>
+        <p className="wf-hint">{t("Use a lowercase destination code. Do not enter document values.")}</p>
+        <button className="wf-action" type="submit">{t("Save rules")}</button>
       </fieldset>
     </form>}
-    {message&&<p role="status">{message}</p>}
+    {message&&<p role="status">{t(message)}</p>}
   </>;
 }

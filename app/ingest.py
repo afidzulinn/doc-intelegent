@@ -8,10 +8,11 @@ from dataclasses import dataclass
 from sqlalchemy import text
 
 from app import PIPELINE_VERSION
+from app.config import settings
 from app.db import DatabaseManager
 from app.ingest_worker import IngestWorker as IngestWorker
 from app.normalize import normalize_office_upload
-from app.security import EncryptedFileStore, validate_upload_payload
+from app.security import EncryptedFileStore, ValidationError, validate_upload_payload
 
 
 @dataclass(frozen=True)
@@ -40,6 +41,8 @@ class IngestService:
         replace_document_id: str | None = None,
         is_demo_data: bool = False,
     ) -> QueuedDocumentInfo:
+        if len(raw_bytes) > settings.max_upload_bytes:
+            raise ValidationError(f"Ukuran file melebihi batas maksimum ({len(raw_bytes)} > {settings.max_upload_bytes} byte)")
         filename, raw_bytes = normalize_office_upload(filename, raw_bytes)
         meta = validate_upload_payload(filename, raw_bytes)
 

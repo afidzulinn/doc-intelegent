@@ -50,10 +50,8 @@ def blockers(session: Session, row) -> list[str]:
         issues.append("unrecognized")
     if row.doc_type != row.summary["kind"]:
         issues.append("classification_changed")
-    if "empty_page" in row.summary["reasons"]:
-        issues.append("empty_page")
-    if "required_labels" in row.summary["reasons"]:
-        issues.append("required_labels")
+    issues.extend(reason for reason in row.summary["reasons"]
+                  if reason in {"empty_page", "required_labels", "unread_image", "ocr_unavailable"})
     params = {"vid": row.version_id}
     if session.scalar(text("""
         SELECT EXISTS (SELECT 1 FROM review_history WHERE version_id=:vid AND target_type='agent_run'

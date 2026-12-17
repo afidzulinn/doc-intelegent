@@ -1,6 +1,40 @@
 # Rencana implementasi
 
-## Studio alur dan Docker pada 16 Desember 2026
+## Pemilihan perangkat OCR di Docker pada 17 Desember 2026
+
+- [x] Sediakan [peluncur otomatis](workflow/README.md#pemilihan-gpu-dan-cpu) Windows dan POSIX. Periksa driver CUDA di kontainer tanpa dokumen atau jaringan. Minta satu GPU hanya untuk pemeriksaan dan worker. Pertahankan profil CPU serta volume yang sama bila pemeriksaan gagal.
+- [x] Pisahkan paket ONNX Runtime CPU dan GPU. Tolak build yang menarik kedua paket secara langsung atau melalui dependensi lain. Gunakan PyMuPDF 1.28.2 untuk konversi PDF di kedua image.
+- [x] Terapkan pemeriksaan kesiapan sesuai `reliable-ml`. Periksa penyedia CUDA tiap sesi dan uji gambar sintetis sebelum worker mengambil pekerjaan. Laporkan perangkat, presisi, penyebab perpindahan ke CPU dan jumlah percobaan ulang di `/ready`. Simpan perangkat worker pada identitas pekerjaan agar riwayat tetap konsisten setelah pergantian perangkat.
+- [x] Uji pemilihan CPU otomatis di Docker Desktop Windows tanpa NVIDIA, CPU paksa, peluncur luring, PDF digital dan PNG sintetis. Uji simulasi mencakup GPU tersedia, inisialisasi gagal dan kehabisan memori. Di kontainer uji Linux, 106 tes terkait lulus dan satu tes dilewati karena model OCRia belum tersedia.
+- [x] Verifikasi image GPU hanya memuat paket ONNX Runtime GPU, pustaka CUDA 12 dan cuDNN 9 dapat dimuat, dan pemeriksaan driver menolak sesi CUDA tanpa adaptor sebelum masuk ke kode native. Uji inferensi CPU pada gambar sintetis di image yang sama.
+- [ ] Uji inferensi GPU fisik pada Docker Linux x86-64 dengan NVIDIA. Catat kesetaraan hasil dengan CPU, latensi p95 serta puncak memori untuk beban kerja berlabel. Build image dan simulasi tidak mengukur kinerja GPU.
+
+## Format dokumen dan bukti per halaman pada 17 Desember 2026
+
+- [x] Samakan pilihan PDF, JPEG, PNG statis, WebP statis, TIFF, DOCX dan XLSX pada empat jalur unggah. Tampilkan [batas konversi Office](workflow/README.md#format-dan-pratinjau) dan tolak tabel yang melampaui batas atau rumus tanpa hasil tersimpan.
+- [x] Gunakan `computer-vision-python` dan `opencv` untuk memeriksa urutan halaman TIFF, dimensi, anggaran memori, latar transparan dan pemetaan abu-abu 16-bit pada TIFF dan PNG.
+- [x] Kaitkan pratinjau dengan versi dan halaman sumber. Periksa perpindahan halaman dalam dua bahasa serta penolakan permintaan versi lama. TIFF yang dahulu masuk sebagai satu halaman perlu diunggah ulang melalui **Ganti versi**.
+- [x] Gunakan `reliable-ml` untuk memisahkan uji fungsi dari pengukuran mutu. Sebanyak 55 tes terkait lulus di Windows dengan ONNX Runtime CPU. Uji peramban pada Docker QA mencakup tujuh format sintetis, PDF campuran, tinjauan, keluaran dan lima halaman dalam dua bahasa pada lebar 390 dan 1.440 piksel.
+- [x] Periksa kesiapan API, basis data, worker, akses langsung dan pilihan format pada layanan Docker lokal di port 8787. Model aktif saat pemeriksaan adalah PP-OCRv5 mobile melalui ONNX Runtime CPU.
+- [ ] Ukur kelengkapan per halaman dan akurasi per isian dengan label independen untuk setiap format. Uji sintetis di atas hanya memeriksa fungsi.
+
+## Agentic OCR lokal pada 16 Desember 2026
+
+- [x] Terapkan pemilihan Engineering Book Skills per pekerjaan dalam [AGENTS.md](../AGENTS.md). Gunakan `computer-vision-python` dan `opencv` untuk pemisahan lapisan teks dan area gambar, `ai-engineering` untuk batas tindakan agen, `reliable-ml` untuk uji per jalur, serta `data-intensive-systems` untuk transaksi dan pengendalian revisi.
+- [x] Sediakan pilihan bahasa Inggris (awal) dan Indonesia di lima halaman dashboard serta studio luring. Uji penyimpanan preferensi, draf aturan, dokumen terpilih, hasil simulasi dan tata letak ponsel.
+- [x] Buka kanvas langsung melalui sesi operator lokal. Uji pemeriksaan asal permintaan, izin operator, isolasi tenant dan API yang tetap memerlukan token.
+- [x] Jalankan orkestrasi per versi, ekstraksi teks dan OCR, pemeriksaan tata letak, aturan berdasarkan jenis dokumen, pengayaan tujuan dan antrean keluaran lokal.
+- [x] Uji PDF digital dengan gambar berteks, rotasi 90 derajat, latar datar dan model tidak tersedia. Hasil gabungan memerlukan tinjauan sampai dikalibrasi.
+- [x] Uji dokumen sintetis tiga halaman melalui peramban. Periksa jalur teks, pindai dan gabungan, tinjauan, persetujuan dan tujuan. [Tampilan hasil](workflow/agentic-ocr.png) menggunakan data uji.
+- [x] Tahan ekspor dan keluaran lama setelah koreksi, penolakan atau penggantian versi. Periksa konflik revisi aturan saat dua tab menyimpan pengaturan.
+- [x] Verifikasi layanan Linux AMD64 pada port 8787, akses langsung tanpa formulir dan mode pendamping. Uji API serta worker Linux ARM64 di emulasi Docker dengan database uji terpisah. PDF digital dan PNG sintetis di ARM64 mencapai `ready` dengan jalur baca yang sesuai.
+- [x] Periksa indeks terbaru berisi 237 berkas dan 720 hubungan, buka lima diagram historis secara luring dan validasi build ulang ZIP.
+- [ ] Ukur akurasi pada sampel operasional berlabel independen per jenis, mutu dan jalur halaman, termasuk halaman campuran. Catat kehilangan nilai wajib, salah lolos, beban tinjauan serta p95 waktu baca.
+- [ ] Sebelum akses bersama, ganti sesi operator lokal dengan identitas individu dan pisahkan kewenangan pengelola aturan, pemeriksa dan penerima.
+
+Rangkaian CPU terbaru menghasilkan 218 tes lulus. Satu tes benchmark tersendat karena `dataset/messy/manifest_messy.json` belum tersedia. Dua tes dilewati karena prasyarat baseline dan OCRia. Uji paritas GPU dikecualikan. Pengujian sintetis memeriksa fungsi dan status. Ketepatan ekstraksi data operasional belum diukur.
+
+## Studio alur dan Docker sebelum integrasi agen pada 16 Desember 2026
 
 - [x] Petakan kode aplikasi melalui lima diagram Archify dan [indeks interaktif per berkas](workflow/index.html).
 - [x] Pisahkan simulasi kanvas dari sepuluh tahap aktual dan dari keputusan rilis ambang.

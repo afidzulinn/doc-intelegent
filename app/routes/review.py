@@ -79,6 +79,20 @@ def _snapshot_document_type(s: Session, document_id: str) -> str:
     return str(row.doc_type_key)
 
 
+def lock_review_version(session: Session, document_id: str, expected: str | None = None) -> None:
+    """A replacement upload may have superseded the evidence opened by the reviewer."""
+    row = session.execute(text("""
+        SELECT d.active_version_id, d.status, d.current_version_num, v.version_num
+        FROM documents d LEFT JOIN document_versions v ON v.id=d.active_version_id
+        WHERE d.id=:doc FOR UPDATE OF d
+    """), {"doc": document_id}).one_or_none()
+    if not row:
+        raise HTTPException(404, "Dokumen tidak ditemukan atau akses ditolak")
+    if (row.current_version_num != row.version_num or row.status not in {"ready", "needs_review"}
+            or (expected is not None and expected != row.active_version_id)):
+        raise HTTPException(409, "Versi dokumen berubah. Periksa hasil pemrosesan terbaru.")
+
+
 @router.patch("/{document_id}/review", **api_reference.REVIEW)
 def review_document_field(
     db_mgr: Database,
@@ -91,13 +105,7 @@ def review_document_field(
     require_perm(principal, "doc:review")
 
     with db_mgr.principal_session(principal) as s:
-        doc = s.execute(
-            text("SELECT id, active_version_id FROM documents WHERE id = :did FOR UPDATE"),
-            {"did": document_id},
-        ).one_or_none()
-        if doc is None:
-            raise HTTPException(status_code=404, detail="Dokumen tidak ditemukan atau akses ditolak")
-
+        lock_review_version(s, document_id)
         if req.target_type == "field":
             result = apply_field_review(s, document_id, req, principal)
         elif req.target_type == "doc_type":

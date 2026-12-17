@@ -10,10 +10,12 @@ BUNDLE = ROOT / "dist" / "docintel-local.zip"
 SLIDES = "docs/workflow/OCR-benchmark-datauji-Eximbank-V.3"
 REQUIRED = (
     ".dockerignore", "Dockerfile", "pyproject.toml", "alembic.ini", "compose.local.yaml",
+    "compose.gpu.yaml", "start.cmd", "start.sh", "deploy/gpu_probe.py",
     "deploy/prepare_onnx.py", "deploy/runtime.py", "deploy/check_stack.py", "deploy/requirements.py",
     "web/index.html", "web/tsconfig.json", "web/vite.config.ts", "web/package.json", "web/package-lock.json",
+    "web/scripts/check_workspace.py", "web/scripts/check_studio.py", "web/scripts/check_formats.py",
     "swagger_portal/package.json", "swagger_portal/package-lock.json",
-    "docs/workflow/index.html", "docs/workflow/studio.html", "docs/workflow/README.md",
+    "docs/workflow/index.html", "docs/workflow/studio.html", "docs/workflow/README.md", "docs/workflow/agentic-ocr.png",
     SLIDES + ".pdf", SLIDES + ".pptx",
 )
 
@@ -42,8 +44,12 @@ def main() -> None:
             "DocIntel Lokal | Docker Compose\n\n"
             "Buka terminal di folder ini dan jalankan perintah berikut untuk instalasi baru.\n"
             "docker compose -f compose.local.yaml run --rm --no-deps models\n"
-            "docker compose -f compose.local.yaml up -d --build --wait\n"
+            "Jalankan satu peluncur sesuai sistem operasi. Mode otomatis memilih CUDA jika lolos uji.\n"
+            "Windows (PowerShell): .\\start.cmd\n"
+            "Linux atau macOS: sh ./start.sh\n"
+            "Periksa device dan fallback_reason di http://127.0.0.1:8787/ready\n"
             "Buka http://127.0.0.1:8787/#/alur tanpa login. Gunakan hanya pada komputer tepercaya.\n"
+            "Bahasa awal dashboard adalah Inggris. Pilih ID untuk bahasa Indonesia atau EN untuk bahasa Inggris.\n"
             "Pilih Proses berkas, lalu Aturan untuk mengatur validasi dan tujuan lokal.\n"
             "Baca docs/workflow/README.md untuk pemasangan tanpa internet dan pemulihan.\n"
             "Buka docs/workflow/index.html untuk diagram, presentasi dan percobaan kanvas.\n"

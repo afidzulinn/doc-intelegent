@@ -19,7 +19,7 @@ from app.config import REPO_ROOT, settings
 from app.db import DatabaseManager
 from app.field_quality import beta_lower_bound_95
 from app.model_registry import MODEL_REGISTRY, compute_file_sha256, detect_hardware_profile
-from app.ocr import loaded_ocr_device
+from app.ocr import loaded_ocr_device, reader_configuration
 from app.security import Principal, mask_nik, mask_sensitive_field
 
 CANDIDATE_THRESHOLDS: tuple[float, ...] = (0.72, 0.75, 0.78, 0.80, 0.82, 0.85, 0.88, 0.90, 0.92)
@@ -817,6 +817,7 @@ def compute_drift_status(
 def get_ops_overview(db_mgr: DatabaseManager, principal: Principal) -> dict[str, Any]:
     """Assemble live operational overview from PostgreSQL, local hardware, and measured benchmarks."""
     live_model = ensure_default_live_model(db_mgr)
+    live_device, live_precision = reader_configuration()
     drift = compute_drift_status(db_mgr, principal)
 
     with db_mgr.principal_session(principal) as s:
@@ -969,8 +970,8 @@ def get_ops_overview(db_mgr: DatabaseManager, principal: Principal) -> dict[str,
         "loop_status": {
             "live_model_version": live_model["version_tag"],
             "live_ocr_engine": live_model["ocr_engine"],
-            "live_ocr_device": loaded_ocr_device() or settings.ocr_device,
-            "live_ocr_precision": live_model["precision"],
+            "live_ocr_device": live_device,
+            "live_ocr_precision": live_precision if live_precision != "auto" else live_model["precision"],
             "live_review_threshold": live_model["review_threshold"],
             "label_store_count": int(review_stats.label_total or 0),
             "golden_set_count": int(review_stats.golden_total or 0),

@@ -5,7 +5,6 @@ from __future__ import annotations
 import base64
 import contextlib
 import hashlib
-import io
 import ipaddress
 import logging
 import os
@@ -21,9 +20,9 @@ import bcrypt
 import fitz
 from cryptography.fernet import Fernet
 from jose import JWTError, jwt
-from PIL import Image
 
 from app.config import settings
+from app.raster_pages import RasterError, inspect_raster
 
 NIK_PATTERN = re.compile(r"\b\d{16}\b")
 NPWP_PATTERN = re.compile(r"\b\d{2}\.\d{3}\.\d{3}\.\d-\d{3}\.\d{3}\b")
@@ -327,14 +326,14 @@ def validate_upload_payload(
             doc.close()
     else:
         try:
-            with Image.open(io.BytesIO(raw_bytes)) as img:
-                width, height = img.size
-                img.verify()
-        except Exception as exc:
-            raise ValidationError(f"Gambar rusak atau tidak valid: {exc}") from exc
-        if width > max_dim or height > max_dim or width < 16 or height < 16:
-            raise ValidationError(f"Dimensi gambar ({width}x{height}) di luar batas aman (16..{max_dim} px)")
-        page_count = 1
+            page_count = inspect_raster(
+                raw_bytes,
+                max_dim=max_dim,
+                max_pages=max_pages,
+                max_memory_mb=settings.worker_max_memory_mb,
+            )
+        except RasterError as exc:
+            raise ValidationError(str(exc)) from exc
 
     return ValidatedUploadMeta(
         filename=Path(filename or "upload.bin").name,

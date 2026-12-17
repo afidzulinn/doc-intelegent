@@ -1,8 +1,10 @@
+import { LanguageSwitch } from "./LanguageSwitch";
+import { t } from "../i18n";
 import { ReactNode, useEffect, useRef, useState } from "react";
 
 export interface NavItem {
   key: string;
-  group: "Operasional" | "Mutu dan model";
+  group: "Operations" | "Quality and models";
   label: string;
   hint: string;
 }
@@ -27,7 +29,7 @@ const ICON_PATHS: Record<string, string> = {
   alur: "M3 5h6v5H3zM15 14h6v5h-6zM9 7.5h3.5a2.5 2.5 0 0 1 2.5 2.5v4",
 };
 
-const GROUP_ORDER: Array<NavItem["group"]> = ["Operasional", "Mutu dan model"];
+const GROUP_ORDER: Array<NavItem["group"]> = ["Operations", "Quality and models"];
 
 function NavIcon({ name }: { name: string }) {
   return (
@@ -99,14 +101,14 @@ export function AppShell({
   };
 
   const groups = GROUP_ORDER.map((groupName) => ({
-    name: groupName,
+    name: t(groupName),
     items: items.filter((item) => item.group === groupName),
   })).filter((g) => g.items.length > 0);
 
   return (
     <div className="shell" data-collapsed={collapsed ? "true" : "false"}>
       <a href="#main-content" className="skip-link">
-        Skip to main content
+        {t("Skip to main content")}
       </a>
 
       <aside className="rail" data-open={menuOpen ? "true" : "false"}>
@@ -120,13 +122,14 @@ export function AppShell({
             type="button"
             className="rail-collapse-btn"
             aria-expanded={!collapsed}
-            aria-label={collapsed ? "Perluas bilah navigasi" : "Ciutkan bilah navigasi"}
-            title={collapsed ? "Perluas navigasi" : "Ciutkan navigasi"}
+            aria-label={collapsed ? t("Expand navigation sidebar") : t("Collapse navigation sidebar")}
+            title={collapsed ? t("Expand navigation") : t("Collapse navigation")}
             onClick={() => setCollapsed((v) => !v)}
           >
             <CollapseIcon collapsed={collapsed} />
           </button>
 
+          <LanguageSwitch compact />
           <button
             ref={menuBtnRef}
             type="button"
@@ -135,12 +138,12 @@ export function AppShell({
             aria-controls="rail-body"
             onClick={() => setMenuOpen((v) => !v)}
           >
-            {menuOpen ? "Tutup" : "Menu"}
+            {menuOpen ? t("Close") : "Menu"}
           </button>
         </header>
 
         <div id="rail-body" className="rail-body">
-          <nav className="rail-nav" aria-label="Navigasi utama">
+          <nav className="rail-nav" aria-label={t("Main navigation")}>
             {groups.map((group) => (
               <div key={group.name} className="rail-group" role="group" aria-label={group.name}>
                 <span className="rail-group-label">{group.name}</span>
@@ -170,21 +173,22 @@ export function AppShell({
 
           <div className="rail-foot">
             <p className="rail-private">
-              Dokumen dan model diproses secara lokal tanpa akses internet.
+              {t("Documents and models are processed locally, without internet access.")}
             </p>
             <div className="rail-user">
               <span className="rail-user-name">{userName}</span>
               <span className="rail-user-role">{userRole}</span>
             </div>
+            <LanguageSwitch />
             <div className="rail-actions">
               <button
                 type="button"
                 className="rail-btn"
-                aria-label={theme === "light" ? "Aktifkan mode gelap" : "Aktifkan mode terang"}
-                title={theme === "light" ? "Mode gelap" : "Mode terang"}
+                aria-label={theme === "light" ? t("Enable dark mode") : t("Enable light mode")}
+                title={theme === "light" ? t("Dark mode") : t("Light mode")}
                 onClick={onToggleTheme}
               >
-                {collapsed ? (theme === "light" ? "Gelap" : "Terang") : theme === "light" ? "Mode gelap" : "Mode terang"}
+                {collapsed ? (theme === "light" ? t("Dark") : t("Light")) : theme === "light" ? t("Dark mode") : t("Light mode")}
               </button>
             </div>
           </div>

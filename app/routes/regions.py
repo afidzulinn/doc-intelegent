@@ -16,7 +16,8 @@ from app.region_reading import is_usable_box
 from app.region_teaching import document_kind, field_label, insert_taught_field, read_box, record_lesson
 from app.routes.auth import CurrentPrincipal, require_perm
 from app.routes.dependencies import Database, FileStore
-from app.routes.review import apply_field_review
+from app.routes.review import apply_field_review, lock_review_version
+from app.workflow.actions import hold_after_review
 from app.routes.schemas import RegionReadRequest, RegionTeachRequest, ReviewPatchRequest
 from app.security import EncryptedFileStore, Principal
 
@@ -84,7 +85,7 @@ def teach_region(db_mgr: Database, file_store: FileStore, document_id: str, req:
     value = " ".join(req.value.split())
     with db_mgr.principal_session(principal) as session:
         page = _page_or_error(session, file_store, principal, document_id, req.page_num)
-        session.execute(text("SELECT id FROM documents WHERE id = :d FOR UPDATE"), {"d": document_id})
+        lock_review_version(session, document_id, page.version_id)
         doc_kind = document_kind(session, document_id)
         existing = _existing_field(session, document_id, req)
         if existing is not None:
@@ -98,6 +99,7 @@ def teach_region(db_mgr: Database, file_store: FileStore, document_id: str, req:
                 session, principal=principal, document_id=document_id, version_id=page.version_id, field_name=field_name, value=value, page_num=req.page_num,
                 sensitive=page.is_identity or field_name in ALWAYS_SENSITIVE,
             )
+            hold_after_review(session, document_id)
         lesson_id = record_lesson(
             session, principal=principal, document_id=document_id, doc_kind=doc_kind, field_name=field_name, label=label,
             view=page.view(), bbox_rel=bbox, source="digambar",

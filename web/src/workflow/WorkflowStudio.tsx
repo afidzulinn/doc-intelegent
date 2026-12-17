@@ -1,3 +1,5 @@
+import { LanguageSwitch } from "../components/LanguageSwitch";
+import { t, useLanguage } from "../i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Background, BackgroundVariant, MarkerType, MiniMap, ReactFlow, useNodesState,
@@ -22,6 +24,12 @@ const fit = {padding:0.10, maxZoom:1.18};
 interface Props { scope?: string; onDocuments?: () => void; workspace?:Workspace }
 
 export function WorkflowStudio({scope="preview",onDocuments,workspace}: Props) {
+  const language = useLanguage();
+  const preview = !workspace;
+  useEffect(() => {
+    if (preview) document.title = `DocIntel | ${t("Workflow studio")}`;
+  }, [language, preview]);
+
   const key = "docintel.workflow.v2." + scope;
   const [layout,setLayout] = useState<Layout>(() => {
     try { return restore(localStorage.getItem(key)); } catch { return arrange(); }
@@ -29,12 +37,13 @@ export function WorkflowStudio({scope="preview",onDocuments,workspace}: Props) {
   const [saved,setSaved] = useState(true);
   const [past,setPast] = useState<Layout[]>([]);
   const [future,setFuture] = useState<Layout[]>([]);
-  const [panel,setPanel] = useState<Panel | "live" | null>(() => window.innerWidth < 780 && !workspace?.documentId ? null : workspace ? "live" : "test");
+  const [panel,setPanel] = useState<Panel | "live" | "hidden" | null>(() =>
+    window.innerWidth < 780 && !workspace?.documentId ? (workspace ? "hidden" : null) : workspace ? "live" : "test");
   const [selected,setSelected] = useState<Stage>("input");
   const [scenario,setScenario] = useState<Scenario>(initialScenario);
   const [simulated,setTrace] = useState<Trace | null>(null);
   const [actual,setActual] = useState<Trace | null>(null);
-  const live = panel==="live";
+  const live = panel==="live" || panel==="hidden";
   const trace = live ? actual : simulated;
   const [mode,setMode] = useState<"move"|"pan">("move");
   const [full,setFull] = useState(false);
@@ -74,7 +83,7 @@ export function WorkflowStudio({scope="preview",onDocuments,workspace}: Props) {
     commit(changeExtension(layout,id,point));
     if (adding) focus(id);
     else {setPanel("add");setSelected("input");}
-    notify(adding ? "Tahap ditambahkan dan dihubungkan" : "Jalur disambungkan kembali");
+    notify(adding ? "Step added and connected" : "Path reconnected");
   };
   const run = () => {
     const output = simulate(layout,scenario);
@@ -107,7 +116,7 @@ export function WorkflowStudio({scope="preview",onDocuments,workspace}: Props) {
   },[nodeCount,resetView,vertical]);
   useEffect(() => {
     const handle = (e:KeyboardEvent) => {
-      if (e.key === "Escape") { if (full) setFull(false); else setPanel(null); }
+      if (e.key === "Escape") { if (full) setFull(false); else setPanel(live ? "hidden" : null); }
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault(); if (e.shiftKey) redo(); else undo();
@@ -123,41 +132,43 @@ export function WorkflowStudio({scope="preview",onDocuments,workspace}: Props) {
       if (!position) continue;
       const step = (trace?.steps.findIndex(s => s.id === stage) ?? -1) + 1;
       next.push({id:stage,type:"stage",position,selected:panel === "details" && stage === selected,
-        ariaLabel:stages[stage][0],deletable:false,
+        ariaLabel:t(stages[stage][0]),deletable:false,
         data:{stage,vertical,ports:geometry.filter(c=>c.from===stage).map(c=>c.port),step,
           muted:!!trace?.steps.length && !step,stopped:!!step && step===trace?.steps.length && trace.status!=="ready"}});
     }
     setNodes(next);
-  },[layout,selected,geometry,trace,panel,setNodes,vertical]);
+  },[layout,selected,geometry,trace,panel,setNodes,vertical,language]);
   const seen = (id:Stage) => trace?.steps.some(s=>s.id===id);
   const edges:Edge[] = geometry.filter(c => live || !layout.disconnected.includes(linkId(c))).map(c => {
     const visited = seen(c.from) && seen(c.to) && !(c.port==="pass" && seen("review"));
     const color = visited ? "var(--brand)" : "var(--line-strong)";
-    return {id:linkId(c),source:c.from,target:c.to,sourceHandle:c.port, targetHandle:c.port==="approved"?"approved":"in", type:"default",
+    return {id:linkId(c),ariaLabel:t("From {0} to {1}", t(stages[c.from][0]), t(stages[c.to][0])),
+      source:c.from,target:c.to,sourceHandle:c.port, targetHandle:c.port==="approved"?"approved":"in", type:"default",
       style:{stroke:color,strokeWidth:visited ? 2.8 : 1.6, opacity:trace?.steps.length && !visited ? .32 : .87},
       markerEnd:{type: MarkerType.ArrowClosed, color, width:14, height:14}};
   });
   const tool = (label:string, icon:React.ReactNode, fn:()=>void, disabled=false,active?:boolean) =>
     <button type="button" title={label} aria-label={label} disabled={disabled} aria-pressed={active} onClick={fn}>{icon}</button>;
   const recenter = () => {commit(arrange(!!layout.positions.adaptive,!!layout.positions.export));resetView();
-    notify("Tata letak dan sambungan dipulihkan");};
+    notify("Layout and connections restored");};
   return <section className="wf" data-full={full || !onDocuments} data-theme={!onDocuments ? dark ? "dark" : "light" : undefined}
-    aria-label="Studio alur dokumen">
+    aria-label={t("Document workflow studio")}>
     <div className="wf-bar">
       <div className="wf-name"><span><Workflow size={21}/></span>
         <div><h1>{onDocuments ? "Agentic OCR" : "DocIntel · Agentic OCR"}</h1>
-        <small>{saved && <Check size={13}/>} {saved ? "Draf lokal tersimpan" : "Draf sementara"}</small></div>
+        <small>{saved && <Check size={13}/>} {saved ? t("Draft saved locally") : t("Temporary draft")}</small></div>
       </div>
       <div className="wf-actions">
-        {onDocuments ? <button className="wf-docs" onClick={onDocuments} aria-label="Jejak dokumen">
-          <ListTree size={17}/><span>Jejak dokumen</span></button> :
-          tool(dark ? "Mode terang" : "Mode gelap",dark ? <Sun/> : <Moon/>,() => setDark(!dark))}
-        {tool("Unduh rancangan JSON",<ArrowDownToLine/>,exportDraft)}
-        {onDocuments && tool(full ? "Keluar layar penuh" : "Layar penuh",full ? <X/> : <Maximize/>,()=>setFull(!full))}
+        {(!workspace || full) && <LanguageSwitch compact />}
+        {onDocuments ? <button className="wf-docs" onClick={onDocuments} aria-label={t("Document trace")}>
+          <ListTree size={17}/><span>{t("Document trace")}</span></button> :
+          tool(dark ? t("Light mode") : t("Dark mode"),dark ? <Sun/> : <Moon/>,() => setDark(!dark))}
+        {tool(t("Download workflow JSON"),<ArrowDownToLine/>,exportDraft)}
+        {onDocuments && tool(full ? t("Exit full screen") : t("Full screen"),full ? <X/> : <Maximize/>,()=>setFull(!full))}
         {workspace ? <>
-          <button className="wf-simulate" onClick={()=>setPanel("test")} aria-label="Simulasi"><Play/><span>Simulasi</span></button>
-          <button className="wf-run" onClick={()=>setPanel("live")}><Upload/>Proses berkas</button>
-        </> : <button className="wf-run" onClick={run}><Play size={16} fill="currentColor"/>Uji alur</button>}
+          <button className="wf-simulate" onClick={()=>setPanel("test")} aria-label={t("Simulation")}><Play/><span>{t("Simulation")}</span></button>
+          <button className="wf-run" onClick={()=>setPanel("live")}><Upload/>{t("Process files")}</button>
+        </> : <button className="wf-run" onClick={run}><Play size={16} fill="currentColor"/>{t("Test run")}</button>}
       </div>
     </div>
     <div className="wf-workspace">
@@ -172,6 +183,14 @@ export function WorkflowStudio({scope="preview",onDocuments,workspace}: Props) {
           toggle(id,collision ? undefined : p);
         }}>
         <ReactFlow<StageNode,Edge> key={String(vertical)} nodes={nodes} edges={edges} nodeTypes={nodeTypes} fitView fitViewOptions={fit}
+          ariaLabelConfig={{
+            "node.a11yDescription.default": t("Press Enter for details. Use the arrow keys to move a selected step."),
+            "node.a11yDescription.keyboardDisabled": t("Press Enter for details."),
+            "node.a11yDescription.ariaLiveMessage": ({x, y}) => t("Position {0}, {1}", x, y),
+            "edge.a11yDescription.default": t("Press Enter to select a connection."),
+            "minimap.ariaLabel": t("Workflow map"),
+            "handle.ariaLabel": t("Connection point"),
+          }}
           onInit={instance=>{flow.current=instance;}} minZoom={0.20} maxZoom={2} deleteKeyCode={null}
           onMoveEnd={(_,v)=>setZoom(v.zoom)} nodesDraggable={mode==="move"} nodesConnectable={!live && mode==="move"}
           onNodeClick={(_,node)=>focus(node.data.stage)}
@@ -184,11 +203,11 @@ export function WorkflowStudio({scope="preview",onDocuments,workspace}: Props) {
           }}
           onConnect={c=>{
             const match=geometry.find(e=>e.from===c.source && e.to===c.target && e.port===c.sourceHandle && c.targetHandle===(e.port==="approved"?"approved":"in"));
-            if (!match) {notify("Sambungan ini melewati aturan alur.");return;}
+            if (!match) {notify("This connection would bypass workflow rules.");return;}
             commit({...layout,disconnected:layout.disconnected.filter(k=>k!==linkId(match))});
-            notify("Sambungan tersedia");
+            notify("Connection restored");
           }}
-          onEdgeDoubleClick={(_,edge)=>{if(live){notify("Buka simulasi untuk mengubah sambungan.");return;}commit({...layout,disconnected:[...layout.disconnected,edge.id]});setPanel("test");}}
+          onEdgeDoubleClick={(_,edge)=>{if(live){notify("Open the simulation to edit connections.");return;}commit({...layout,disconnected:[...layout.disconnected,edge.id]});setPanel("test");}}
           onPaneClick={()=>{if (panel==="details" || panel==="add") setPanel(null);}}
           onKeyDown={e=>{
             const id=(e.target as HTMLElement).closest(".react-flow__node")?.getAttribute("data-id") as Stage | null;
@@ -202,28 +221,28 @@ export function WorkflowStudio({scope="preview",onDocuments,workspace}: Props) {
             ariaLabel="Peta kecil" style={{width:112,height:67}}/>
         </ReactFlow>
         <div className="wf-tools">
-          {tool("Tambah tahap",<CirclePlus/>,()=>setPanel("add"),false,panel==="add")}
-          {tool("Pilih dan pindahkan",<MousePointer2/>,()=>setMode("move"),false,mode==="move")}
-          {tool("Geser kanvas",<Hand/>,()=>setMode("pan"),false,mode==="pan")}
-          {tool("Rapikan dan hubungkan",<LayoutGrid/>,recenter)}
+          {tool(t("Add step"),<CirclePlus/>,()=>setPanel("add"),false,panel==="add")}
+          {tool(t("Select and move"),<MousePointer2/>,()=>setMode("move"),false,mode==="move")}
+          {tool(t("Pan canvas"),<Hand/>,()=>setMode("pan"),false,mode==="pan")}
+          {tool(t("Arrange and reconnect"),<LayoutGrid/>,recenter)}
         </div>
         <div className="wf-history">
-          {tool("Urungkan",<Undo2/>,undo,!past.length)}
-          {tool("Ulangi",<Redo2/>,redo,!future.length)}
+          {tool(t("Undo"),<Undo2/>,undo,!past.length)}
+          {tool(t("Redo"),<Redo2/>,redo,!future.length)}
           <i/>
-          {tool("Perkecil",<Minus/>,()=>void flow.current?.zoomOut())}
+          {tool(t("Zoom out"),<Minus/>,()=>void flow.current?.zoomOut())}
           <span>{Math.round(zoom*100)}%</span>
-          {tool("Perbesar",<Plus/>,()=>void flow.current?.zoomIn())}
-          {tool("Muat seluruh alur",<Focus/>,resetView)}
+          {tool(t("Zoom in"),<Plus/>,()=>void flow.current?.zoomIn())}
+          {tool(t("Fit workflow"),<Focus/>,resetView)}
         </div>
-        {live ? <div className="wf-context wf-state"><span>Server lokal</span>{trace?"Jejak dokumen":"Alur aktif"}</div> :
-        <button className="wf-context" onClick={()=>setPanel("test")} aria-label="Buka skenario">
-          <span>Simulasi</span> {scenario.input==="mixed" ? "PDF campuran" : scenario.input==="scan" ? "Pindai" : "PDF digital"}
+        {live ? <div className="wf-context wf-state"><span>{t("Local server")}</span>{trace?t("Document trace"):t("Active workflow")}</div> :
+        <button className="wf-context" onClick={()=>setPanel("test")} aria-label={t("Open scenario")}>
+          <span>{t("Simulation")}</span> {scenario.input==="mixed" ? t("Mixed PDF") : scenario.input==="scan" ? t("Scan") : t("Digital PDF")}
         </button>}
-        {feedback && <div className="wf-toast" role="status">{feedback}</div>}
+        {feedback && <div className="wf-toast" role="status">{t(feedback)}</div>}
       </div>
-      {live && workspace && <Operations workspace={workspace} onTrace={setActual} close={()=>setPanel(null)}/>}
-      {panel && panel!=="live" && <Inspector panel={panel} open={setPanel} scenario={scenario} setScenario={s=>{setScenario(s); setTrace(null);}}
+      {live && workspace && <Operations hidden={panel==="hidden"} workspace={workspace} onTrace={setActual} close={()=>setPanel("hidden")}/>}
+      {panel && !live && <Inspector panel={panel} open={setPanel} scenario={scenario} setScenario={s=>{setScenario(s); setTrace(null);}}
         selected={selected} focus={focus} layout={layout} update={commit} showRun={!!workspace} trace={trace} toggle={toggle} run={run}/>}
     </div>
   </section>;

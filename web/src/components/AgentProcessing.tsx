@@ -1,30 +1,32 @@
+import { docTypeLabel } from "../labels";
+import { t, locale, translatedLabel, unit } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { AgentRun, Calibration, Candidate, Performance, agentRequest } from "../api/agentic";
 import { UserProfile } from "../api/client";
 
 const words: Record<string, string> = {
-  id: "Indonesia", en: "Inggris", mixed: "Campuran", unknown: "Belum diketahui",
-  shadow: "Pembanding", assisted: "Pendamping", active: "Aktif",
-  accept: "Lolos validasi", human_review: "Perlu tinjauan", incomplete: "Belum lengkap",
-  failed: "Gagal", ready: "Selesai", needs_review: "Menunggu tinjauan",
-  validated: "Syarat terpenuhi", unverified_candidate: "Konfirmasi kandidat diperlukan",
-  no_feasible_action: "Tidak ada langkah aman berikutnya", invalid_nik: "Format NIK tidak valid",
-  date_mismatch: "Tanggal lahir tidak cocok", missing_evidence: "Bukti belum lengkap",
-  invalid_value: "Nilai perlu dikonfirmasi", required_missing: "Nilai wajib belum ditemukan", invalid_row: "Periksa hubungan anggota KK",
-  unsupported_schema: "Jenis dokumen memerlukan konfirmasi", baseline_review: "Pemeriksaan awal meminta tinjauan",
-  ambiguous_value: "Nilai ambigu", model_missing: "Model lokal belum tersedia", blank: "Halaman kosong atau tidak terbaca",
-  budget: "Batas percobaan tercapai", stagnation: "Pembacaan ulang belum membantu",
-  timeout: "Waktu habis", graph_error: "Pemrosesan terhenti", conflict: "Hasil pembacaan berbeda",
-  recovered: "Kandidat ditemukan", no_gain: "Belum membaik", tool_error: "Pembaca gagal",
-  transient_error: "Gangguan sementara", multiple_identities: "Beberapa kartu identitas",
-  region_pad: "Baca ulang potongan", region_contrast: "Sesuaikan kontras potongan",
-  page_alternative: "Baca halaman hitam putih", local_visual: "Periksa dengan model visual",
-  request_copy: "Minta salinan baru", unreadable: "Tidak terbaca", reject: "Tolak hasil",
-  conflicting: "Berbeda", ambiguous: "Ambigu", extracted: "Terbaca", requires_review: "Perlu verifikasi",
-  pdf_text_layer: "Teks PDF", unavailable: "Tidak tersedia",
+  id: "Indonesian", en: "English", mixed: "Mixed", unknown: "Unknown",
+  shadow: "Shadow", assisted: "Assisted", active: "Active",
+  accept: "Validation passed", human_review: "Needs review", incomplete: "Incomplete",
+  failed: "Failed", ready: "Completed", needs_review: "Awaiting review",
+  validated: "Requirements met", unverified_candidate: "Confirm the candidate",
+  no_feasible_action: "No safe next step", invalid_nik: "Invalid NIK format",
+  date_mismatch: "Date of birth mismatch", missing_evidence: "Incomplete evidence",
+  invalid_value: "Confirm the value", required_missing: "Required value missing", invalid_row: "Check family relationships",
+  unsupported_schema: "Confirm the document type", baseline_review: "Initial checks require review",
+  ambiguous_value: "Ambiguous value", model_missing: "Local model unavailable", blank: "Blank or unreadable page",
+  budget: "Attempt limit reached", stagnation: "Retry did not improve the result",
+  timeout: "Timed out", graph_error: "Processing stopped", conflict: "Conflicting readings",
+  recovered: "Candidate found", no_gain: "No improvement", tool_error: "Reader failed",
+  transient_error: "Temporary error", multiple_identities: "Multiple identity cards",
+  region_pad: "Reread crop", region_contrast: "Adjust crop contrast",
+  page_alternative: "Read in grayscale", local_visual: "Check with vision model",
+  request_copy: "Request a new copy", unreadable: "Unreadable", reject: "Reject result",
+  conflicting: "Different", ambiguous: "Ambiguous", extracted: "Detected", requires_review: "Needs verification",
+  pdf_text_layer: "PDF text", unavailable: "Unavailable",
 };
-const label = (code: string) => words[code] ?? code.replaceAll("_", " ");
-const ms = (n: number | null) => n == null ? "Belum diukur" : n.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " ms";
+const label = (code: string) => translatedLabel(words[code]) ?? docTypeLabel(code).replaceAll("_", " ");
+const ms = (n: number | null) => n == null ? t("Not measured") : n.toLocaleString(locale(), { maximumFractionDigits: 1 }) + " ms";
 
 interface Props {
   token: string;
@@ -37,7 +39,7 @@ interface Props {
 
 export function AgentProcessing(props: Props) {
   const [show, setShow] = useState(!props.field);
-  if (!show) return <button type="button" className="btn btn-sm" onClick={() => setShow(true)}>Lihat proses OCR</button>;
+  if (!show) return <button type="button" className="btn btn-sm" onClick={() => setShow(true)}>{t("View OCR process")}</button>;
   return <RunPanel key={[props.documentId, props.versionId, props.user.user_id, props.user.tenant_id].join("/")} {...props} />;
 }
 
@@ -87,58 +89,58 @@ function RunPanel({ token, user, documentId, versionId, field, onUse }: Props) {
     }
   }
 
-  if (!run) return error || field ? <p className="section-caption">{error ? "Riwayat OCR gagal dimuat." : "Belum ada riwayat OCR adaptif."}</p> : null;
+  if (!run) return error || field ? <p className="section-caption">{error ? t("Could not load OCR history.") : t("No adaptive OCR history yet.")}</p> : null;
   const d = run.decision;
   return (
-    <section className="agent-panel" aria-label="Pemrosesan OCR adaptif">
+    <section className="agent-panel" aria-label={t("Adaptive OCR processing")}>
       <div className="section-header-inline">
-        <strong>OCR adaptif · {label(run.mode)}</strong>
+        <strong>{t("Adaptive OCR ·")} {label(run.mode)}</strong>
         <span className="section-caption">{label(run.document_status)}</span>
       </div>
       <p>{label(d.status)} · {label(run.language)} · {label(run.document_type)} · {ms(d.duration_ms)}</p>
-      <p>{run.history.length} percobaan tambahan · {d.recovered} kandidat pemulihan · {d.unresolved} nilai belum tuntas</p>
+      <p>{run.history.length} {t("additional attempts ·")} {d.recovered} {t("recovery candidates ·")} {d.unresolved} {t("unresolved values")}</p>
       <details>
-        <summary>Langkah dan alasan pemeriksaan</summary>
+        <summary>{t("Steps and reasons for review")}</summary>
         <p>{label(d.reason)} · {run.policy_version}</p>
         {d.failures.length > 0 && <p>{d.failures.map(label).join(" · ")}</p>}
         <ol>
-          {run.pages.map(p => <li key={p.page}>Halaman {p.page} · {label(p.engine)} · {label(p.language)}
-            {p.baseline_region_reads > 0 && " · " + p.baseline_region_reads + " pembacaan ulang awal"}</li>)}
-          {run.history.map(h => <li key={h.iteration}>{label(h.plan.action)} · halaman {h.plan.page} · {label(h.outcome)} · {ms(h.duration_ms)}</li>)}
+          {run.pages.map(p => <li key={p.page}>{t("Page")} {p.page} · {label(p.engine)} · {label(p.language)}
+            {p.baseline_region_reads > 0 && " · " + p.baseline_region_reads + (" " + t("initial retry"))}</li>)}
+          {run.history.map(h => <li key={h.iteration}>{label(h.plan.action)} {t("· page")} {h.plan.page} · {label(h.outcome)} · {ms(h.duration_ms)}</li>)}
         </ol>
       </details>
-      {run.mode === "shadow" && <p className="section-caption">Hasil pembanding tidak mengubah data dokumen.</p>}
+      {run.mode === "shadow" && <p className="section-caption">{t("Shadow results do not change document data.")}</p>}
       {authorized && run.has_candidates && (
         <button type="button" className="btn btn-sm" disabled={busy} onClick={() => fields ? setFields(null) : void request()}>
-          {fields ? "Sembunyikan kandidat" : "Periksa kandidat dan nilai asli"}
+          {fields ? t("Hide candidates") : t("Review candidates and original values")}
         </button>
       )}
       {authorized && fields?.map((c, i) => (
         <div className="agent-candidate" key={i}>
-          <strong>{c.label} · halaman {c.page}</strong>
-          <span>Asli · {c.raw}</span>
-          <span>Normalisasi · {c.normalized ?? "Belum pasti"} {c.currency} · {label(c.status)}</span>
-          {c.bbox && <span>Area pada halaman · {c.bbox.map(n => Math.round(n)).join(", ")}</span>}
+          <strong>{c.label} {t("· page")} {c.page}</strong>
+          <span>{t("Original ·")} {c.raw}</span>
+          <span>{t("Normalized ·")} {c.normalized ?? t("Uncertain")} {c.currency} · {label(c.status)}</span>
+          {c.bbox && <span>{t("Page region ·")} {c.bbox.map(n => Math.round(n)).join(", ")}</span>}
           {field === "nik" && c.field_name === field && onUse && c.normalized &&
             ["region", "alternative"].includes(c.source) && c.status !== "conflicting" && (
             <button className="btn btn-sm" type="button" onClick={() => onUse(c.normalized!)}>
-              Salin ke draf untuk diverifikasi
+              {t("Copy to draft for verification")}
             </button>
           )}
         </div>
       ))}
-      {run.disposition && <p role="status">Keputusan petugas · {label(run.disposition)}</p>}
+      {run.disposition && <p role="status">{t("Reviewer decision ·")} {label(run.disposition)}</p>}
       {canReview && run.mode !== "shadow" && !field && (
         <details>
-          <summary>Tandai untuk tindak lanjut</summary>
-          <p className="section-caption">Pilihan dicatat dalam riwayat dan menahan dokumen untuk ditinjau. Tidak ada pesan yang dikirim.</p>
+          <summary>{t("Flag for follow-up")}</summary>
+          <p className="section-caption">{t("This records the decision and holds the document for review. No message will be sent.")}</p>
           <div className="agent-actions">{["reject", "unreadable", "request_copy"].map(action => (
             <button type="button" className="btn btn-sm" key={action} disabled={busy || action === run.disposition}
               onClick={() => void request(action)}>{label(action)}</button>
           ))}</div>
         </details>
       )}
-      {error && <p role="alert">Permintaan gagal. Periksa izin dan versi dokumen.</p>}
+      {error && <p role="alert">{t("Request failed. Check permissions and document version.")}</p>}
     </section>
   );
 }
@@ -159,15 +161,15 @@ export function AgentMonitor({token}: {token: string}) {
       .catch(() => { if (!current.signal.aborted) setFailed(true); });
     return () => current.abort();
   }, [token]);
-  if (failed) return <p role="alert">Statistik OCR adaptif gagal dimuat.</p>;
+  if (failed) return <p role="alert">{t("Could not load adaptive OCR metrics.")}</p>;
   if (!stats?.groups.length || !audit) return null;
   return (
     <section className="agent-panel">
-      <strong>Kinerja OCR adaptif pada versi aktif</strong>
-      <p>{stats.engines.map(e => label(e.engine) + " · " + e.pages + " halaman").join(" / ")}</p>
+      <strong>{t("Adaptive OCR performance on the active version")}</strong>
+      <p>{stats.engines.map(e => label(e.engine) + " · " + e.pages + " " + unit(e.pages, "pages")).join(" / ")}</p>
       <div className="table-scroll">
         <table className="data-table">
-          <thead><tr>{["Mode", "Kebijakan", "Bahasa", "Dokumen", "Perlu tinjauan", "Kandidat / dicoba", "P95 tambahan"]
+          <thead><tr>{["Mode", t("Policy"), t("Language"), t("Documents"), t("Needs review"), t("Candidates / attempts"), t("Added time, p95")]
             .map(h => <th key={h}>{h}</th>)}</tr></thead>
           <tbody>{stats.groups.map((g, i) => (
             <tr key={i}><td>{label(g.mode)}</td><td>{g.policy}</td><td>{label(g.language)}</td>
@@ -175,10 +177,10 @@ export function AgentMonitor({token}: {token: string}) {
           ))}</tbody>
         </table>
       </div>
-      {stats.actions.map((a, i) => <p key={i}>{label(a.mode)} · {label(a.action)} · {a.recovered} kandidat dari {a.attempts} percobaan</p>)}
-      <p className="section-caption">Kalibrasi belum disetujui. {audit.reviewed} nilai ditinjau. {audit.audited
-        ? audit.changed + " dari " + audit.audited + " nilai yang diterima otomatis dikoreksi saat audit."
-        : "Belum ada sampel audit penerimaan otomatis."}</p>
+      {stats.actions.map((a, i) => <p key={i}>{label(a.mode)} · {label(a.action)} · {a.recovered} {t("candidates from")} {a.attempts} {t("attempts")}</p>)}
+      <p className="section-caption">{t("Calibration pending approval.")} {audit.reviewed} {t("values reviewed.")} {audit.audited
+        ? audit.changed + (" " + t("of") + " ") + audit.audited + (" " + t("automatically accepted values were corrected during audit."))
+        : t("No audit sample of automatically accepted values yet.")}</p>
     </section>
   );
 }

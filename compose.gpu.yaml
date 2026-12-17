@@ -1,0 +1,39 @@
+# Merge with compose.local.yaml only after probing the Docker daemon.
+x-nvidia: &nvidia
+  resources:
+    reservations:
+      devices:
+        - driver: nvidia
+          count: 1
+          capabilities: [gpu]
+
+services:
+  gpu-check:
+    profiles: ["probe"]
+    image: ${DOCINTEL_IMAGE:-docintel-local:cpu}
+    pull_policy: never
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    entrypoint: ["python", "-m", "deploy.gpu_probe"]
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    deploy: *nvidia
+
+  worker:
+    image: ${DOCINTEL_GPU_IMAGE:-docintel-local:gpu}
+    build:
+      context: .
+      args:
+        OCR_RUNTIME: ${DOCINTEL_RUNTIME:-onnxruntime}
+        OCR_ACCELERATOR: gpu
+    environment:
+      OCR_DEVICE: gpu
+      DOCINTEL_SELECTION: ${DOCINTEL_SELECTION:-gpu}
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      OCR_GPU_MEMORY_MB: ${DOCINTEL_GPU_MEMORY_MB:-3072}
+    deploy: *nvidia
+    healthcheck:
+      start_period: 90s
+      start_interval: 3s

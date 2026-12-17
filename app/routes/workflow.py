@@ -26,12 +26,15 @@ def read_rule(kind: Kind, db: Database, principal: CurrentPrincipal) -> dict:
 @router.put("/workflow/rules/{kind}", **operation(
     "Operasional", "Atur validasi dan tujuan", "Perubahan berlaku untuk evaluasi baru pada tenant aktif.",
     permission="doc:review", errors=(409, 422)))
-def configure(kind: Kind, rule: Rule, db: Database, principal: CurrentPrincipal) -> dict:
+def configure(kind: Kind, rule: Rule, db: Database, principal: CurrentPrincipal,
+              expected_revision: int | None = Query(default=None, ge=0)) -> dict:
     require_perm(principal, "doc:review")
     if not settings.workflow_enabled:
         raise HTTPException(409, "Alur lokal belum diaktifkan.")
     with db.principal_session(principal) as session:
-        revision = save(session, kind, rule, principal.user_id, principal.tenant_id)
+        revision = save(session, kind, rule, principal.user_id, principal.tenant_id, expected_revision)
+        if revision is None:
+            raise HTTPException(409, "Aturan sudah berubah. Muat ulang sebelum menyimpan.")
     db.record_audit_event(principal.user_id, "workflow.rule", principal.tenant_id,
                           metadata={"kind": kind, "revision": revision})
     return {"kind": kind, "revision": revision, "policy": rule}

@@ -8,6 +8,21 @@ A fully local Intelligent Document Processing (IDP) platform for Indonesia Eximb
 
 It is **not** a chatbot. Do not add chat, conversational AI, RAG, embeddings, vector databases, semantic retrieval, or calls to external AI APIs. Local LLMs and VLMs are allowed only for classification, visual understanding, extraction, normalisation and validation help. Plain SQL filters and PostgreSQL full-text search are fine. See `docs/architecture-decisions/0001-ruang-lingkup-idp.md`.
 
+## Engineering Book Skills
+
+For each task in this repository, use the relevant skills from Engineering Book Skills. Check the installed catalog or `~/.claude/plugins/marketplaces/engineering-book-skills/skills/`. Read the selected `SKILL.md` and the sections needed for the decision. State which skills apply and verify the result with project-specific tests. The collection is a development resource. The offline application must run independently of it.
+
+| Work | Relevant skills |
+| --- | --- |
+| Classical computer vision, document geometry, image quality and preprocessing | `computer-vision-python`, `opencv` |
+| Recognition models, training and error analysis | `ml-for-computer-vision`, `hands-on-ml` |
+| Agent routing, tool budgets, fallbacks and human decisions | `ai-engineering` |
+| Release checks, benchmarks, failure slices and monitoring | `reliable-ml` |
+| Transactions, tenant isolation, queues and downstream delivery | `data-intensive-systems`, `data-integration` |
+| Explaining operational measurements on dashboards and in reports | `data-storytelling` |
+
+Preserve the IDP scope and the hard rules below when using a skill. Use aggregate telemetry. Keep synthetic integration checks separate from accuracy measurements on independently labelled documents.
+
 ## Hard rules
 
 - **Personal data.** `dataset/raw_google` and `dataset/raw_data_sample_1` hold real people's documents. Never print, log, store, or show their text or images; only counts, statuses and timings. Never write raw NIK, OCR text, prompts, or unencrypted page images to logs or to disk.

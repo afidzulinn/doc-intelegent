@@ -35,11 +35,17 @@ def lookup(session: Session, kind: str) -> tuple[Rule, int]:
     return (Rule.model_validate(row.policy), row.revision) if row else (Rule(), 0)
 
 
-def save(session: Session, kind: Kind, rule: Rule, actor: str, tenant: str) -> int:
+def save(session: Session, kind: Kind, rule: Rule, actor: str, tenant: str,
+         expected_revision: int | None = None) -> int | None:
     return session.scalar(text("""
         INSERT INTO workflow_rules (tenant_id, kind, policy, edited_by)
-        VALUES (:tenant, :kind, CAST(:policy AS jsonb), :actor)
+        SELECT :tenant, :kind, CAST(:policy AS jsonb), :actor
+        WHERE COALESCE(CAST(:expected AS integer), 0) = 0 OR EXISTS (
+            SELECT 1 FROM workflow_rules WHERE tenant_id=:tenant AND kind=:kind AND revision=:expected
+        )
         ON CONFLICT (tenant_id, kind) DO UPDATE SET policy = EXCLUDED.policy, edited_by = EXCLUDED.edited_by,
             edited_at = now(), revision = workflow_rules.revision + 1
+        WHERE CAST(:expected AS integer) IS NULL OR workflow_rules.revision = :expected
         RETURNING revision
-    """), {"tenant": tenant, "actor": actor, "kind": kind, "policy": rule.model_dump_json()})
+    """), {"tenant": tenant, "actor": actor, "kind": kind,
+           "expected": expected_revision, "policy": rule.model_dump_json()})

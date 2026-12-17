@@ -14,21 +14,25 @@ ARCH = ".archify/architecture-docintel-20261216-101344"
 AREAS = ("app", "scripts", "web", "swagger_portal", "migrations", "tests", "deploy")
 TYPES = (".py", ".ts", ".tsx", ".mjs", ".js", ".css", ".html", ".mako")
 CONFIG = ("Dockerfile", ".dockerignore", "compose.local.yaml", "docker-compose.yml",
+          "compose.gpu.yaml", "start.cmd", "start.sh",
           "alembic.ini", "pyproject.toml", "web/package.json", "web/tsconfig.json",
           "swagger_portal/package.json")
 
 # File references used by launchers, templates and build tools outside import statements.
 WIRING = {
     "Dockerfile": ["deploy/requirements.py", "pyproject.toml", "web/package.json",
-                   "swagger_portal/package.json", "deploy/runtime.py", ".dockerignore"],
+                   "swagger_portal/package.json", "deploy/runtime.py", "deploy/gpu_probe.py", ".dockerignore"],
     "compose.local.yaml": ["Dockerfile", "deploy/prepare_onnx.py", "deploy/runtime.py"],
+    "compose.gpu.yaml": ["compose.local.yaml", "Dockerfile", "deploy/gpu_probe.py"],
+    "start.cmd": ["compose.local.yaml", "compose.gpu.yaml"],
+    "start.sh": ["compose.local.yaml", "compose.gpu.yaml"],
     "alembic.ini": ["migrations/env.py"],
     "web/package.json": ["web/vite.config.ts", "web/tsconfig.json", "web/scripts/preview.mjs"],
     "web/scripts/preview.mjs": ["web/src/workflow/preview.tsx"],
     "app/routes/swagger.py": ["swagger_portal/" + f for f in ("editor.js", "editor-compat.js", "viewer.js")],
     "app/db.py": ["alembic.ini"],
     "scripts/build_workflow_atlas.py": ["scripts/workflow_atlas.html"],
-    "scripts/package_local.py": ["compose.local.yaml", "Dockerfile"],
+    "scripts/package_local.py": ["compose.local.yaml", "compose.gpu.yaml", "start.cmd", "start.sh", "Dockerfile"],
 }
 WEB_IMPORT = re.compile(r"""(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|@import\s+|src\s*=\s*)["']([./][^"']+)["']""")
 DIAGRAMS = {"dokumen": "Dari unggahan ke data", "mutu": "Tinjauan dan rilis",

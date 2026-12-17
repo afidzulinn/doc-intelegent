@@ -4,7 +4,6 @@ Which PaddleOCR models are loaded is decided in app.ocr_engines."""
 
 from __future__ import annotations
 
-import io
 import threading
 import time
 from dataclasses import dataclass, field
@@ -13,11 +12,13 @@ from typing import Any
 import cv2
 import fitz
 import numpy as np
-from PIL import Image
 
 from app.config import settings
+from app.mixed_pdf import inspect_images
 from app.ocr_gpu import is_gpu_memory_error
 from app.ocr_runtime import LoadedOcr, load_cpu_copy, load_ocr
+from app.raster_pages import read_rgb_page
+from app.worker_status import worker_status
 from app.page_quality import (
     DESKEW_MAX_DEG,
     DESKEW_MIN_DEG,
@@ -289,6 +290,16 @@ def _get_paddle_ocr() -> Any:
     return _OCR_INSTANCE.pipeline
 
 
+def warm_up_gpu() -> None:
+    """Exercise detection and recognition before the GPU worker may claim any job."""
+    image = np.full((128, 480, 3), 255, np.uint8)
+    cv2.putText(image, "TEST 1234", (28, 86), cv2.FONT_HERSHEY_SIMPLEX, 2.0, (0, 0, 0), 4, cv2.LINE_AA)
+    # Call the actual pipeline directly so an out-of-memory retry cannot mask a failed probe.
+    result = _get_paddle_ocr().predict(image)
+    if loaded_ocr_device() != "gpu" or not result[0]["res"]["rec_scores"]:
+        raise RuntimeError("Uji OCR GPU tidak menghasilkan deteksi dan pengenalan.")
+
+
 def use_ocr_engine(engine_key: str) -> None:
     """Switch the engine for this process. The models of the previous one are dropped and reloaded on next use."""
     global _OCR_INSTANCE
@@ -311,6 +322,21 @@ def loaded_ocr_device() -> str | None:
 def loaded_ocr_precision() -> str | None:
     """"fp16" or "fp32" once the models are loaded, None before that."""
     return _OCR_INSTANCE.precision if _OCR_INSTANCE is not None else None
+
+
+def reader_configuration(worker_id: str | None = None) -> tuple[str, str]:
+    """Prefer the assigned Docker worker over the API's CPU and the latest deployment."""
+    device, _, suffix = (worker_id or "").partition("-")
+    precision = suffix.partition("-")[0]
+    if device == "cpu":
+        return "cpu", "fp32"
+    if device == "gpu" and precision in {"fp16", "fp32"}:
+        return device, precision
+    report = worker_status()
+    if report:
+        return report.device, report.precision
+    device = loaded_ocr_device() or settings.ocr_device
+    return device, "fp32" if device == "cpu" else loaded_ocr_precision() or settings.ocr_precision
 
 
 _GPU_FALLBACK_PAGES = 0
@@ -597,11 +623,14 @@ def _is_pdf(file_bytes: bytes, mime_type: str) -> bool:
     return mime_type == "application/pdf" or file_bytes.startswith(b"%PDF-")
 
 
-def _decode_image(file_bytes: bytes) -> np.ndarray:
-    bgr = cv2.imdecode(np.frombuffer(file_bytes, dtype=np.uint8), cv2.IMREAD_COLOR)
-    if bgr is None:
-        bgr = cv2.cvtColor(np.array(Image.open(io.BytesIO(file_bytes)).convert("RGB")), cv2.COLOR_RGB2BGR)
-    return bgr
+def _decode_image(file_bytes: bytes, page_index: int = 0) -> np.ndarray:
+    # JPEG keeps the original decoder. Match preview transparency and bit depth for other formats.
+    if page_index == 0 and file_bytes.startswith(b"\xff\xd8\xff"):
+        bgr = cv2.imdecode(np.frombuffer(file_bytes, dtype=np.uint8), cv2.IMREAD_COLOR)
+        if bgr is not None:
+            return bgr
+    with read_rgb_page(file_bytes, page_index) as rgb:
+        return cv2.cvtColor(np.asarray(rgb), cv2.COLOR_RGB2BGR)
 
 
 def _render_pdf_page(page: Any, dpi: int = OCR_RENDER_DPI) -> np.ndarray:
@@ -624,7 +653,7 @@ def render_reading_image(file_bytes: bytes, page_index: int, mime_type: str, rot
         with fitz.open(stream=file_bytes, filetype="pdf") as doc:
             bitmap = _render_pdf_page(doc[page_index])
     else:
-        bitmap = _decode_image(file_bytes)
+        bitmap = _decode_image(file_bytes, page_index)
     image = preprocess_document_image(bitmap).image
     turn = {90: cv2.ROTATE_90_CLOCKWISE, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}.get(rotation_deg)
     return cv2.rotate(image, turn) if turn is not None else image
@@ -640,10 +669,10 @@ def inspect_pdf_page_or_ocr(
     t0 = time.perf_counter()
 
     if not _is_pdf(file_bytes, mime_type):
-        words, prep = run_paddle_ocr_on_image(_decode_image(file_bytes), enable_preprocess=enable_preprocess)
+        words, prep = run_paddle_ocr_on_image(_decode_image(file_bytes, page_index), enable_preprocess=enable_preprocess)
         full_text = _ocr_page_text(words)
         return PageInspectionResult(
-            page_num=1,
+            page_num=page_index + 1,
             extraction_method="paddleocr_ppocrv5",
             text_quality_score=0.0,
             words=words,
@@ -666,7 +695,9 @@ def inspect_pdf_page_or_ocr(
         raw_words = page.get_text("words")
         quality = _score_digital_text_layer(raw_words)
 
-        if quality >= DIGITAL_TEXT_MIN_QUALITY:
+        usable = quality >= DIGITAL_TEXT_MIN_QUALITY
+        overlay = inspect_images(page, raw_words) if usable and settings.workflow_enabled else None
+        if usable and overlay is None:
             words = [
                 OCRWord(
                     text=str(w[4]),
@@ -691,8 +722,21 @@ def inspect_pdf_page_or_ocr(
     finally:
         doc.close()
 
-    words, prep = run_paddle_ocr_on_image(bgr, enable_preprocess=enable_preprocess)
-    full_text = _ocr_page_text(words)
+    try:
+        words, prep = run_paddle_ocr_on_image(bgr, enable_preprocess=enable_preprocess)
+    except FileNotFoundError:
+        if overlay is None:
+            raise
+        # Keep the readable header as evidence but never release an unread raster.
+        prep = preprocess_document_image(bgr) if enable_preprocess else PreprocessResult(image=bgr)
+        words = []
+        prep.applied_steps = (*prep.applied_steps, "ocr_unavailable")
+    if overlay is not None:
+        words, extra = overlay.merge(words, prep, OCR_RENDER_DPI)
+        full_text = "\n".join(filter(None, (overlay.text, _ocr_page_text(extra))))
+        prep.applied_steps = (*prep.applied_steps, "hybrid_pdf" if extra else "hybrid_unread")
+    else:
+        full_text = _ocr_page_text(words)
     return PageInspectionResult(
         page_num=page_index + 1,
         extraction_method="paddleocr_ppocrv5",

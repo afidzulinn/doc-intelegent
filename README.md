@@ -2,21 +2,25 @@
 
 ## Menjalankan seluruh aplikasi dengan Docker
 
-Gunakan kontainer Linux melalui Docker Desktop di Windows atau macOS, atau Docker Engine dengan Compose di Linux. Siapkan model satu kali pada mesin terhubung. Bila model sudah disediakan di `models/`, lewati perintah pertama.
+Gunakan kontainer Linux melalui Docker Desktop di Windows atau macOS, atau Docker Engine dengan Compose di Linux. Siapkan model satu kali pada mesin terhubung. Lewati langkah ini bila model sudah tersedia di `models/`.
 
 ```sh
 docker compose -f compose.local.yaml run --rm --no-deps models
-docker compose -f compose.local.yaml up -d --build --wait
-docker compose -f compose.local.yaml exec api cat storage/admin-password
 ```
 
-Buka [Studio alur](http://127.0.0.1:8787/#/alur) sebagai `admin`. Perintah terakhir menampilkan sandi awal pada terminal pribadi. Profil ini memakai CPU, PostgreSQL terisolasi dan volume persisten sendiri. [Panduan Docker](docs/workflow/README.md) mencakup instalasi tanpa internet, pencadangan, dan batas pengujian. Konfigurasi lama `docker-compose.yml` tetap tersedia untuk pengembangan dengan PostgreSQL saja.
+Jalankan **`.\start.cmd` di Windows** atau **`sh ./start.sh` di Linux dan macOS** dari folder proyek. Peluncur memeriksa akses NVIDIA di Docker dan menguji inferensi pada gambar sintetis. Bila GPU tidak tersedia atau gagal memulai OCR, worker CPU memproses antrean yang sama. Periksa `device` dan `fallback_reason` di [status worker](http://127.0.0.1:8787/ready).
+
+Deteksi diulang setiap kali peluncur dijalankan. Perintah langsung `docker compose -f compose.local.yaml up -d --build --wait` tetap tersedia untuk CPU. Lihat [mode perangkat dan instalasi luring](docs/workflow/README.md#pemilihan-gpu-dan-cpu).
+
+Buka [Agentic OCR](http://127.0.0.1:8787/#/alur) langsung tanpa login. Dashboard dibuka dalam bahasa Inggris. Pilih **ID** untuk bahasa Indonesia atau **EN** untuk kembali ke bahasa Inggris. Browser menyimpan pilihan ini.
+
+Dalam bahasa Indonesia, pilih **Proses berkas**, atur validasi dan tujuan di **Aturan**, lalu unggah dokumen di tab **Dokumen**. Buka **Format yang didukung** untuk memeriksa ketentuan berkas. Periksa jejak dan setujui pengecualian sebelum membuka **Keluaran**. Lihat [panduan Docker dan API](docs/workflow/README.md). Akses operator bersama mencakup data sensitif. Gunakan hanya di komputer tepercaya melalui loopback.
 
 Untuk meninjau proyek tanpa menjalankan server, buka [peta kode dan lima diagram Archify](docs/workflow/index.html) atau [kanvas simulasi](docs/workflow/studio.html) sebagai berkas lokal. [Presentasi V.3](docs/workflow/OCR-benchmark-datauji-Eximbank-V.3.pptx) dan [versi PDF](docs/workflow/OCR-benchmark-datauji-Eximbank-V.3.pdf) memisahkan keputusan per dokumen, evaluasi model, pengukuran, dan proyeksi kapasitas.
 
 ## Implementasi lokal
 
-**Pembaruan 16 Desember 2026.** [OCR adaptif](docs/agentic-ocr/README.md) tersedia untuk evaluasi lokal. Mode awal OFF mempertahankan jalur utama. Lihat [perbandingan dengan fondasi awal](docs/agentic-ocr/testing-report.md) dan [panduan mengaktifkan atau memulihkan mode](docs/agentic-ocr/README.md#23-mengaktifkan-di-lingkungan-uji).
+**Pembaruan 16 Desember 2026.** [OCR adaptif](docs/agentic-ocr/README.md) tersedia untuk evaluasi lokal. Profil Docker menjalankan mode pendamping lokal. Konfigurasi dasar di luar Docker mempertahankan mode nonaktif kecuali diatur eksplisit. Lihat [perbandingan dengan fondasi awal](docs/agentic-ocr/testing-report.md) dan [panduan mengaktifkan atau memulihkan mode](docs/agentic-ocr/README.md#23-mengaktifkan-di-lingkungan-uji).
 
 DocIntel Lokal mengambil data dari dokumen fisik yang sudah dipindai maupun dari berkas digital, seluruhnya di satu mesin tanpa koneksi internet. Berkas diunggah, setiap halaman dibaca (teks asli bila ada, OCR bila berupa gambar), jenis dokumennya dikenali, nilai pentingnya diambil beserta letaknya di halaman, lalu nilai yang meragukan diserahkan ke petugas untuk dicek sebelum dipakai.
 
@@ -40,11 +44,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m scripts.run_demo
 ```
 
-Perintah ini menyalakan database lokal, mengisi akun dan dokumen contoh, lalu membuka layanan di `http://127.0.0.1:8000`. Tunggu sampai muncul baris `[3/3]`.
-
-**3. Masuk** dengan akun `admin`, sandi `EximDemo2026!`. Hanya ada satu akun: ia membuka semua halaman, mengunggah, mengecek hasil baca satu per satu, dan membetulkannya. Pemeriksaan izin tetap berjalan di server, jadi akun yang lebih sempit bisa ditambahkan nanti tanpa mengubah kode.
-
-Pilihan berikut diatur di halaman masuk, bagian **Pengaturan sistem**, bukan di terminal:
+Perintah ini menyalakan database lokal, mengisi akun dan dokumen contoh, lalu membuka layanan di `http://127.0.0.1:8000`. Tunggu sampai muncul baris `[3/3]`. Buka alamat lokal langsung tanpa login. Pilihan pada peluncur bawaan Windows tersedia di **Ringkasan** pada bagian **Pengaturan sistem**.
 
 | Pilihan | Isi |
 | --- | --- |
@@ -65,7 +65,9 @@ Klik **Terapkan dan mulai ulang**. Server memulai ulang sendiri di terminal yang
 | Bundel campuran dalam satu PDF | Setiap halaman dikenali sendiri. Satu halaman KTP atau KK membuat seluruh berkas menjadi data pribadi. |
 | Berkas kosong atau tidak terbaca | Ditahan dengan status perlu dicek. |
 
-Format yang diterima: PDF (berteks maupun hasil pindai), PNG, JPEG, DOCX, dan XLSX.
+Dashboard menerima PDF digital atau pindai, JPEG, PNG statis, WebP statis, TIFF satu atau banyak halaman, DOCX dan XLSX. Untuk memeriksa hasil per halaman, buka **Documents > Preview pages** atau **Dokumen > Pratinjau halaman**. TIFF lama yang sebelumnya terbaca satu halaman perlu diunggah kembali sebagai versi baru.
+
+Teks dan tabel Office dikonversi ke PDF lokal. Jika gambar, tanda tangan, grafik atau tata letak penting, unggah PDF yang diekspor dari aplikasi sumber. Lihat [batas konversi](docs/workflow/README.md#format-dan-pratinjau).
 
 ### Mengukur ketepatan pada dokumen Anda sendiri
 
@@ -141,13 +143,16 @@ Daftar field lengkap ada di `GET /api/v1/certificate-schemas`. Skemanya didefini
 
 | Halaman | Isi |
 | --- | --- |
-| **Dokumen** | Daftar berkas, hasil baca per field, potongan gambar sumber, meja pengecekan, dan tombol untuk menandai nilai langsung di gambar halaman. |
-| **Alur Dokumen** | Perjalanan satu berkas: diterima dan dienkripsi, dibaca (teks asli atau OCR), dikenali jenisnya, diambil nilainya, dicek petugas, lalu disimpan. Tiap langkah menampilkan lamanya bila tercatat. |
+| **Ringkasan** | Jumlah dokumen, status antrean dan kapasitas pemrosesan. |
+| **Dokumen** | Unggahan, hasil baca, pratinjau per halaman, bukti nilai, koreksi dan penggantian versi. |
+| **Tinjauan dan audit** | Antrean pemeriksaan dan pengecekan sampel. |
+| **AutoML dan model** | Pemantauan mutu, simulasi dan status model. |
+| **Agentic OCR** | Kanvas alur, simulasi, aturan, jejak pemrosesan dan antrean keluaran. |
 
 ## Batasan yang perlu diketahui
 
-- **Dokumen jenis baru belum diambil nilainya secara otomatis**, kecuali yang sudah diajarkan dengan menandai kotak di gambar. Pasangan label-nilai generik dan tabel adalah fase berikutnya.
-- **Ekspor JSON, CSV, dan XLSX belum ada.** Hasil saat ini dibaca lewat `GET /api/v1/documents/{id}`.
+- **Dokumen tanpa skema khusus** dapat menghasilkan teks, pasangan label dan nilai, serta tabel. Periksa kelengkapan dan makna setiap isian sebelum menggunakannya.
+- **Ekspor tersedia dalam JSON dan CSV.** Di alur Agentic OCR, unduh setelah versi aktif disetujui. XLSX hanya tersedia sebagai masukan.
 - **Angka kinerja berasal dari laptop RTX 3050 4 GB dan data contoh.** Angka itu belum mewakili server dan dokumen produksi.
 - **Dokumen lama tidak diklasifikasi ulang** saat aturan berubah. Unggah ulang berkasnya agar aturan baru berlaku.
 - **Berkas DOCX dan XLSX asli tidak disimpan.** Yang disimpan adalah PDF hasil konversinya.

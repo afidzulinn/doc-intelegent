@@ -1,3 +1,4 @@
+import { t, translatedLabel } from "../i18n";
 import { useEffect, useState } from "react";
 import { DocumentDetail, FieldLabels, fetchDocumentDetail, fetchFieldLabels } from "../api/client";
 import { humanizeFieldName } from "../labels";
@@ -46,11 +47,11 @@ export function FlowReadResult({ token, documentId, refreshKey }: Props) {
         <dl className="flow-values">
           {values.map((f) => (
             <div key={f.id} data-review={f.status === "perlu_verifikasi" ? "true" : "false"}>
-              <dt>{labels?.fields[f.field_name] ?? humanizeFieldName(f.field_name)}</dt>
+              <dt>{translatedLabel(labels?.fields[f.field_name]) ?? humanizeFieldName(f.field_name)}</dt>
               <dd>
                 <span className="field-value">
                   {f.field_name === "jenis_sertifikat" || f.field_name === "tipe_sertifikat"
-                    ? labels?.certificateTypes[f.field_value ?? ""] ?? f.field_value
+                    ? translatedLabel(labels?.certificateTypes[f.field_value ?? ""]) ?? f.field_value
                     : f.field_value}
                 </span>
                 <ConfidenceMark value={f.confidence} />
@@ -59,11 +60,11 @@ export function FlowReadResult({ token, documentId, refreshKey }: Props) {
           ))}
         </dl>
       )}
-      {members > 0 && <p className="flow-result-more">{members} baris anggota keluarga tersedia di Dokumen.</p>}
+      {members > 0 && <p className="flow-result-more">{members} {t("family member rows available in Documents.")}</p>}
       <GenericPairsSection pairs={pairs}/>
       <DetectedTablesSection tables={tables}/>
       {detail.pages.length>0 && <details className="flow-source">
-        <summary>Periksa teks sumber per halaman</summary>
+        <summary>{t("Review source text by page")}</summary>
         <ExtractedTextViewer pages={detail.pages} compact/>
       </details>}
     </div>

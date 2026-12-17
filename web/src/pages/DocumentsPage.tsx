@@ -1,3 +1,6 @@
+import { apiMessage } from "../i18n/apiMessages";
+import { UPLOAD_ACCEPT, UPLOAD_FORMATS } from "../upload";
+import { t, translatedLabel, unit, useLanguage } from "../i18n";
 import { DragEvent, FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DocumentDetail,
@@ -27,7 +30,7 @@ import {
   formatDurationParts,
 } from "../components/ReadingResultPanels";
 import { TeachRegionModal, TeachTarget } from "../components/TeachRegionModal";
-import { docTypeLabel, stageLabel, statusBadgeClass, statusLabel } from "../labels";
+import { docTypeLabel, humanizeFieldName, stageLabel, statusBadgeClass, statusLabel } from "../labels";
 import { QualityPanel } from "../components/QualityPanel";
 
 interface Props {
@@ -42,6 +45,7 @@ interface UploadItemProgress {
   sizeKb: number;
   state: "waiting" | "uploading" | "queued" | "error";
   detail: string;
+  pageCount?: number;
 }
 
 const SENSITIVITY_HUMAN: Record<string, string> = {
@@ -52,6 +56,7 @@ const SENSITIVITY_HUMAN: Record<string, string> = {
 
 export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
+  const language = useLanguage();
   const [reviewCount, setReviewCount] = useState(0);
   const [loadingList, setLoadingList] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -85,10 +90,12 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
   const [editingTarget, setEditingTarget] = useState<{
     targetType: "field" | "kk_member";
     targetId: string;
-    label: string;
+    fieldName?: string;
+    rowIndex?: number;
     value: string;
   } | null>(null);
-  const [reviewReason, setReviewReason] = useState("Verified against source document");
+  const [customReason, setReviewReason] = useState<string | null>(null);
+  const reviewReason = customReason ?? t("Verified against source document");
   const [isAuditSample, setIsAuditSample] = useState(false);
   const [reviewBusy, setReviewBusy] = useState(false);
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
@@ -112,7 +119,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
           return docs.length > 0 ? docs[0].document_id : null;
         });
       } catch (err) {
-        setListError(err instanceof Error ? err.message : "Failed to load document list.");
+        setListError(err instanceof Error ? err.message : t("Failed to load document list."));
       } finally {
         if (!silent) setLoadingList(false);
       }
@@ -128,7 +135,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
         const d = await fetchDocumentDetail(token, docId);
         setDetail(d);
       } catch (err) {
-        setDetailError(err instanceof Error ? err.message : "Failed to load document details.");
+        setDetailError(err instanceof Error ? err.message : t("Failed to load document details."));
       } finally {
         if (!silent) setLoadingDetail(false);
       }
@@ -141,6 +148,9 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
   }, [loadList]);
 
   const [fieldLabels, setFieldLabels] = useState<FieldLabels | null>(null);
+  const editingLabel = editingTarget?.fieldName
+    ? translatedLabel(fieldLabels?.fields[editingTarget.fieldName]) ?? humanizeFieldName(editingTarget.fieldName)
+    : t("KK Row #{0}", editingTarget?.rowIndex);
   useEffect(() => {
     let active = true;
     void fetchFieldLabels(token).then((labels) => {
@@ -200,10 +210,10 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
     return documents.filter((doc) => {
       if (statusFilter === "review" && doc.status !== "needs_review") return false;
       if (statusFilter === "ready" && doc.status !== "ready") return false;
-      if (q && !doc.filename.toLowerCase().includes(q) && !doc.doc_type.toLowerCase().includes(q)) return false;
+      if (q && ![doc.filename, doc.doc_type, docTypeLabel(doc.doc_type)].some(value => value.toLowerCase().includes(q))) return false;
       return true;
     });
-  }, [documents, statusFilter, searchQuery]);
+  }, [documents, statusFilter, searchQuery, language]);
 
   const reviewDocsCount = useMemo(
     () => documents.filter((d) => d.status === "needs_review").length,
@@ -254,7 +264,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                     ? {
                         ...item,
                         state: "queued",
-                        detail: `${res.page_count} ${res.page_count === 1 ? "page" : "pages"} · ${statusLabel(res.status)}`,
+                        detail: res.status, pageCount: res.page_count,
                       }
                     : item
                 )
@@ -283,7 +293,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                 ? {
                     ...item,
                     state: "queued",
-                    detail: `${res.page_count} ${res.page_count === 1 ? "page" : "pages"} · ${statusLabel(res.status)}`,
+                    detail: res.status, pageCount: res.page_count,
                   }
                 : item
             )
@@ -314,7 +324,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
     try {
       await downloadDocumentExport(token, detail.document_id, detail.filename, format, detail.active_version_id??undefined);
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : `Failed to download ${format.toUpperCase()} export.`);
+      setExportError(err instanceof Error ? err.message : t("Failed to download {0} export.", format.toUpperCase()));
     } finally {
       setExportBusy(null);
     }
@@ -337,13 +347,13 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
     setVersionMessage(null);
     try {
       const res = await replaceDocumentVersion(token, detail.document_id, versionFile);
-      setVersionMessage(`Version v${res.version_num} queued for processing.`);
+      setVersionMessage(t("Version v{0} queued for processing.", res.version_num));
       setVersionFile(null);
       setShowVersionForm(false);
       await loadList(true);
       await loadDetail(detail.document_id, false);
     } catch (err) {
-      setVersionMessage(err instanceof Error ? err.message : "Failed to upload replacement version.");
+      setVersionMessage(err instanceof Error ? err.message : t("Failed to upload replacement version."));
     } finally {
       setVersionBusy(false);
     }
@@ -362,7 +372,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
         reason: reviewReason,
         is_audit_sample: isAuditSample,
       });
-      setReviewNotice(`${editingTarget.label} saved to the audit trail.`);
+      setReviewNotice(t("{0} saved to the audit trail.", editingLabel));
       setReviewCount((n) => n + 1);
       setShowQuality(true);
       setEditingTarget(null);
@@ -370,7 +380,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
       await loadList(true);
       await loadDetail(detail.document_id, false);
     } catch (err) {
-      setReviewNotice(err instanceof Error ? err.message : "Failed to save review.");
+      setReviewNotice(err instanceof Error ? err.message : t("Failed to save review."));
     } finally {
       setReviewBusy(false);
     }
@@ -387,12 +397,12 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
       {/* Compact Dashboard Header */}
       <div className="workbench-bar">
         <div className="workbench-heading-group">
-          <h1 className="page-title">Ekstraksi dokumen</h1>
+          <h1 className="page-title">{t("Document extraction")}</h1>
           <span className="workbench-count mono-num">
-            {documents.length} berkas
-            {readyDocsCount > 0 ? ` · ${readyDocsCount} siap` : ""}
-            {reviewDocsCount > 0 ? ` · ${reviewDocsCount} perlu tinjauan` : ""}
-            {avgProcessingMs !== null ? ` · rata-rata ${avgSpeed.seconds} (${avgSpeed.msText})` : ""}
+            {documents.length} {unit(documents.length, "files")}
+            {readyDocsCount > 0 ? (" " + t("· {0} ready", readyDocsCount)) : ""}
+            {reviewDocsCount > 0 ? (" " + t("· {0} need review", reviewDocsCount)) : ""}
+            {avgProcessingMs !== null ? (" " + t("· average {0} ({1})", avgSpeed.seconds, avgSpeed.msText)) : ""}
           </span>
         </div>
 
@@ -403,7 +413,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
             aria-expanded={showQuality}
             onClick={() => setShowQuality((v) => !v)}
           >
-            {showQuality ? "Tutup pengukuran" : "Lihat ketepatan"}
+            {showQuality ? t("Hide accuracy") : t("View accuracy")}
           </button>
 
           {hasActiveJobs && (
@@ -413,12 +423,12 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
               aria-pressed={autoPollEnabled}
               onClick={() => setAutoPollEnabled((v) => !v)}
             >
-              {autoPollEnabled ? "Jeda pembaruan" : "Lanjutkan pembaruan"}
+              {autoPollEnabled ? t("Pause updates") : t("Resume updates")}
             </button>
           )}
 
           <button type="button" className="btn" onClick={() => void loadList(false)}>
-            Perbarui
+            {t("Refresh")}
           </button>
 
           {canUpload && (
@@ -427,7 +437,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                 id="batch-upload-files"
                 type="file"
                 multiple={uploadMode === "batch"}
-                accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx,application/pdf,image/png,image/jpeg"
+                accept={UPLOAD_ACCEPT}
                 className="visually-hidden-input"
                 onChange={(e) => {
                   const picked = Array.from(e.target.files || []);
@@ -437,7 +447,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                 }}
               />
               <label htmlFor="batch-upload-files" className="btn btn-primary file-trigger-label">
-                {uploading ? "Processing..." : uploadMode === "batch" ? "+ Unggah banyak berkas" : "+ Unggah dokumen"}
+                {uploading ? t("Processing...") : uploadMode === "batch" ? t("+ Upload multiple files") : t("+ Upload document")}
               </label>
             </>
           )}
@@ -446,15 +456,15 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
 
       {/* Recent Upload Progress Tray */}
       {canUpload && uploadProgress.length > 0 && (
-        <section className="upload-tray" aria-label="Upload status">
+        <section className="upload-tray" aria-label={t("Upload status")}>
           <div className="table-scroll" aria-live="polite">
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>File</th>
-                  <th className="num-right">Size</th>
+                  <th>{t("File")}</th>
+                  <th className="num-right">{t("Size")}</th>
                   <th>Status</th>
-                  <th>Details</th>
+                  <th>{t("Details")}</th>
                   <th />
                 </tr>
               </thead>
@@ -473,14 +483,16 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                               : "badge badge-review"
                         }
                       >
-                        {item.state === "queued" ? "Queued" : item.state === "error" ? "Failed" : "Uploading"}
+                        {item.state === "queued" ? t("Queued") : item.state === "error" ? t("Failed") : t("Uploading")}
                       </span>
                     </td>
-                    <td>{item.detail}</td>
+                    <td>{item.pageCount == null
+                      ? apiMessage(t(item.detail))
+                      : `${item.pageCount} ${unit(item.pageCount, "pages")} · ${statusLabel(item.detail)}`}</td>
                     <td className="num-right">
                       {idx === 0 && !uploading && (
                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setUploadProgress([])}>
-                          Dismiss
+                          {t("Dismiss")}
                         </button>
                       )}
                     </td>
@@ -505,7 +517,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
       {/* Two-Pane Split Dashboard: Upload & File List (Left) | Live Extracted Output & Speed (Right) */}
       <div className="split-documents">
         {/* Left Rail: Instant Dropzone + Document Ledger */}
-        <section className="panel-flush" aria-label="Upload and document list">
+        <section className="panel-flush" aria-label={t("Upload and document list")}>
           {canUpload && (
             <div
               className={dragActive ? "upload-dropzone upload-dropzone-active" : "upload-dropzone"}
@@ -517,18 +529,19 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
               onDrop={handleDrop}
             >
               <div className="upload-dropzone-copy">
-                <strong>Upload a document to read right away</strong>
-                <span>KTP, KK, NPWP, sertifikat, faktur, surat, atau dokumen lain dalam format PDF, PNG, JPG, DOCX, XLSX.</span>
+                <strong>{t("Upload a document to read right away")}</strong>
+                <span>{UPLOAD_FORMATS}</span>
+                <span>{t("DOCX and XLSX are converted to a local PDF using text and tables. For images or exact layout, upload a PDF.")}</span>
               </div>
               <div className="upload-mode-bar">
-                <div className="segmented-group" role="group" aria-label="Document upload mode">
+                <div className="segmented-group" role="group" aria-label={t("Document upload mode")}>
                   <button
                     type="button"
                     className="segmented-btn"
                     aria-pressed={uploadMode === "single"}
                     onClick={() => setUploadMode("single")}
                   >
-                    Single (Counter)
+                    {t("Single (Counter)")}
                   </button>
                   <button
                     type="button"
@@ -536,18 +549,18 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                     aria-pressed={uploadMode === "batch"}
                     onClick={() => setUploadMode("batch")}
                   >
-                    Batch (Queue)
+                    {t("Batch (Queue)")}
                   </button>
                 </div>
               </div>
               <p className="upload-mode-caption">
                 {uploadMode === "single"
-                  ? "Pilih satu berkas untuk langsung diperiksa."
-                  : "Pilih beberapa berkas untuk diproses dalam antrean lokal."}
+                  ? t("Select one file to review immediately.")
+                  : t("Select multiple files for the local queue.")}
               </p>
               <div className="upload-dropzone-actions">
                 <label htmlFor="batch-upload-files" className="btn btn-primary btn-sm file-trigger-label">
-                  {uploading ? "Uploading..." : uploadMode === "batch" ? "Pilih beberapa berkas" : "Pilih satu berkas"}
+                  {uploading ? t("Uploading...") : uploadMode === "batch" ? t("Select files") : t("Select file")}
                 </label>
                 <label htmlFor="mark-demo-checkbox" className="upload-demo-check">
                   <input
@@ -556,21 +569,21 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                     checked={markAsDemo}
                     onChange={(e) => setMarkAsDemo(e.target.checked)}
                   />
-                  Mark as demo data
+                  {t("Mark as demo data")}
                 </label>
               </div>
             </div>
           )}
           <div className="doc-list-toolbar">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-              <div className="segmented-group" role="group" aria-label="Filter documents by status">
+              <div className="segmented-group" role="group" aria-label={t("Filter documents by status")}>
                 <button
                   type="button"
                   className="segmented-btn"
                   aria-pressed={statusFilter === "all"}
                   onClick={() => setStatusFilter("all")}
                 >
-                  All ({documents.length})
+                  {t("All (")}{documents.length})
                 </button>
                 <button
                   type="button"
@@ -578,7 +591,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                   aria-pressed={statusFilter === "review"}
                   onClick={() => setStatusFilter("review")}
                 >
-                  Needs review ({reviewDocsCount})
+                  {t("Needs review (")}{reviewDocsCount})
                 </button>
                 <button
                   type="button"
@@ -586,18 +599,18 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                   aria-pressed={statusFilter === "ready"}
                   onClick={() => setStatusFilter("ready")}
                 >
-                  Ready ({documents.filter((d) => d.status === "ready").length})
+                  {t("Ready (")}{documents.filter((d) => d.status === "ready").length})
                 </button>
               </div>
             </div>
 
             <label htmlFor="doc-search-input" className="visually-hidden">
-              Cari nama berkas
+              {t("Search filenames")}
             </label>
             <input
               id="doc-search-input"
               type="search"
-              placeholder="Cari nama berkas..."
+              placeholder={t("Search filenames...")}
               className="field-input field-input-compact"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -606,7 +619,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
 
           {loadingList && (
             <div style={{ padding: "16px" }} role="status">
-              Loading document list...
+              {t("Loading document list...")}
             </div>
           )}
 
@@ -619,8 +632,8 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
           {!loadingList && !listError && filteredDocuments.length === 0 && (
             <div style={{ padding: "20px 16px", fontSize: "0.86rem", color: "var(--text-secondary)" }}>
               {documents.length === 0
-                ? "Belum ada berkas. Pilih Unggah dokumen untuk mulai."
-                : "Tidak ada berkas yang cocok dengan filter."}
+                ? t("No files yet. Select Upload document to start.")
+                : t("No files match these filters.")}
             </div>
           )}
 
@@ -649,7 +662,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                     <div className="doc-row-sub">
                       <span>{docTypeLabel(doc.doc_type)}</span>
                       <span>·</span>
-                      <span className="mono-num">{doc.page_count} {doc.page_count === 1 ? "pg" : "pgs"}</span>
+                      <span className="mono-num">{doc.page_count} {unit(doc.page_count, "pages")}</span>
                       {typeof doc.processing_ms === "number" && doc.processing_ms > 0 && (
                         <>
                           <span>·</span>
@@ -668,10 +681,10 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
         </section>
 
         {/* Right Pane: Document Inspector Sheet */}
-        <section className="panel" aria-label="Selected document details">
+        <section className="panel" aria-label={t("Selected document details")}>
           {loadingDetail && (
             <div className="state-box" role="status">
-              Loading document details...
+              {t("Loading document details...")}
             </div>
           )}
 
@@ -682,7 +695,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
           )}
 
           {!loadingDetail && !detailError && !detail && (
-            <div className="state-box">Pilih berkas di sebelah kiri untuk memeriksa nilai dan halaman sumber.</div>
+            <div className="state-box">{t("Select a file on the left to check its values and source pages.")}</div>
           )}
 
           {!loadingDetail && detail && (
@@ -696,7 +709,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                       v{detail.version}
                     </span>
                     <span className={statusBadgeClass(detail.status)}>{statusLabel(detail.status)}</span>
-                    {detail.is_demo_data && <span className="badge badge-demo">DEMO DATA</span>}
+                    {detail.is_demo_data && <span className="badge badge-demo">{t("DEMO DATA")}</span>}
                   </div>
 
                   <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -706,7 +719,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                       disabled={exportBusy !== null || detail.status!=="ready"}
                       onClick={() => void handleExport("json")}
                     >
-                      {exportBusy === "json" ? "Mengunduh..." : "Unduh JSON"}
+                      {exportBusy === "json" ? t("Downloading...") : t("Download JSON")}
                     </button>
                     <button
                       type="button"
@@ -714,7 +727,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                       disabled={exportBusy !== null || detail.status!=="ready"}
                       onClick={() => void handleExport("csv")}
                     >
-                      {exportBusy === "csv" ? "Mengunduh..." : "Unduh CSV"}
+                      {exportBusy === "csv" ? t("Downloading...") : t("Download CSV")}
                     </button>
                     <button
                       type="button"
@@ -724,11 +737,13 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                           documentId: detail.document_id,
                           filename: detail.filename,
                           pageNum: 1,
+                          pageCount: detail.page_count,
+                          versionId: detail.active_version_id,
                           version: detail.version,
                         })
                       }
                     >
-                      View Page 1
+                      {t("Preview pages")}
                     </button>
                     {canUpload && (
                       <button
@@ -737,7 +752,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                         aria-expanded={showVersionForm}
                         onClick={() => setShowVersionForm((v) => !v)}
                       >
-                        Replace Version
+                        {t("Replace Version")}
                       </button>
                     )}
                   </div>
@@ -755,22 +770,22 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                 {/* Clean 4-item Metadata Strip */}
                 <div className="meta-strip">
                   <div className="meta-item">
-                    <span className="meta-label">Type</span>
+                    <span className="meta-label">{t("Type")}</span>
                     <span className="meta-value">{docTypeLabel(detail.doc_type)}</span>
                   </div>
                   <div className="meta-item">
-                    <span className="meta-label">Access</span>
-                    <span className="meta-value">{SENSITIVITY_HUMAN[detail.sensitivity] ?? detail.sensitivity}</span>
+                    <span className="meta-label">{t("Access")}</span>
+                    <span className="meta-value">{translatedLabel(SENSITIVITY_HUMAN[detail.sensitivity]) ?? detail.sensitivity}</span>
                   </div>
                   <div className="meta-item">
-                    <span className="meta-label">Pages</span>
+                    <span className="meta-label">{t("Pages")}</span>
                     <span className="meta-value">
-                      {detail.page_count} {detail.page_count === 1 ? "page" : "pages"}
-                      {detail.ocr_pages_count > 0 ? ", read from scan (OCR)" : ", digital text"}
+                      {detail.page_count} {unit(detail.page_count, "pages")}
+                      {detail.ocr_pages_count > 0 ? t(", read from scan (OCR)") : t(", digital text")}
                     </span>
                   </div>
                   <div className="meta-item">
-                    <span className="meta-label">Stage</span>
+                    <span className="meta-label">{t("Stage")}</span>
                     <span className="meta-value">
                       {stageLabel(detail.status, detail.processed_pages_count, detail.page_count, detail.error_message)}
                     </span>
@@ -778,7 +793,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                 </div>
 
                 {/* Result View Switcher */}
-                <div className="segmented-group" role="tablist" aria-label="Extraction result view">
+                <div className="segmented-group" role="tablist" aria-label={t("Extraction result view")}>
                   <button
                     type="button"
                     role="tab"
@@ -787,7 +802,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                     aria-pressed={resultTab === "extracted"}
                     onClick={() => setResultTab("extracted")}
                   >
-                    Hasil ekstraksi
+                    {t("Extraction results")}
                   </button>
                   <button
                     type="button"
@@ -797,7 +812,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                     aria-pressed={resultTab === "text"}
                     onClick={() => setResultTab("text")}
                   >
-                    Teks lengkap ({detail.pages.length})
+                    {t("Full text (")}{detail.pages.length})
                   </button>
                   <button
                     type="button"
@@ -807,13 +822,13 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                     aria-pressed={resultTab === "json"}
                     onClick={() => setResultTab("json")}
                   >
-                    JSON dan data teknis
+                    {t("JSON and technical data")}
                   </button>
                 </div>
 
                 {detail.error_message && (
                   <div className="state-box state-error" role="alert">
-                    <strong>Processing error:</strong> {detail.error_message}
+                    <strong>{t("Processing error:")}</strong> {detail.error_message}
                   </div>
                 )}
               </div>
@@ -825,22 +840,22 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
               {canUpload && showVersionForm && (
                 <form onSubmit={(e) => void handleReplaceVersion(e)} className="panel-subtle">
                   <div className="section-header-inline">
-                    <strong style={{ fontSize: "0.88rem" }}>Upload Replacement Version (v{detail.version + 1})</strong>
+                    <strong style={{ fontSize: "0.88rem" }}>{t("Upload Replacement Version (v")}{detail.version + 1})</strong>
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowVersionForm(false)}>
-                      Close
+                      {t("Close")}
                     </button>
                   </div>
                   <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
                     <input
                       id="replace-version-file"
                       type="file"
-                      accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"
+                      accept={UPLOAD_ACCEPT}
                       className="field-input field-input-compact"
                       style={{ flex: "1 1 240px" }}
                       onChange={(e) => setVersionFile(e.target.files?.[0] || null)}
                     />
                     <button type="submit" className="btn btn-primary btn-sm" disabled={!versionFile || versionBusy}>
-                      {versionBusy ? "Uploading..." : "Save New Version"}
+                      {versionBusy ? t("Uploading...") : t("Save New Version")}
                     </button>
                   </div>
                 </form>
@@ -848,14 +863,14 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
 
               {versionMessage && (
                 <div className="state-box" role="status">
-                  {versionMessage}
+                  {apiMessage(versionMessage)}
                 </div>
               )}
 
               {(fieldsNeedingReview.length > 0 || kkNeedingReview.length > 0) && (
                 <div className="state-box state-attention">
-                  <strong>Officer review required:</strong> {fieldsNeedingReview.length} {fieldsNeedingReview.length === 1 ? "value" : "values"}
-                  {kkNeedingReview.length > 0 ? ` and ${kkNeedingReview.length} family member rows` : ""} need verification. Compare with the source image before approving.
+                  <strong>{t("Officer review required:")}</strong> {fieldsNeedingReview.length} {unit(fieldsNeedingReview.length, "values")}
+                  {kkNeedingReview.length > 0 ? (" " + t("and {0} family member rows", kkNeedingReview.length)) : ""} {t("need verification. Compare with the source image before approving.")}
                 </div>
               )}
 
@@ -869,12 +884,12 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
               {editingTarget && canReview && (
                 <form onSubmit={(e) => void handleSaveReview(e)} className="panel-subtle" style={{ border: "1px solid var(--primary)" }}>
                   <div className="section-header-inline">
-                    <strong style={{ fontSize: "0.9rem" }}>Review Value: {editingTarget.label}</strong>
+                    <strong style={{ fontSize: "0.9rem" }}>{t("Review Value:")} {editingLabel}</strong>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px" }}>
                     <div className="field-group">
                       <label htmlFor="review-new-value" className="field-label">
-                        Nilai terverifikasi
+                        {t("Verified value")}
                       </label>
                       <input
                         id="review-new-value"
@@ -887,7 +902,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                     </div>
                     <div className="field-group">
                       <label htmlFor="review-reason" className="field-label">
-                        Audit note
+                        {t("Audit note")}
                       </label>
                       <input
                         id="review-reason"
@@ -911,14 +926,14 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                         onChange={(e) => setIsAuditSample(e.target.checked)}
                         style={{ width: "15px", height: "15px" }}
                       />
-                      Tandai sebagai sampel audit acak
+                      {t("Mark as a random audit sample")}
                     </label>
                     <div style={{ display: "flex", gap: "6px" }}>
                       <button type="submit" className="btn btn-primary btn-sm" disabled={reviewBusy}>
-                        {reviewBusy ? "Menyimpan..." : "Simpan"}
+                        {reviewBusy ? t("Saving...") : t("Save")}
                       </button>
                       <button type="button" className="btn btn-sm" onClick={() => setEditingTarget(null)}>
-                        Cancel
+                        {t("Cancel")}
                       </button>
                     </div>
                   </div>
@@ -932,16 +947,16 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                     <div>
                       <div className="section-header-inline">
                         <h3 className="panel-title" style={{ margin: 0 }}>
-                          Nilai terstruktur ({detail.fields.length})
+                          {t("Structured values (")}{detail.fields.length})
                         </h3>
-                        {activeSchemaVersion && <span className="section-caption mono-num">Schema {activeSchemaVersion}</span>}
+                        {activeSchemaVersion && <span className="section-caption mono-num">{t("Schema")} {activeSchemaVersion}</span>}
                         {canReview && (
                           <button
                             type="button"
                             className="btn btn-sm"
                             onClick={() => setTeachTarget({ documentId: detail.document_id, filename: detail.filename, pageCount: detail.page_count, pageNum: 1 })}
                           >
-                            Tambah kolom dari halaman
+                            {t("Add field from page")}
                           </button>
                         )}
                       </div>
@@ -953,7 +968,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                         onEvidence={(f) =>
                           setEvidenceTarget({ documentId: detail.document_id, filename: detail.filename, pageNum: f.page_num, evidenceId: f.id, version: detail.version })
                         }
-                        onEdit={(f, label) => setEditingTarget({ targetType: "field", targetId: f.id, label, value: f.field_value || "" })}
+                        onEdit={(f) => setEditingTarget({ targetType: "field", targetId: f.id, fieldName: f.field_name, value: f.field_value || "" })}
                         onTeach={(f, label) =>
                           setTeachTarget({
                             documentId: detail.document_id,
@@ -972,7 +987,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                     <div>
                       <div className="section-header-inline">
                         <h3 className="panel-title" style={{ margin: 0 }}>
-                          Family Card (KK) Members ({detail.kk_members.length} rows)
+                          {t("Family Card (KK) Members (")}{detail.kk_members.length} {t("rows)")}
                         </h3>
                       </div>
                       <div className="table-scroll">
@@ -980,11 +995,11 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                           <thead>
                             <tr>
                               <th>#</th>
-                              <th>Full Name</th>
+                              <th>{t("Full Name")}</th>
                               <th>NIK</th>
-                              <th>Birth</th>
+                              <th>{t("Birth")}</th>
                               <th>Status</th>
-                              <th className="num-right">Actions</th>
+                              <th className="num-right">{t("Actions")}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1014,7 +1029,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                                         })
                                       }
                                     >
-                                      Evidence
+                                      {t("Evidence")}
                                     </button>
                                     {canReview && (
                                       <button
@@ -1024,12 +1039,12 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                                           setEditingTarget({
                                             targetType: "kk_member",
                                             targetId: m.id,
-                                            label: `KK Row #${m.row_index}`,
+                                            rowIndex: m.row_index,
                                             value: m.nik || "",
                                           })
                                         }
                                       >
-                                        Correct NIK
+                                        {t("Correct NIK")}
                                       </button>
                                     )}
                                   </div>
@@ -1070,13 +1085,13 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                       <table className="data-table">
                         <thead>
                           <tr>
-                            <th>Pg.</th>
-                            <th>Extraction Method</th>
-                            <th>Page Type</th>
+                            <th>{t("Pg.")}</th>
+                            <th>{t("Extraction Method")}</th>
+                            <th>{t("Page Type")}</th>
                             <th>Status</th>
-                            <th className="num-right">Words</th>
-                            <th className="num-right">Duration</th>
-                            <th className="num-right">Preview</th>
+                            <th className="num-right">{t("Words")}</th>
+                            <th className="num-right">{t("Duration")}</th>
+                            <th className="num-right">{t("Preview")}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1105,7 +1120,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                                     })
                                   }
                                 >
-                                  Page {p.page_num}
+                                  {t("Page")} {p.page_num}
                                 </button>
                               </td>
                             </tr>

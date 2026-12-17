@@ -2,20 +2,23 @@ import { authHeaders, parseError } from "../api/client";
 import type { Stage, Trace } from "./model";
 
 export const kinds: Record<string,string> = {
-  dokumen_umum: "Dokumen umum", ktp: "KTP", kk: "Kartu keluarga",
-  npwp: "NPWP", sertifikat: "Sertifikat", unrecognized: "Belum dikenali",
+  dokumen_umum: "General document", ktp: "KTP", kk: "Family card",
+  npwp: "NPWP", sertifikat: "Certificate", unrecognized: "Unrecognized",
 };
-export const modes: Record<string,string> = {assisted:"Pendamping", shadow:"Pembanding", active:"Aktif", off:"Nonaktif"};
+export const modes: Record<string,string> = {assisted:"Assisted", shadow:"Shadow", active:"Active", off:"Off"};
 export const messages: Record<string,string> = {
-  manual:"Kebijakan meminta verifikasi petugas.", baseline_review:"Periksa hasil ekstraksi dan bukti.",
-  empty_page:"Ada halaman tanpa tulisan yang terbaca. Unggah salinan yang lebih jelas.",
-  word_count:"Jumlah kata di bawah batas.", mixed_documents:"Ada beberapa jenis dokumen dalam satu berkas.",
-  required_labels:"Label wajib belum ditemukan. Lengkapi dokumen sumber.",
-  score:"Skor isian di bawah ambang atau tidak tersedia.", unverified:"Masih ada nilai yang harus dikonfirmasi.",
-  invalid_row:"Periksa baris anggota keluarga.", required_field:"Isian wajib belum terverifikasi.",
-  source_rejected:"Sumber ditolak. Unggah versi baru.", unrecognized:"Jenis dokumen belum dikenali.",
-  classification_changed:"Jenis berubah. Unggah versi baru agar aturan sesuai.",
-  version_changed:"Tunggu versi terbaru.",
+  manual:"Policy requires human verification.", baseline_review:"Check the extracted values and evidence.",
+  empty_page:"A page has no readable text. Upload a clearer copy.",
+  hybrid_check:"Native text and scanned content share a page. Check both.",
+  ocr_unavailable:"OCR model unavailable. Install it and process a new version.",
+  unread_image:"An image region could not be read. Check the source and upload again.",
+  word_count:"Word count is below the minimum.", mixed_documents:"This file contains multiple document types.",
+  required_labels:"A required label is missing. Complete the source document.",
+  score:"A field score is missing or below the threshold.", unverified:"Some values still need confirmation.",
+  invalid_row:"Check family member rows.", required_field:"A required field is unverified.",
+  source_rejected:"Source rejected. Upload a new version.", unrecognized:"Document type not recognized.",
+  classification_changed:"The type changed. Upload a new version to apply the correct rules.",
+  version_changed:"Wait for the latest version.",
 };
 export type Rule = {queue:string;team:string|null;manual:boolean;min_words:number;min_score:number;required_labels:string[]};
 export type Settings = {enabled:boolean;mode:string;kind:string;revision:number;policy:Rule;engine:string};
@@ -23,7 +26,7 @@ export type Run = {
   version_id:string;resolution:"automatic"|"reviewed"|"pending";kind:string;team:string|null;
   queue:string;rule_revision:number;mode:string;attempts:number;reasons:string[];blockers:string[];
   words:number;fields:number;members:number;tables:number;pairs:number;policy:Rule;
-  pages:{number:number;lane:"text"|"ocr";layout:boolean;words:number;tables:number}[];
+  pages:{number:number;lane:"text"|"ocr"|"hybrid";engine?:string|null;ocr_unavailable?:boolean;unread_image?:boolean;layout:boolean;words:number;tables:number}[];
 };
 export type Result = {status:string;run:Run|null};
 export type Delivery = {document_id:string; version_id:string; doc_type:string; queue:string;dispatched_at:string};
@@ -39,8 +42,8 @@ export function visited(run:Run):Trace {
   const steps:Trace["steps"]=[];
   const add=(id:Stage)=>steps.push({id,note:""});
   add("input");add("extract");
-  if(run.pages.some(p=>p.lane==="text"))add("text");
-  if(run.pages.some(p=>p.lane==="ocr"))add("ocr");
+  if(run.pages.some(p=>p.lane!=="ocr"))add("text");
+  if(run.pages.some(p=>p.lane!=="text"&&!p.ocr_unavailable))add("ocr");
   if(run.pages.some(p=>p.layout))add("layout");
   add("validate");
   if(run.mode!=="off")add("adaptive");

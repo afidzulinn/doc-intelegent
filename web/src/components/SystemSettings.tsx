@@ -1,3 +1,4 @@
+import { t, translatedLabel } from "../i18n";
 import { FormEvent, useEffect, useState } from "react";
 import { SystemOptions, applySystemConfig, fetchSystemOptions, waitForRestart } from "../api/system";
 
@@ -21,15 +22,15 @@ const ENGINE_NOTES: Record<string, string> = {
   ppocrv5_mobile: "Fast Latin OCR reader. Default production engine.",
   ppocrv6_small: "Newer generation, single model for 50 languages. Medium footprint.",
   ppocrv6_medium: "Newer generation, highest detail and heavier compute footprint.",
-  ocria_nano: "LlamaIndex 8.1M param (ONNX, light on CPU). Free for research/benchmarks; commercial use over USD 2M requires a license.",
+  ocria_nano: "LlamaIndex 8.1M parameters, ONNX on CPU. Check licensing before commercial use.",
 };
 
 const DEVICE_SUMMARY: Record<Device, string> = { cpu: "on CPU", gpu: "on GPU" };
 
 function summary(options: SystemOptions): string {
-  const db = DATABASE_LABELS[options.current.database]?.label ?? options.current.database;
+  const db = translatedLabel(DATABASE_LABELS[options.current.database]?.label) ?? options.current.database;
   const ocr = options.ocr_engines.find((e) => e.id === options.current.ocr_engine)?.label ?? options.current.ocr_engine;
-  return `${db}, ${ocr} ${DEVICE_SUMMARY[options.current.ocr_device] ?? ""}`.trim();
+  return `${db}, ${ocr} ${translatedLabel(DEVICE_SUMMARY[options.current.ocr_device]) ?? ""}`.trim();
 }
 
 /** Where the data lives, which OCR engine reads the pages, and on which device in the native launcher. */
@@ -70,32 +71,32 @@ export function SystemSettings() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setPhase("restarting");
-    setMessage("Restarting server with the new settings. Usually takes 10 to 30 seconds...");
+    setMessage(t("Restarting server with the new settings. Usually takes 10 to 30 seconds..."));
     try {
       await applySystemConfig({ database, ocr_engine: ocrEngine, ocr_device: device });
       adopt(await waitForRestart());
       setPhase("done");
       window.location.reload();
-      setMessage("Pengaturan aktif. Memuat ulang ruang kerja.");
+      setMessage(t("Settings applied. Reloading workspace."));
     } catch (err) {
       setPhase("error");
-      setMessage(err instanceof Error ? err.message : "Failed to apply settings.");
+      setMessage(err instanceof Error ? err.message : t("Failed to apply settings."));
     }
   }
 
   return (
     <details className="system-settings">
       <summary>
-        Pengaturan sistem <span className="system-settings-current">{summary(options)}</span>
+        {t("System settings")} <span className="system-settings-current">{summary(options)}</span>
       </summary>
 
       <form onSubmit={(e) => void handleSubmit(e)} className="system-settings-form">
         <fieldset disabled={phase === "restarting"}>
-          <legend>Database storage</legend>
+          <legend>{t("Database storage")}</legend>
           {options.databases.map((db) => {
             const mapped = DATABASE_LABELS[db.id];
-            const label = mapped ? mapped.label : db.label;
-            const note = mapped ? (db.available ? mapped.noteUp : mapped.noteDown) : db.note;
+            const label = mapped ? t(mapped.label) : db.label;
+            const note = mapped ? t(db.available ? mapped.noteUp : mapped.noteDown) : db.note;
             return (
               <label key={db.id} className="choice" data-disabled={!db.available}>
                 <input
@@ -116,7 +117,7 @@ export function SystemSettings() {
         </fieldset>
 
         <fieldset disabled={phase === "restarting"}>
-          <legend>OCR engine</legend>
+          <legend>{t("OCR engine")}</legend>
           {options.ocr_engines.map((engine) => (
             <label key={engine.id} className="choice" data-disabled={!engine.available}>
               <input
@@ -130,7 +131,7 @@ export function SystemSettings() {
               <span>
                 <strong>{engine.label}</strong>
                 <span className="choice-note">
-                  {engine.available ? (ENGINE_NOTES[engine.id] ?? engine.note) : "Model weights are not installed on this machine."}
+                  {engine.available ? (translatedLabel(ENGINE_NOTES[engine.id]) ?? engine.note) : t("Model weights are not installed on this machine.")}
                 </span>
               </span>
             </label>
@@ -138,7 +139,7 @@ export function SystemSettings() {
         </fieldset>
 
         <fieldset disabled={phase === "restarting"}>
-          <legend>OCR compute device</legend>
+          <legend>{t("OCR compute device")}</legend>
           <label className="choice" data-disabled={!options.gpu_available}>
             <input
               type="radio"
@@ -149,25 +150,25 @@ export function SystemSettings() {
               onChange={() => setDevice("gpu")}
             />
             <span>
-              <strong>Graphics card (GPU)</strong>
+              <strong>{t("Graphics card (GPU)")}</strong>
               <span className="choice-note">
                 {options.gpu_available
-                  ? "Roughly 3 to 10 times faster than CPU on the test laptop with matching reading accuracy."
-                  : "Package onnxruntime-gpu is not installed on this machine."}
+                  ? t("Speed depends on the selected model and hardware.")
+                  : t("Package onnxruntime-gpu is not installed on this machine.")}
               </span>
             </span>
           </label>
           <label className="choice">
             <input type="radio" name="system-device" value="cpu" checked={device === "cpu"} onChange={() => setDevice("cpu")} />
             <span>
-              <strong>Processor (CPU)</strong>
-              <span className="choice-note">Works without a GPU. Slower on scanned pages.</span>
+              <strong>{t("Processor (CPU)")}</strong>
+              <span className="choice-note">{t("Works without a GPU. Slower on scanned pages.")}</span>
             </span>
           </label>
         </fieldset>
 
         <button type="submit" className="btn btn-primary" disabled={unchanged || phase === "restarting"}>
-          {phase === "restarting" ? "Restarting..." : "Terapkan dan mulai ulang"}
+          {phase === "restarting" ? t("Restarting...") : t("Apply and restart")}
         </button>
         {message && (
           <p className={phase === "error" ? "state-box state-error" : "state-box"} role="status">
@@ -175,7 +176,7 @@ export function SystemSettings() {
           </p>
         )}
         <p className="section-caption">
-          Uploaded documents stay in whichever database was active when uploaded. Switching storage does not move existing documents.
+          {t("Uploaded documents stay in whichever database was active when uploaded. Switching storage does not move existing documents.")}
         </p>
       </form>
     </details>

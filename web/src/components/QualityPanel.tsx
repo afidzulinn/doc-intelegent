@@ -1,3 +1,4 @@
+import { t, translatedLabel } from "../i18n";
 import { useEffect, useState } from "react";
 import { fetchFieldQuality, FieldQualityReport, FieldQualityRow } from "../api/client";
 
@@ -22,9 +23,9 @@ const ENOUGH_CHECKS = 30;
 function typeLabel(key: string, certificateTypes: Record<string, string>): string {
   if (key.startsWith("sertifikat:")) {
     const schemaKey = key.slice("sertifikat:".length);
-    return certificateTypes[schemaKey] ?? (schemaKey === "umum" ? "Other certificate" : schemaKey);
+    return translatedLabel(certificateTypes[schemaKey]) ?? (schemaKey === "umum" ? t("Other certificate") : schemaKey);
   }
-  return BASE_TYPE_LABELS[key] ?? key;
+  return translatedLabel(BASE_TYPE_LABELS[key]) ?? key;
 }
 
 function percent(value: number | null | undefined): string {
@@ -35,12 +36,12 @@ type Verdict = { tone: "good" | "warn" | "neutral"; label: string };
 
 /** A plain reading of the numbers: can the automatic values be relied on yet? */
 function verdict(row: FieldQualityRow): Verdict {
-  if (row.auto_accepted_reviewed === 0) return { tone: "neutral", label: "Not reviewed yet" };
-  if (row.auto_accepted_reviewed < ENOUGH_CHECKS) return { tone: "neutral", label: "Needs more reviews" };
+  if (row.auto_accepted_reviewed === 0) return { tone: "neutral", label: t("Not reviewed yet") };
+  if (row.auto_accepted_reviewed < ENOUGH_CHECKS) return { tone: "neutral", label: t("Needs more reviews") };
   const cautious = row.auto_accepted_accuracy_lower_95 ?? row.auto_accepted_accuracy ?? 0;
-  if (cautious >= 0.95) return { tone: "good", label: "Reliable" };
-  if (cautious >= 0.85) return { tone: "warn", label: "Good, keep checking" };
-  return { tone: "warn", label: "Frequent errors, check all" };
+  if (cautious >= 0.95) return { tone: "good", label: t("Reliable") };
+  if (cautious >= 0.85) return { tone: "warn", label: t("Good, keep checking") };
+  return { tone: "warn", label: t("Frequent errors, check all") };
 }
 
 function TypeRow({ label, row }: { label: string; row: FieldQualityRow }) {
@@ -53,7 +54,7 @@ function TypeRow({ label, row }: { label: string; row: FieldQualityRow }) {
       <span className="quality-bar" aria-hidden="true">
         <span style={{ width: checked ? `${(right / checked) * 100}%` : "0%" }} />
       </span>
-      <span className="quality-row-count">{checked ? `${right} of ${checked} correct` : "not reviewed"}</span>
+      <span className="quality-row-count">{checked ? t("{0} of {1} correct", right, checked) : t("not reviewed")}</span>
       <span className="quality-verdict" data-tone={v.tone}>
         {v.label}
       </span>
@@ -64,22 +65,22 @@ function TypeRow({ label, row }: { label: string; row: FieldQualityRow }) {
 function TechnicalTable({ report, certificateTypes }: { report: FieldQualityReport; certificateTypes: Record<string, string> }) {
   const rows = [
     ...report.by_document_type.map((r) => ({ label: typeLabel(r.document_type, certificateTypes), row: r as FieldQualityRow })),
-    { label: "All documents", row: report.overall },
+    { label: t("All documents"), row: report.overall },
   ];
   return (
     <details className="tech-details">
-      <summary>Technical details</summary>
+      <summary>{t("Technical details")}</summary>
       <div className="table-scroll">
         <table className="data-table">
           <thead>
             <tr>
-              <th>Document type</th>
-              <th className="num-right">Auto-accepted reviewed</th>
-              <th className="num-right">Correct</th>
-              <th className="num-right">95% lower bound</th>
-              <th className="num-right">Wrong passed</th>
-              <th className="num-right">Random sample</th>
-              <th className="num-right">Flagged truly wrong</th>
+              <th>{t("Document type")}</th>
+              <th className="num-right">{t("Auto-accepted reviewed")}</th>
+              <th className="num-right">{t("Correct")}</th>
+              <th className="num-right">{t("95% lower bound")}</th>
+              <th className="num-right">{t("Wrong passed")}</th>
+              <th className="num-right">{t("Random sample")}</th>
+              <th className="num-right">{t("Flagged truly wrong")}</th>
             </tr>
           </thead>
           <tbody>
@@ -102,7 +103,7 @@ function TechnicalTable({ report, certificateTypes }: { report: FieldQualityRepo
         </table>
       </div>
       <p className="section-caption">
-        Computed from the first review of each field. The 95% lower bound is a conservative estimate that accounts for small sample sizes.
+        {t("Computed from the first review of each field. The 95% lower bound is a conservative estimate that accounts for small sample sizes.")}
       </p>
     </details>
   );
@@ -121,7 +122,7 @@ export function QualityPanel({ token, refreshKey, certificateTypes }: Props) {
         if (active) setReport(data);
       })
       .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : "Failed to load accuracy metrics.");
+        if (active) setError(err instanceof Error ? err.message : t("Failed to load accuracy metrics."));
       });
     return () => {
       active = false;
@@ -135,7 +136,7 @@ export function QualityPanel({ token, refreshKey, certificateTypes }: Props) {
   return (
     <section className="panel quality-panel" aria-labelledby="quality-heading">
       <h2 id="quality-heading" className="panel-title">
-        Extraction accuracy on your documents
+        {t("Extraction accuracy on your documents")}
       </h2>
 
       {error && (
@@ -146,25 +147,25 @@ export function QualityPanel({ token, refreshKey, certificateTypes }: Props) {
 
       {overall && checked === 0 && (
         <p className="quality-empty">
-          No values have been reviewed by an officer yet. Open a document, compare the extracted values against the source image, and save. Every review updates these counts.
+          {t("No values have been reviewed by an officer yet. Open a document, compare the extracted values against the source image, and save. Every review updates these counts.")}
         </p>
       )}
 
       {report && overall && checked > 0 && (
         <>
           <p className="quality-headline">
-            Out of <strong>{checked}</strong> reviewed values, <strong>{right}</strong> were correct
+            {t("Out of")} <strong>{checked}</strong> {t("reviewed values,")} <strong>{right}</strong> {t("were correct")}
             {overall.auto_accepted_corrected > 0 ? (
               <>
                 {" "}
-                and <strong>{overall.auto_accepted_corrected}</strong> required correction
+                {t("and")} <strong>{overall.auto_accepted_corrected}</strong> {t("required correction")}
               </>
             ) : null}
             .
           </p>
           {checked < ENOUGH_CHECKS && (
             <p className="section-caption">
-              Only {checked} values reviewed so far. Estimates become reliable after about {ENOUGH_CHECKS} reviews per document type, including random audits on Ready documents.
+              {t("Only")} {checked} {t("values reviewed so far. Estimates become reliable after about")} {ENOUGH_CHECKS} {t("reviews per document type, including random audits on Ready documents.")}
             </p>
           )}
           <ul className="quality-list">

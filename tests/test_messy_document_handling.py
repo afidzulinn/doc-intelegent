@@ -122,6 +122,29 @@ def test_office_files_are_normalized_to_searchable_pdf() -> None:
         normalize_office_upload("x.docx", _zip({"word/document.xml": '<!DOCTYPE d [<!ENTITY a "b">]><d/>'}))
 
 
+@pytest.mark.parametrize("rows", [
+    [["column"] * 13],
+    [["a" * 401]],
+    [["item"]] * 2001,
+])
+def test_office_conversion_never_truncates_oversized_tables(rows):
+    with pytest.raises(ValidationError, match="Tabel Office"):
+        normalize_office_upload("sheet.xlsx", make_xlsx(rows))
+
+
+def test_xlsx_formula_requires_cached_value_and_never_evaluates():
+    ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    parts = {
+        "xl/workbook.xml": f'<workbook xmlns="{ns}"><sheets><sheet name="Totals"/></sheets></workbook>',
+        "xl/worksheets/sheet1.xml": f'<worksheet xmlns="{ns}"><sheetData><row><c r="A1"><f>1+2</f></c></row></sheetData></worksheet>',
+    }
+    with pytest.raises(ValidationError, match="hasil tersimpan"):
+        normalize_office_upload("amounts.xlsx", _zip(parts))
+    sheet = "xl/worksheets/sheet1.xml"
+    parts[sheet] = parts[sheet].replace("</f>", "</f><v>3</v>")
+    assert normalize_office_upload("amounts.xlsx", _zip(parts))[1].startswith(b"%PDF-")
+
+
 def _bundle_pdf() -> bytes:
     doc = fitz.open()
     p1 = doc.new_page()

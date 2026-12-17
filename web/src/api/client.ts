@@ -1,3 +1,5 @@
+import { apiMessage } from "../i18n/apiMessages";
+import { t } from "../i18n";
 export type PageKey = "ringkasan" | "dokumen" | "tinjauan" | "siklus" | "alur";
 
 export interface UserProfile {
@@ -105,11 +107,11 @@ export class ApiError extends Error {
 }
 
 export async function parseError(resp: Response): Promise<never> {
-  let detail = `Request failed with HTTP ${resp.status}`;
+  let detail = t("Request failed with HTTP {0}", resp.status);
   try {
     const body = await resp.json();
     if (typeof body?.detail === "string") {
-      detail = body.detail;
+      detail = apiMessage(body.detail);
     } else if (Array.isArray(body?.detail)) {
       detail = body.detail.map((x: { msg?: string }) => x.msg || JSON.stringify(x)).join("; ");
     }
@@ -221,11 +223,14 @@ export async function fetchEvidenceItem(
 export async function fetchPagePreviewObjectUrl(
   token: string,
   documentId: string,
-  pageNum: number
+  pageNum: number,
+  versionId?: string | null,
+  signal?: AbortSignal
 ): Promise<string> {
+  const query = versionId ? "?version_id=" + encodeURIComponent(versionId) : "";
   const resp = await fetch(
-    `/api/v1/documents/${encodeURIComponent(documentId)}/pages/${pageNum}/preview`,
-    { headers: authHeaders(token) }
+    `/api/v1/documents/${encodeURIComponent(documentId)}/pages/${pageNum}/preview` + query,
+    { headers: authHeaders(token), signal }
   );
   if (!resp.ok) await parseError(resp);
   const blob = await resp.blob();
@@ -407,7 +412,7 @@ const BASE_CERTIFICATE_TYPES: Record<string, string> = {
   polis_penjaminan: "Export Credit Guarantee / Insurance Policy (LPEI)",
 };
 
-/** Human English labels for extracted fields. Falls back cleanly when custom schemas add new fields. */
+/** Base labels for extracted fields, localized in the UI. Falls back cleanly when custom schemas add new fields. */
 export async function fetchFieldLabels(token: string): Promise<FieldLabels> {
   const labels: FieldLabels = {
     fields: { ...BASE_FIELD_LABELS },

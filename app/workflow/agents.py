@@ -8,6 +8,7 @@ from app.canonical.tables import extract_tables_from_words
 from app.document_reading import extract_generic_pairs
 from app.ingest_pipeline import ExtractedVersion
 from app.ocr import PageInspectionResult
+from app.ocr_engines import active_engine
 from app.workflow.policy import Rule
 
 
@@ -26,9 +27,15 @@ def extract_layout(pages: list[PageInspectionResult], document: ExtractedVersion
         tables = extract_tables_from_words(page.words, page_num=page.page_num)
         reading.labels.update(p["label"].casefold() for p in pairs)
         reading.total_words += len(page.words)
+        markers = page.applied_preprocess
+        hybrid = "hybrid_pdf" in markers or "hybrid_unread" in markers
+        unavailable = page.extraction_method == "unavailable" or "ocr_unavailable" in markers
+        lane = "text" if page.extraction_method == "digital_text" else "ocr"
         reading.pages.append({
             "number": page.page_num, "kind": document.page_types.get(page.page_num, "unrecognized"),
-            "lane": "text" if page.extraction_method == "digital_text" else "ocr",
+            "lane": "hybrid" if hybrid else lane,
+            "engine": active_engine().key if lane == "ocr" and not unavailable else None,
+            "unread_image": "hybrid_unread" in markers, "ocr_unavailable": unavailable,
             "layout": bool(page.words), "words": len(page.words),
             "pairs": len(pairs), "tables": len(tables),
         })
@@ -44,6 +51,13 @@ def validate(document: ExtractedVersion, reading: Reading, policy: Rule) -> list
         reasons.append("baseline_review")
     if not reading.pages or any(p["words"] == 0 for p in reading.pages):
         reasons.append("empty_page")
+    if any(p.get("ocr_unavailable") for p in reading.pages):
+        reasons.append("ocr_unavailable")
+    if any(p.get("unread_image") for p in reading.pages):
+        reasons.append("unread_image")
+    elif any(p.get("lane") == "hybrid" for p in reading.pages):
+        # The visual router has no operational calibration yet.
+        reasons.append("hybrid_check")
     if reading.total_words < policy.min_words:
         reasons.append("word_count")
     if len({p["kind"] for p in reading.pages if p["kind"] != "unrecognized"}) > 1:

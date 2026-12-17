@@ -26,7 +26,7 @@
 .wf .wf-run { background:var(--brand); color:var(--on-brand); font-weight:620; padding:0 16px; margin-left:8px; }
 .wf .wf-run:not(:disabled):hover {background:var(--brand-hover);}
 .wf-workspace { flex:1; min-height:0; display:flex; position:relative; }
-.wf-board { flex:1; min-width:0; position:relative; overflow:hidden; }
+.wf-board { container-type:inline-size; flex:1; min-width:0; position:relative; overflow:hidden; }
 .wf .react-flow { background:var(--desk); --xy-controls-button-background-color:var(--sheet); }
 .wf .react-flow__background { opacity:.47; }
 .wf .react-flow__attribution { background:var(--sheet); color:var(--ink-3); }
@@ -118,6 +118,8 @@
 .wf-live .wf-field {margin:14px 0;}
 .wf-live .wf-eyebrow {margin-top:21px;padding-top:15px;border-top:1px solid var(--line);}
 .wf-live .wf-hint {margin:10px 0;}
+.wf-live details.wf-hint summary {cursor:pointer; color:var(--brand); font-weight:600; padding:5px 0;}
+.wf-live details.wf-hint p {margin:4px 0 8px;}
 .wf-field-row,.wf-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
 .wf-field-row .wf-field {margin:0;}
 .wf-stats {grid-template-columns:1fr 1fr 1fr;gap:6px;margin:15px 0;color:var(--ink-2);font-size:12px;}
@@ -133,10 +135,19 @@
   .wf .wf-docs span,.wf-simulate span {display:none;}
   .wf .wf-docs {margin:0;}
 }
-@media(max-width:1080px) {
-  .wf-side {position:absolute;top:0;bottom:0;right:0;width:min(335px,100%);box-shadow:-4px 0 18px #1231;}
-  .wf-workspace:has(.wf-side) .wf-board {margin-right:min(335px,40%);}
+.wf .wf-side[hidden] {display:none;}
+.wf-side {flex-shrink:0;}
+@container (max-width:1100px) {
   .wf .react-flow__minimap {display:none;}
+}
+@container (max-width:585px) {
+  .wf-context span {display:none;}
+}
+@container (max-width:370px) {
+  .wf .wf-context {top:78px;right:auto;left:12px;}
+}
+@media(max-width:919px) {
+  .shell-main:has(> .wf) .wf[data-full="false"] {height:calc(100dvh - 65px);}
 }
 @media(max-width:780px), (pointer:coarse) {
   .wf button {min-width:44px;min-height:44px;}
@@ -148,22 +159,18 @@
   .wf-side .wf-tabs {gap:10px;}
   .wf-board .react-flow {position:absolute!important;top:122px;height:calc(100% - 192px)!important;}
   .wf .react-flow__attribution {bottom:0;}
-  .shell-main:has(> .wf) .wf[data-full="false"] {height:calc(100dvh - 64px);}
-  .wf-bar {padding:10px;gap:4px;}
+  .wf-bar {padding:10px;gap:4px;flex-wrap:wrap;}
   .wf-name {gap:6px;}
-  .wf-name>span,.wf .wf-actions button[aria-label="Layar penuh"] {display:none;}
+  .wf-name>span,.wf .wf-actions button:has(.lucide-maximize) {display:none;}
   .wf-name h1 {font-size:14px;}
   .wf-name small {font-size:11px;}
-  .wf-actions {gap:0;}
-  .wf-bar:has(.wf-simulate) {flex-wrap:wrap;}
+  .wf-actions {gap:0;flex-wrap:wrap;margin-left:auto;}
   .wf-bar:has(.wf-simulate) .wf-name small {display:none;}
-  .wf-bar:has(.wf-simulate) .wf-actions {margin-left:auto;}
   .wf-actions button:not(.wf-run) {padding:0 4px;}
   .wf .wf-context {top:76px;right:auto;left:12px;}
   .wf-tools {left:12px;top:12px;}
   .wf-history {left:12px;}
-  .wf-workspace:has(.wf-side) .wf-board {margin-right:0;}
-  .wf-side {top:auto;bottom:0;width:100%;max-height:67%;border-radius:16px 16px 0 0;border-top:1px solid var(--line);}
+  .wf-side {position:absolute;left:0;top:auto;bottom:0;width:100%;max-height:67%;border-radius:16px 16px 0 0;border-top:1px solid var(--line);}
   .wf-sidehead {padding:4px 10px 0 18px;}
   .wf-scroll {padding:12px 18px 24px;}
   .wf-tabs button {min-height:36px;}

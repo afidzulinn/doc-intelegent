@@ -30,9 +30,20 @@ def check(output: Path) -> None:
             return page.locator(f'.react-flow__node[data-id="{key}"]')
         try:
             node("input").wait_for()
+            assert page.locator("html").get_attribute("lang") == "en"
+            assert button("English").get_attribute("aria-pressed") == "true"
+            assert "Orchestrator" in node("input").inner_text()
             capture("studio")
+            click("Bahasa Indonesia")
+            assert "Orkestrator" in node("input").inner_text()
+            assert node("input").get_attribute("aria-label") == "Orkestrator"
+            assert "Studio alur" in page.title()
             run("Menunggu tinjauan")
             assert page.locator(".wf-record").count() == 8
+            click("English")
+            assert page.locator(".wf-record").count() == 8
+            assert page.get_by_text("Awaiting review", exact=True).first.is_visible()
+            click("Bahasa Indonesia")
             capture("trace")
             click("Skenario")
             click("Digital")
@@ -72,6 +83,7 @@ def check(output: Path) -> None:
             page.reload()
             node("export").wait_for()
             assert page.locator(".wf-card").count()==11
+            assert button("Bahasa Indonesia").get_attribute("aria-pressed") == "true"
             click("Mode gelap")
             capture("dark")
             with page.expect_download() as download:
@@ -81,7 +93,9 @@ def check(output: Path) -> None:
             page.evaluate("localStorage.clear()")
             page.reload()
             node("input").wait_for()
+            assert button("English").get_attribute("aria-pressed") == "true"
             capture("mobile")
+            click("Bahasa Indonesia")
             click("Buka skenario")
             click("Digital")
             run("Menunggu tinjauan")

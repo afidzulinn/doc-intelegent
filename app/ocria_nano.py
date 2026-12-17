@@ -30,7 +30,7 @@ from typing import Any
 import cv2
 import numpy as np
 
-from app.ocr_gpu import CPU_PROVIDER, CUDA_PROVIDER, expose_cuda_libraries, gpu_engine_config, require_gpu
+from app.ocr_gpu import CPU_PROVIDER, cuda_session, expose_cuda_libraries, require_gpu
 
 GROUPS: tuple[str, ...] = ("latin", "cjk", "rtl", "world")
 DET_LONG_SIDE = 1600
@@ -90,14 +90,7 @@ def _create_session(model_path: Path, *, device: str, threads: int, gpu_memory_m
     opts.intra_op_num_threads = max(1, threads)
     opts.log_severity_level = 3
     if device == "gpu":
-        expose_cuda_libraries()
-        cfg = gpu_engine_config(gpu_memory_mb)
-        return ort.InferenceSession(
-            str(model_path),
-            sess_options=opts,
-            providers=cfg["providers"],
-            provider_options=cfg["provider_options"],
-        )
+        return cuda_session(model_path, opts, gpu_memory_mb)
     return ort.InferenceSession(str(model_path), sess_options=opts, providers=[CPU_PROVIDER])
 
 

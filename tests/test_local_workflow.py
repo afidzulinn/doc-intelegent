@@ -1,8 +1,12 @@
 """Local workspace, tenant policy isolation and transactional dispatch with synthetic documents."""
+import io
+
 import fitz
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
+from app import ocr
 from app.api import create_app
 from app.config import settings
 from app.document_reading import extract_generic_pairs
@@ -105,6 +109,46 @@ def test_automatic_release_and_missing_rule(workspace):
     assert [i["version_id"] for i in client.get("/api/v1/workflow/outbox").json()["items"]] == [vid]
 
 
+def test_multipage_tiff_blank_second_page_holds_and_shows_correct_evidence(workspace, monkeypatch):
+    client, worker = workspace
+    enter(client)
+    monkeypatch.setattr("app.ingest_worker.prepare_ocr_for_page", lambda *_: None)
+    monkeypatch.setattr(ocr, "preprocess_document_image", lambda bgr: ocr.PreprocessResult(bgr))
+
+    def fake_reader(bgr, **_):
+        words = [] if bgr.shape[1] == 480 else [
+            ocr.OCRWord(word, [i * 65, 12, i * 65 + 60, 35], 0.98)
+            for i, word in enumerate("Catatan pengiriman untuk tim logistik hari ini".split())
+        ]
+        return words, ocr.PreprocessResult(bgr)
+
+    monkeypatch.setattr(ocr, "run_paddle_ocr_on_image", fake_reader)
+    frame1 = Image.new("RGB", (640, 440), "white")
+    frame2 = Image.new("RGB", (480, 680), "white")
+    payload = io.BytesIO()
+    frame1.save(payload, format="TIFF", compression="tiff_lzw", save_all=True, append_images=[frame2])
+    response = client.post("/api/v1/documents/batch", files={"files": ("sample.tif", payload.getvalue(), "image/tiff")})
+    assert response.status_code == 202
+    info = response.json()["documents"][0]
+    assert info["page_count"] == 2
+    assert worker.process_next_job()
+    doc = "/api/v1/documents/" + info["document_id"]
+    run = client.get(doc + "/workflow").json()["run"]
+    assert [(p["number"], p["words"]) for p in run["pages"]] == [(1, 7), (2, 0)]
+    assert run["resolution"] == "pending"
+    assert "empty_page" in run["reasons"] or "empty_page" in run["blockers"]
+    assert client.get(doc + "/export").status_code == 409
+    for n, frame in enumerate((frame1, frame2), 1):
+        for view in ("preview", "reading-image"):
+            response = client.get(f"{doc}/pages/{n}/{view}")
+            assert response.status_code == 200
+            with Image.open(io.BytesIO(response.content)) as rendered:
+                assert rendered.size == frame.size
+    assert client.get(doc + "/pages/3/preview").status_code == 404
+    assert client.get(doc + "/pages/2/preview", params={"version_id": info["version_id"]}).status_code == 200
+    assert client.get(doc + "/pages/2/preview", params={"version_id": "stale"}).status_code == 409
+
+
 def test_rejection_withdraws_handoff_and_blocks_approval(workspace):
     client, worker = workspace
     enter(client)
@@ -119,6 +163,43 @@ def test_rejection_withdraws_handoff_and_blocks_approval(workspace):
     assert client.get("/api/v1/workflow/outbox").json()["items"] == []
     assert client.get(doc + "/export").status_code == 409
     assert client.post(doc + "/workflow/" + vid + "/approve").status_code == 409
+
+
+def test_concurrent_rule_updates_do_not_overwrite_and_existing_runs_keep_policy(workspace):
+    client, worker = workspace
+    enter(client)
+    path = "/api/v1/workflow/rules/dokumen_umum?expected_revision="
+    assert client.put(path + "0", json={"queue": "awal"}).status_code == 200
+    doc, _ = upload(client, worker)
+    assert client.put(path + "1", json={"queue": "baru"}).status_code == 200
+    assert client.put(path + "1", json={"queue": "usang"}).status_code == 409
+    assert client.put(path + "0", json={}).status_code == 409
+    assert client.get(doc + "/workflow").json()["run"]["queue"] == "awal"
+    assert client.get("/api/v1/workflow/rules/dokumen_umum").json()["policy"]["queue"] == "baru"
+
+
+def test_new_region_and_replacement_revoke_export_until_next_decision(workspace):
+    client, worker = workspace
+    enter(client)
+    doc, vid = upload(client, worker)
+    patch = {"page_num": 1, "bbox": [0.19, 0.10, 0.30, 0.13], "value": "Operasi", "label": "Unit"}
+    assert client.post(doc + "/regions", json=patch).status_code == 200
+    assert client.get(doc + "/workflow").json()["run"]["resolution"] == "pending"
+    assert client.get("/api/v1/workflow/outbox").json()["items"] == []
+    assert client.get(doc + "/export").status_code == 409
+    with fitz.open() as pdf:
+        pdf.new_page().insert_text((50, 65), "Dokumen uji untuk pembacaan antrean pada versi berikutnya.")
+        new = client.post(doc + "/versions", files={"file": ("update.pdf", pdf.tobytes(), "application/pdf")})
+    assert new.status_code == 202
+    # The page endpoint intentionally hides inactive pages behind a 404.
+    assert client.post(doc + "/regions", json=patch).status_code == 404
+    review = {"target_type": "doc_type", "target_id": doc.split("/")[-1], "new_value": "dokumen_umum"}
+    assert client.patch(doc + "/review", json=review).status_code == 409
+    assert client.post(doc + "/workflow/" + vid + "/approve").status_code == 409
+    assert client.get(doc + "/workflow").json() == {"status": "queued", "run": None}
+    assert worker.process_next_job()
+    assert client.get(doc + "/workflow").json()["run"]["version_id"] == new.json()["version_id"]
+    assert client.get(doc + "/export?version_id=" + vid).status_code == 409
 
 
 def test_generic_labels_are_not_silently_truncated():

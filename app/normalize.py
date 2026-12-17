@@ -19,6 +19,7 @@ from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus.doctemplate import LayoutError
 
 from app.security import ValidationError
 
@@ -29,6 +30,8 @@ MAX_BLOCKS = 6000
 MAX_SHEET_ROWS = 2000
 MAX_SHEET_COLS = 12
 MAX_CELL_CHARS = 400
+TABLE_LIMIT = "Tabel Office melebihi batas konversi. Bagi tabel atau unggah PDF."
+INVALID_OFFICE = "Berkas Office rusak atau bukan arsip OOXML yang valid"
 
 W_NS = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 S_NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -41,22 +44,23 @@ Block = tuple[str, object]
 def _read_xml_part(archive: zipfile.ZipFile, name: str) -> ET.Element:
     info = archive.getinfo(name)
     if info.file_size > MAX_XML_PART_BYTES:
-        raise ValidationError(f"Bagian {name} pada berkas Office terlalu besar")
+        raise ValidationError("Bagian XML Office terlalu besar. Bagi berkas atau unggah PDF.")
     data = archive.read(name)
     if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
         raise ValidationError("Berkas Office memuat deklarasi DTD/entitas yang tidak diizinkan")
     try:
         return ET.fromstring(data)
     except ET.ParseError as exc:
-        raise ValidationError(f"Berkas Office rusak ({name}): {exc}") from exc
+        raise ValidationError(INVALID_OFFICE) from exc
 
 
 def _open_archive(raw_bytes: bytes) -> zipfile.ZipFile:
     try:
         archive = zipfile.ZipFile(io.BytesIO(raw_bytes))
     except zipfile.BadZipFile as exc:
-        raise ValidationError("Berkas Office rusak atau bukan arsip OOXML yang valid") from exc
+        raise ValidationError(INVALID_OFFICE) from exc
     if sum(i.file_size for i in archive.infolist()) > MAX_UNCOMPRESSED_BYTES:
+        archive.close()
         raise ValidationError("Berkas Office melebihi batas ukuran setelah diekstrak")
     return archive
 
@@ -75,8 +79,6 @@ def _docx_blocks(archive: zipfile.ZipFile) -> list[Block]:
     body = _read_xml_part(archive, "word/document.xml").find(f"{W_NS}body")
     blocks: list[Block] = []
     for child in list(body) if body is not None else []:
-        if len(blocks) >= MAX_BLOCKS:
-            break
         if child.tag == f"{W_NS}p":
             text = _docx_paragraph_text(child)
             if not text:
@@ -92,7 +94,11 @@ def _docx_blocks(archive: zipfile.ZipFile) -> list[Block]:
             ]
             rows = [r for r in rows if any(r)]
             if rows:
-                blocks.append(("table", rows[:MAX_SHEET_ROWS]))
+                if len(rows) > MAX_SHEET_ROWS or any(len(row) > MAX_SHEET_COLS for row in rows):
+                    raise ValidationError(TABLE_LIMIT)
+                blocks.append(("table", rows))
+        if len(blocks) > MAX_BLOCKS:
+            raise ValidationError("Dokumen Word terlalu panjang. Bagi berkas atau unggah PDF.")
     return blocks
 
 
@@ -122,26 +128,32 @@ def _xlsx_blocks(archive: zipfile.ZipFile) -> list[Block]:
         target = rels.get(sheet.get(f"{R_NS}id", ""), f"worksheets/sheet{order}.xml").lstrip("/")
         part = target if target.startswith("xl/") else f"xl/{target}"
         if part not in names:
-            continue
+            raise ValidationError(INVALID_OFFICE)
         rows: list[list[str]] = []
         for row in _read_xml_part(archive, part).iter(f"{S_NS}row"):
-            if len(rows) >= MAX_SHEET_ROWS:
-                break
             cells: dict[int, str] = {}
+            next_col = 0
             for cell in row.findall(f"{S_NS}c"):
-                col = _column_index(cell.get("r", ""))
-                if col >= MAX_SHEET_COLS:
-                    continue
+                col = _column_index(cell.get("r", "")) if cell.get("r") else next_col
+                next_col = col + 1
                 value_node = cell.find(f"{S_NS}v")
-                if cell.get("t") == "s" and value_node is not None and (value_node.text or "").isdigit():
-                    idx = int(value_node.text or "0")
-                    value = shared[idx] if idx < len(shared) else ""
+                if cell.find(f"{S_NS}f") is not None and (value_node is None or not value_node.text):
+                    raise ValidationError("Rumus Excel belum memiliki hasil tersimpan. Hitung ulang dan simpan berkas atau unggah PDF.")
+                if cell.get("t") == "s":
+                    index = value_node.text if value_node is not None else None
+                    if not index or not index.isdecimal() or len(index) > 10 or int(index) >= len(shared):
+                        raise ValidationError(INVALID_OFFICE)
+                    value = shared[int(index)]
                 elif cell.get("t") == "inlineStr":
                     value = "".join(t.text or "" for t in cell.iter(f"{S_NS}t"))
                 else:
                     value = (value_node.text or "") if value_node is not None else ""
                 if value.strip():
-                    cells[col] = value.strip()[:MAX_CELL_CHARS]
+                    if col >= MAX_SHEET_COLS or len(rows) >= MAX_SHEET_ROWS or len(value.strip()) > MAX_CELL_CHARS:
+                        raise ValidationError(TABLE_LIMIT)
+                    if col in cells:
+                        raise ValidationError(INVALID_OFFICE)
+                    cells[col] = value.strip()
             if cells:
                 rows.append([cells.get(i, "") for i in range(max(cells) + 1)])
         if rows:
@@ -164,8 +176,8 @@ def _render_blocks_to_pdf(title: str, blocks: list[Block], *, wide: bool) -> byt
     for kind, payload in blocks:
         if kind == "table":
             rows = payload  # type: ignore[assignment]
-            n_cols = min(max(len(r) for r in rows), MAX_SHEET_COLS)  # type: ignore[union-attr]
-            data = [[Paragraph(escape(str(c)), cell_style) for c in (list(r) + [""] * n_cols)[:n_cols]] for r in rows]  # type: ignore[union-attr]
+            n_cols = max(len(r) for r in rows)  # type: ignore[union-attr]
+            data = [[Paragraph(escape(str(c)), cell_style) for c in r + [""] * (n_cols - len(r))] for r in rows]  # type: ignore[union-attr]
             table = Table(data, colWidths=[usable_width / n_cols] * n_cols, repeatRows=1)
             table.setStyle(
                 TableStyle(
@@ -181,7 +193,10 @@ def _render_blocks_to_pdf(title: str, blocks: list[Block], *, wide: bool) -> byt
             flow.append(Paragraph(escape(str(payload)), heading if kind == "heading" else body))
     if not flow:
         raise ValidationError("Berkas Office tidak memuat teks yang dapat diproses")
-    doc.build(flow)
+    try:
+        doc.build(flow)
+    except LayoutError as exc:
+        raise ValidationError(TABLE_LIMIT) from exc
     return buf.getvalue()
 
 
@@ -193,13 +208,17 @@ def normalize_office_upload(filename: str, raw_bytes: bytes) -> tuple[str, bytes
     """
     if not raw_bytes.startswith(ZIP_MAGIC):
         return filename, raw_bytes
-    archive = _open_archive(raw_bytes)
-    with archive:
-        names = set(archive.namelist())
-        if "word/document.xml" in names:
-            blocks, wide = _docx_blocks(archive), False
-        elif "xl/workbook.xml" in names:
-            blocks, wide = _xlsx_blocks(archive), True
-        else:
-            return filename, raw_bytes
+    try:
+        with _open_archive(raw_bytes) as archive:
+            names = set(archive.namelist())
+            if any(n.lower().endswith("/vbaproject.bin") for n in names):
+                return filename, raw_bytes
+            if "word/document.xml" in names:
+                blocks, wide = _docx_blocks(archive), False
+            elif "xl/workbook.xml" in names:
+                blocks, wide = _xlsx_blocks(archive), True
+            else:
+                return filename, raw_bytes
+    except (zipfile.BadZipFile, KeyError, RuntimeError, OSError) as exc:
+        raise ValidationError(INVALID_OFFICE) from exc
     return f"{filename}.pdf", _render_blocks_to_pdf(filename, blocks, wide=wide)

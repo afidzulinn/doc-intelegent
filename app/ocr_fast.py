@@ -25,7 +25,7 @@ import yaml
 
 from app.ocr_engines import LINE_ORIENTATION_MODEL, OcrEngine, model_path
 from app.ocr_fp16 import FP16_FILENAME, FP32_FILENAME
-from app.ocr_gpu import CPU_PROVIDER, expose_cuda_libraries, gpu_engine_config
+from app.ocr_gpu import CPU_PROVIDER, cuda_session
 
 REC_IMG_H = 48
 REC_MAX_W = 3200
@@ -102,14 +102,7 @@ def _create_ort_session(
     opts.enable_mem_pattern = True
     opts.log_severity_level = 3
     if device == "gpu":
-        expose_cuda_libraries()
-        cfg = gpu_engine_config(gpu_memory_mb)
-        return ort.InferenceSession(
-            str(onnx_path),
-            sess_options=opts,
-            providers=cfg["providers"],
-            provider_options=cfg["provider_options"],
-        )
+        return cuda_session(onnx_path, opts, gpu_memory_mb)
     return ort.InferenceSession(str(onnx_path), sess_options=opts, providers=[CPU_PROVIDER])
 
 

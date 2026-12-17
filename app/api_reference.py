@@ -112,7 +112,7 @@ AUTH_ME = operation(
 
 UPLOAD_BATCH = operation(
     "Dokumen", "Upload satu atau beberapa dokumen",
-    "Kirim multipart/form-data dengan field files berulang. Format yang diterima adalah PDF, PNG, JPEG, WebP, dan TIFF. Respons 202 mengembalikan ID job dan dokumen untuk dipantau di detail dokumen. File yang sudah masuk antrean tetap diproses jika file berikutnya dalam batch gagal validasi.",
+    "Kirim multipart/form-data dengan field files berulang. Gunakan PDF, PNG dan WebP statis, JPEG, TIFF satu atau banyak halaman, DOCX atau XLSX. Teks dan tabel Office dikonversi ke PDF lokal. Respons 202 mengembalikan ID job dan dokumen. Berkas yang sudah masuk antrean tetap diproses jika berkas berikutnya gagal validasi.",
     {"documents": [{
         "document_id": DOCUMENT_ID, "version_id": VERSION_ID, "job_id": JOB_ID,
         "filename": "sertifikat-demo.pdf", "status": "queued", "page_count": 2,
@@ -174,7 +174,7 @@ DOWNLOAD = operation(
 )
 PREVIEW_PAGE = operation(
     "Dokumen", "Render pratinjau halaman dokumen sebagai PNG berizin",
-    "Merender satu halaman PDF atau gambar sumber aktif menjadi PNG. Dokumen KTP, KK, dan sensitive_pii mewajibkan izin eksplisit pii:read_unmasked.",
+    "Merender satu halaman dari versi aktif menjadi PNG. Gunakan version_id untuk mencegah perpindahan versi saat meninjau beberapa halaman. KTP, KK, dan sensitive_pii memerlukan izin pii:read_unmasked.",
     permission="doc:read", errors=(404,),
     response_content={"image/png": {"schema": {"type": "string", "format": "binary"}}},
 )
@@ -274,7 +274,7 @@ DOCUMENT_FLOW = operation(
                 "phase": "pembacaan",
                 "compute": "cpu",
                 "title": "Upload",
-                "subtitle": "PDF, PNG, JPEG",
+                "subtitle": "PDF, PNG, JPEG, WebP, TIFF, DOCX, XLSX",
                 "state": "done",
                 "detail": "PDF, 120 KB, 1 page.",
                 "duration_ms": None,

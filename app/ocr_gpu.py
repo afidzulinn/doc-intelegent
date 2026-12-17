@@ -10,15 +10,37 @@ ONNX Runtime does not fail when the card cannot be used: it quietly reads on the
 
 from __future__ import annotations
 
+import ctypes
 import importlib.util
 import os
 from pathlib import Path
+import sys
 from typing import Any
 
 CUDA_PROVIDER = "CUDAExecutionProvider"
 CPU_PROVIDER = "CPUExecutionProvider"
 # What ONNX Runtime and CUDA say when the card has no room left for a page
 GPU_MEMORY_ERROR_MARKERS = ("Available memory of", "out of memory", "CUDNN_STATUS_ALLOC_FAILED", "CUBLAS_STATUS_ALLOC_FAILED", "cudaErrorMemoryAllocation")
+
+
+class CudaDriverUnavailable(RuntimeError):
+    """No usable NVIDIA driver is visible in this Linux process."""
+
+
+def linux_cuda_available() -> bool:
+    """Provider registration alone does not guarantee an accessible driver."""
+    try:
+        cuda = ctypes.CDLL("libcuda.so.1")
+        count = ctypes.c_int()
+        return cuda.cuInit(0) == 0 and cuda.cuDeviceGetCount(ctypes.byref(count)) == 0 and count.value > 0
+    except (OSError, AttributeError):
+        return False
+
+
+def _check_driver() -> None:
+    # Some CUDA builds crash in native session creation without an assigned device.
+    if sys.platform == "linux" and not linux_cuda_available():
+        raise CudaDriverUnavailable("Driver CUDA atau perangkat NVIDIA tidak tersedia untuk proses OCR.")
 
 
 def expose_cuda_libraries() -> None:
@@ -66,12 +88,28 @@ def is_gpu_memory_error(error: BaseException) -> bool:
     return any(marker in message for marker in GPU_MEMORY_ERROR_MARKERS)
 
 
+def cuda_session(model_file: Path, options: Any, memory_mb: int) -> Any:
+    """Validate each actual session, including the recognizer and orientation model."""
+    import onnxruntime
+
+    _check_driver()
+    expose_cuda_libraries()
+    session = onnxruntime.InferenceSession(str(model_file), sess_options=options, **gpu_engine_config(memory_mb))
+    if session.get_providers()[:1] != [CUDA_PROVIDER]:
+        raise RuntimeError("Sesi model OCR tidak dapat menggunakan CUDA.")
+    # ORT can otherwise retry a provider failure silently and report GPU as active.
+    # app.ocr handles page-level out-of-memory retries explicitly on CPU.
+    session.disable_fallback()
+    return session
+
+
 def require_gpu(model_file: Path) -> None:
     """Load one model on the card and check it really landed there."""
     import onnxruntime
 
     if CUDA_PROVIDER not in onnxruntime.get_available_providers():
         raise RuntimeError("OCR_DEVICE=gpu membutuhkan paket onnxruntime-gpu; yang terpasang hanya bisa memakai prosesor")
+    _check_driver()
     options = onnxruntime.SessionOptions()
     options.log_severity_level = 3
     session = onnxruntime.InferenceSession(str(model_file), sess_options=options, providers=[CUDA_PROVIDER, CPU_PROVIDER])

@@ -1,4 +1,4 @@
-"""Entrypoints for the API and the isolated, CPU-only worker in Compose."""
+"""Entrypoints for the API and the isolated CPU or CUDA worker in Compose."""
 from __future__ import annotations
 
 import json
@@ -16,6 +16,7 @@ ROOT = Path("/srv/docintel/storage")
 KEYS = ROOT / "keys.json"
 ADMIN = ROOT / "admin-password"
 PULSE = Path("/tmp/worker.pulse")
+REPORT = ROOT / "worker-device.json"
 
 
 def check(command: str) -> None:
@@ -67,6 +68,7 @@ def start_api(db, store) -> None:
     from app.ocr_engines import active_engine, is_installed, model_path
     from app.ocr_runtime import onnx_available
     from app.config import settings
+    from app.worker_status import worker_status
 
     db.run_migrations_and_bootstrap()
     with db.owner_session() as session:
@@ -96,27 +98,68 @@ def start_api(db, store) -> None:
             ))
         else:
             files = is_installed(engine)
-        return {"status": "ok", "device": settings.ocr_device, "engine": engine.key,
+        # The API must pass its own check before Compose starts the worker.
+        worker = worker_status()
+        return {"status": "ok", "engine": engine.key,
+                "worker_status": "ready" if worker else "unavailable",
+                "device": worker.device if worker else None,
+                "device_mode": worker.device_mode if worker else None,
+                "precision": worker.precision if worker else None,
+                "fallback_reason": worker.fallback_reason if worker else None,
+                "gpu_fallback_pages": worker.gpu_fallback_pages if worker else None,
                 "backend": settings.ocr_backend, "ocr_files": "present" if files else "missing"}
 
     uvicorn.run(app, host="0.0.0.0", port=8080, access_log=False, proxy_headers=False)
 
 
+def report_device() -> None:
+    from app.config import settings
+    from app.ocr import gpu_fallback_pages, loaded_ocr_precision
+    from app.worker_status import WorkerStatus
+
+    choice = os.environ.get("DOCINTEL_SELECTION", settings.ocr_device)
+    reason = choice if choice in {"gpu_unavailable", "gpu_start_failed"} else None
+    WorkerStatus(
+        engine=settings.ocr_engine, backend=settings.ocr_backend, device=settings.ocr_device,
+        precision=loaded_ocr_precision() or "fp32", gpu_fallback_pages=gpu_fallback_pages(),
+        device_mode="auto" if reason else choice, fallback_reason=reason,
+    ).publish(REPORT)
+
+
 def start_worker(db, store) -> None:
+    from app.config import settings
     from app.ingest_worker import IngestWorker
+    from app.ocr import reader_configuration, warm_up_gpu
+    from app.ocr_gpu import CudaDriverUnavailable
 
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
-    worker = IngestWorker(db=db, store=store, worker_id="cpu-" + os.uname().nodename)
-    while not stop.is_set():
+    if settings.ocr_device == "gpu":
         try:
-            worked = worker.process_next_job()
-            PULSE.touch()
-            if not worked:
-                stop.wait(1)
+            warm_up_gpu()
+        except CudaDriverUnavailable as exc:
+            raise SystemExit(str(exc)) from None
         except Exception as exc:
-            print("Worker gagal mengambil pekerjaan:", type(exc).__name__, file=sys.stderr)
-            stop.wait(3)
+            raise SystemExit(f"Uji CUDA gagal ({type(exc).__name__}).") from None
+    device, precision = reader_configuration()
+    worker = IngestWorker(db=db, store=store, worker_id=f"{device}-{precision}-{os.uname().nodename}")
+    report_device()
+    next_report = time.monotonic() + 15
+    try:
+        while not stop.is_set():
+            try:
+                worked = worker.process_next_job()
+                if worked or time.monotonic() >= next_report:
+                    report_device()
+                    next_report = time.monotonic() + 15
+                PULSE.touch()
+                if not worked:
+                    stop.wait(1)
+            except Exception as exc:
+                print("Worker gagal mengambil pekerjaan:", type(exc).__name__, file=sys.stderr)
+                stop.wait(3)
+    finally:
+        REPORT.unlink(missing_ok=True)
 
 
 def main(command: str) -> None:
@@ -131,8 +174,10 @@ def main(command: str) -> None:
     from app.db import DatabaseManager
     from app.security import EncryptedFileStore, enable_offline_network_guard
 
-    if not settings.offline_mode or settings.ocr_device != "cpu":
-        raise RuntimeError("Profil Docker memerlukan mode luring dan CPU.")
+    if not settings.offline_mode or settings.ocr_device not in {"cpu", "gpu"}:
+        raise RuntimeError("Profil Docker memerlukan mode luring dan perangkat yang valid.")
+    if settings.ocr_device == "gpu" and (command != "worker" or settings.ocr_backend != "onnxruntime"):
+        raise RuntimeError("Hanya worker ONNX Runtime yang dapat memakai GPU.")
     with enable_offline_network_guard():
         db = DatabaseManager()
         store = EncryptedFileStore(settings.private_storage_dir)

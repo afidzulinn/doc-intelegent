@@ -1,16 +1,16 @@
 // A draft contains only topology and layout. No files, OCR text, credentials or API actions.
 export const stages = {
-  input: ["Orkestrator", "Klasifikasi dan rute", "Kelola satu versi dokumen, periksa sumber dan koordinasikan pemrosesan setiap halaman."],
-  extract: ["Agen ekstraksi", "Pilih jalur per halaman", "Utamakan teks asli yang layak. Gunakan OCR bila perlu dan periksa tata letak pada kedua sumber."],
-  text: ["Teks asli", "PDF digital", "Baca kata dan posisi langsung dari PDF bila lapisan teksnya layak."],
-  layout: ["Tata letak", "Tabel dan label", "Analisis posisi kata, baris, kolom tabel serta pasangan label dan nilai di halaman digital maupun pindai."],
-  ocr: ["OCR lokal", "Pindai dan foto", "Rapikan citra lalu deteksi, luruskan, dan baca tulisan pada CPU. Halaman yang sudah selesai tersimpan terenkripsi."],
-  validate: ["Agen validasi", "Aturan dan bukti", "Periksa kelengkapan, ketepatan format, konflik identitas, batas skor dan aturan bisnis jenis dokumen."],
-  adaptive: ["OCR adaptif", "Verifikasi terbatas", "Periksa bukti dan sisa anggaran. Pembacaan ulang khusus saat ini terbatas pada area NIK yang memenuhi syarat."],
-  enrich: ["Agen pengayaan", "Tim dan tujuan", "Cari aturan tenant sesuai jenis dokumen. Tim penerima dan tujuan berasal dari konfigurasi internal, terpisah dari nilai sumber."],
-  review: ["Tinjauan petugas", "Verifikasi pengecualian", "Periksa bukti dan koreksi data yang salah. Persetujuan hanya berlaku untuk versi aktif tanpa kekurangan wajib."],
-  ready: ["Aksi sistem", "Antrean keluaran", "Teruskan referensi versi yang lolos otomatis atau disetujui petugas ke antrean lokal. Versi tertahan tidak bisa diekspor."],
-  export: ["Unduh hasil", "JSON atau CSV", "Unduhan lokal memerlukan izin dan versi siap. Simulasi tidak membuat file."],
+  input: ["Orchestrator", "Classification and routing", "Check the source and coordinate processing for every page of one document version."],
+  extract: ["Extraction agent", "Choose a path per page", "Prefer usable native text. Use OCR when needed and analyze the layout of both sources."],
+  text: ["Native text", "Digital PDF", "Read words and positions directly from the PDF when its text layer is usable."],
+  layout: ["Layout", "Tables and labels", "Analyze word positions, rows, table columns and key-value pairs on digital and scanned pages."],
+  ocr: ["Local OCR", "Scans and photos", "Clean up the image, then detect, align and read text on the CPU. Completed pages are encrypted."],
+  validate: ["Validation agent", "Rules and evidence", "Check completeness, formatting, identity conflicts, score thresholds and document rules."],
+  adaptive: ["Adaptive OCR", "Targeted verification", "Check evidence and remaining budget. Targeted retries currently cover eligible NIK regions only."],
+  enrich: ["Enrichment agent", "Team and destination", "Look up tenant rules by document type. The recipient team and destination come from internal settings, separate from source values."],
+  review: ["Human review", "Verify exceptions", "Check evidence and correct errors. Only the active version with all required values can be approved."],
+  ready: ["System action", "Output queue", "Pass a reference to the approved version to the local queue. Held versions cannot be exported."],
+  export: ["Download results", "JSON or CSV", "Local downloads require permission and a ready version. Simulations do not create files."],
 } as const;
 
 export type Stage = keyof typeof stages;
@@ -103,31 +103,31 @@ export function simulate(layout: Layout, s: Scenario): Trace {
   if (edges.some(c => layout.disconnected.includes(linkId(c)))) return {status:"blocked",steps};
   const push = (id: Stage, note: string) => steps.push({id,note});
   const next = (from: Stage, port = "out") => edges.find(c => c.from === from && c.port === port)!.to;
-  push("input", "Satu pekerjaan. Setiap halaman memilih jalur baca sendiri.");
-  push("extract","Tentukan jalur yang diperlukan untuk setiap halaman.");
-  if (s.input !== "scan") push(next("extract","digital"), "Teks asli cukup jelas. OCR dilewati pada halaman ini.");
+  push("input", "Each page in this job gets its own reading path.");
+  push("extract","Select the paths needed for each page.");
+  if (s.input !== "scan") push(next("extract","digital"), "Native text is clear. Skip OCR on this page.");
   if (s.input !== "digital") {
-    push(next("extract","scan"), s.model ? "Jalur pengenalan citra lokal." : "Model pembaca belum tersedia. Tahan proses.");
+    push(next("extract","scan"), s.model ? "Recognize text in the image locally." : "The OCR model is unavailable. Hold processing.");
     if (!s.model) return {status:"blocked", steps};
   }
-  push(next("extract","layout"), "Periksa susunan kata, label dan tabel dari halaman yang terbaca.");
+  push(next("extract","layout"), "Check word layout, labels and tables on readable pages.");
   const check = next(s.input === "scan" ? "ocr" : "text");
-  push(check, {pass:"Pemeriksaan awal lolos.",missing:"Nilai wajib belum lengkap.",identity:"NIK perlu diverifikasi."}[s.finding]);
+  push(check, {pass:"Initial checks passed.",missing:"Required values are missing.",identity:"NIK needs verification."}[s.finding]);
   let gate = check;
   if (layout.positions.adaptive) {
     gate = next(check);
-    push(gate, s.mode === "shadow" ? "Hanya pembanding. Nilai dan status awal dipertahankan." :
-      s.finding === "identity" && s.input !== "digital" ? "Pemeriksaan wilayah mungkin dilakukan bila bukti dan anggaran cukup. Konfirmasi tetap wajib." :
-      "Tidak ada wilayah identitas yang sesuai untuk dibaca ulang.");
+    push(gate, s.mode === "shadow" ? "Shadow mode preserves the original values and status." :
+      s.finding === "identity" && s.input !== "digital" ? "The region may be reread if evidence and budget allow. Confirmation is still required." :
+      "No eligible identity region to reread.");
   }
   gate = next(gate);
-  push(gate,"Cari konteks dan tujuan internal sesuai jenis dokumen.");
+  push(gate,"Look up internal context and destination by document type.");
   if (s.finding !== "pass") {
-    push(next(gate,"hold"),"Tunggu verifikasi petugas. Ekspor akhir tertahan.");
+    push(next(gate,"hold"),"Wait for human verification. Final export is on hold.");
     return {status:"held", steps};
   }
   const ready = next(gate,"pass");
-  push(ready,"Versi dapat masuk ke antrean lokal.");
-  if (layout.positions.export) push(next(ready),"Ekspor dapat diminta oleh pengguna berizin.");
+  push(ready,"This version can enter the local queue.");
+  if (layout.positions.export) push(next(ready),"Authorized users can request an export.");
   return {status:"ready",steps};
 }

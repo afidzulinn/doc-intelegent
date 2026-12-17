@@ -40,7 +40,11 @@ def run() -> None:
     with httpx.Client(base_url="http://127.0.0.1:8080", trust_env=False, timeout=10) as client:
         assert client.get("/health").raise_for_status().json()["offline_mode"] is True
         ready = client.get("/ready").raise_for_status().json()
-        assert ready["device"] == "cpu"
+        assert ready["worker_status"] == "ready"
+        assert ready["device"] in {"cpu", "gpu"}
+        if ready["device"] == "gpu":
+            assert ready["backend"] == "onnxruntime" and ready["ocr_files"] == "present"
+        print("Worker", ready["device"], ready["device_mode"], ready["fallback_reason"])
         assert client.get("/api/v1/documents").status_code in (401, 403)
         password = Path("storage/admin-password").read_text("ascii").strip()
         token = client.post("/api/v1/auth/login", json={"username":"admin","password":password}).raise_for_status().json()

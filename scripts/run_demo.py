@@ -3,8 +3,8 @@
 Usage:
     python -m scripts.run_demo
 
-The database, the OCR engine, and whether it reads on the graphics card are chosen on the sign-in
-page ("Pengaturan sistem"). The server restarts itself in this same process when the choice
+The database, the OCR engine, and whether it reads on the graphics card are chosen in the local
+operational overview ("Pengaturan sistem"). The server restarts itself in this same process when the choice
 changes. Command-line options only set the starting choice.
 """
 

@@ -628,6 +628,20 @@ textarea:disabled,
   box-shadow: var(--shadow-float);
 }
 
+.preview-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--sheet);
+  padding: 6px 0 12px;
+}
+.preview-navigation .field-select { width: auto; min-width: 0; max-width: 100%; }
+.preview-navigation .btn { min-width: 40px; min-height: 40px; padding: 0; }
+
 .evidence-preview-img {
   display: block;
   max-width: 100%;

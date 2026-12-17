@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 /** How sure the reader was about one value, in words and a three-step meter instead of a percentage. */
 
 interface Props {
@@ -15,13 +16,13 @@ export function ConfidenceMark({ value }: Props) {
   if (value === null) return <span className="confidence confidence-none">-</span>;
   const level = LEVELS.find((l) => value >= l.min) ?? LEVELS[2];
   return (
-    <span className="confidence" data-steps={level.steps} title={`Model confidence score: ${Math.round(value * 100)}%`}>
+    <span className="confidence" data-steps={level.steps} title={t("Model confidence score: {0}%", Math.round(value * 100))}>
       <span className="confidence-meter" aria-hidden="true">
         <i />
         <i />
         <i />
       </span>
-      {level.label}
+      {t(level.label)}
     </span>
   );
 }
