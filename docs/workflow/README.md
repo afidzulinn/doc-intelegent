@@ -1,5 +1,7 @@
 # DocIntel Lokal dalam Docker
 
+[Ekstraksi terstruktur dengan Qwen3-VL](../qwen-vl.md) menambahkan isian berbukti dan kolom PostgreSQL per jenis. Untuk versi baru, Docker mewajibkan persetujuan petugas secara bawaan.
+
 Baca [panduan operator](../panduan/panduan-docintel.pdf) bersama [PDF latihan](../panduan/latihan-docintel.pdf). Halaman 14 menjelaskan cara memisahkan ruang latihan dari data dan aturan layanan utama.
 
 Gunakan [aplikasi lokal](http://127.0.0.1:8787/#/alur) untuk mengolah dokumen. [Kanvas luring](studio.html) menjalankan simulasi. [Peta kode](index.html), [PowerPoint V.3](OCR-benchmark-datauji-Eximbank-V.3.pptx) dan [PDF V.3](OCR-benchmark-datauji-Eximbank-V.3.pdf) mendokumentasikan fondasi dan pengukuran sebelumnya.
@@ -14,6 +16,7 @@ Pada instalasi baru yang masih terhubung ke internet, siapkan bobot sebelum menj
 
 ```sh
 docker compose -f compose.local.yaml run --rm --no-deps models
+docker compose -f compose.local.yaml run --rm --no-deps qwen-models
 ```
 
 Mulai aplikasi dengan **`.\start.cmd`** di Windows atau **`sh ./start.sh`** di Linux dan macOS. Keduanya menjalankan Docker Compose dengan pilihan otomatis dan menunggu layanan siap.
@@ -82,6 +85,8 @@ Saat memori GPU tidak cukup untuk suatu halaman, OCR mencoba ulang halaman itu d
 
 ### Hentikan dan mulai kembali
 
+Untuk profil Qwen, jalankan `docker compose -f compose.local.yaml -f compose.qwen.yaml stop` lalu gunakan peluncur agar semua layanan kembali aktif. Perintah di bawah berlaku untuk profil dasar.
+
 ```sh
 docker compose -f compose.local.yaml stop
 docker compose -f compose.local.yaml start
@@ -104,6 +109,8 @@ docker compose -f compose.local.yaml -f compose.gpu.yaml build worker
 docker image save -o docintel-images-gpu.tar docintel-local:cpu docintel-local:gpu postgres:16
 ```
 
+Untuk profil Qwen, siapkan juga image llama.cpp sesuai digest pada `compose.qwen.yaml` dan folder `models/qwen3-vl-4b/`. Pastikan registry lokal Docker dapat menemukan digest yang sama sebelum memutus koneksi.
+
 Di mesin tujuan, muat arsip yang dipilih dengan `docker image load -i docintel-images.tar` atau `docker image load -i docintel-images-gpu.tar`, lalu jalankan peluncur dengan `auto --offline`. Opsi ini mencegah build dan pengunduhan image.
 
 Variabel opsional berikut dapat ditetapkan di lingkungan shell atau berkas konfigurasi Compose lokal yang tidak masuk Git. Terapkan perubahan dengan menjalankan kembali peluncur.
@@ -111,6 +118,9 @@ Variabel opsional berikut dapat ditetapkan di lingkungan shell atau berkas konfi
 | Variabel | Bawaan | Pengaruh |
 | --- | --- | --- |
 | `DOCINTEL_PORT` | `8787` | Port pada 127.0.0.1. Ubah jika sudah digunakan. |
+| `DOCINTEL_REQUIRE_REVIEW` | `true` | Wajib tinjau untuk dokumen baru. Bila Qwen aktif, persetujuan wajib meskipun opsi ini diubah. |
+| `DOCINTEL_QWEN_TIMEOUT` | `90` | Batas detik untuk pemanggilan Qwen dalam satu dokumen. |
+| `DOCINTEL_QWEN_MAX_PAGES` | `3` | Jumlah halaman awal yang boleh dianalisis Qwen. OCR dasar tetap membaca semua halaman. |
 | `DOCINTEL_ENGINE` | `ppocrv5_mobile` | Pilih mesin yang bobotnya sudah disiapkan. |
 | `DOCINTEL_AGENTIC` | `true` | Mengaktifkan pemeriksaan OCR adaptif. Nilai `false` menonaktifkan pemeriksaan ini dan mempertahankan orkestrasi aturan. |
 | `DOCINTEL_MODE` | `assisted` | Pendamping verifikasi. Gunakan `shadow` untuk pembandingan tanpa menerapkan keputusan adaptif. |

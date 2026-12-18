@@ -8,6 +8,7 @@ import { engineLabel } from "../components/ReadingResultPanels";
 import { statusLabel } from "../labels";
 import type { Trace } from "./model";
 import { Rules } from "./Rules";
+import { StructuredReport, downloadStructured } from "./Structured";
 import { kinds, messages, modes, request, visited, type Delivery, type Result, type Run } from "./workflowApi";
 
 export interface Workspace {
@@ -35,6 +36,7 @@ function Decision({run,approve,inspect,busy,canReview}:{
     </details>
     {engines.length>0 && <p>{t("OCR engine ·")} {engines.map(engine => engineLabel(engine)).join(", ")}</p>}
     <p>{t("Adaptive OCR ·")} {t(modes[run.mode])}<br/>{run.attempts} {unit(run.attempts, "additional attempts")}</p>
+    {run.structured&&<StructuredReport trace={run.structured}/>}
     <p>{run.team??t("No team assigned")} {t("· Queue")} <b>{run.queue}</b><br/>{t("Rules")} {run.rule_revision||t("default")} · {pending?t("Not yet forwarded"):t("Available in Output")}</p>
     {pending&&reasons.map(code=><p className="wf-reason" key={code}>{translatedLabel(messages[code])??code}</p>)}
     <button className="wf-action" onClick={inspect}>{t("View trace and evidence")} <ArrowRight/></button>
@@ -135,6 +137,10 @@ export function Operations({workspace,onTrace,close,hidden}:{hidden:boolean;work
             onClick={()=>void execute(()=>downloadDocumentExport(token,documentId,file.filename,fmt,run.version_id))}>{t("Download")} {fmt.toUpperCase()}</button>)}
         </div>}
       </>}
+      {tab===0&&run?.resolution==="reviewed"&&["doc:read","pii:read_sensitive","pii:read_unmasked","confidential:read"].every(p=>user.permissions.includes(p))&&
+        <button className="wf-action" disabled={busy} onClick={()=>void execute(()=>downloadStructured(token,documentId,run.version_id))}>
+          {t("Download mapped columns (JSON)")}
+        </button>}
       {tab===1&&<Rules token={token} canEdit={canReview}/>}
       {tab===2&&<>
         <p>{t("The latest 100 ready versions. Authorized systems can retrieve references through the local API.")}</p>

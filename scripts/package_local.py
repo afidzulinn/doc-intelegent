@@ -16,7 +16,8 @@ REQUIRED = (
     "web/scripts/check_workspace.py", "web/scripts/check_studio.py", "web/scripts/check_formats.py",
     "swagger_portal/package.json", "swagger_portal/package-lock.json",
     "docs/workflow/index.html", "docs/workflow/studio.html", "docs/workflow/README.md", "docs/workflow/agentic-ocr.png",
-    "docs/panduan/panduan-docintel.pdf", "docs/panduan/latihan-docintel.pdf",
+    "docs/panduan/panduan-docintel.pdf", "docs/panduan/latihan-docintel.pdf", "docs/qwen-vl.md",
+    "docs/kolom-dokumen.csv",
     SLIDES + ".pdf", SLIDES + ".pptx",
 )
 
@@ -46,6 +47,8 @@ def main() -> None:
             "Baca docs/panduan/panduan-docintel.pdf dan gunakan docs/panduan/latihan-docintel.pdf di ruang latihan.\n"
             "Buka terminal di folder ini dan jalankan perintah berikut untuk instalasi baru.\n"
             "docker compose -f compose.local.yaml run --rm --no-deps models\n"
+            "Untuk ekstraksi isian dengan Qwen3-VL lokal, siapkan juga bobot berikut. Baca docs/qwen-vl.md.\n"
+            "docker compose -f compose.local.yaml run --rm --no-deps qwen-models\n"
             "Jalankan satu peluncur sesuai sistem operasi. Mode otomatis memilih CUDA jika lolos uji.\n"
             "Windows (PowerShell): .\\start.cmd\n"
             "Linux atau macOS: sh ./start.sh\n"

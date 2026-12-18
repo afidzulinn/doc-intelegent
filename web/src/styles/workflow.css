@@ -120,6 +120,23 @@
 .wf-live .wf-hint {margin:10px 0;}
 .wf-live details.wf-hint summary {cursor:pointer; color:var(--brand); font-weight:600; padding:5px 0;}
 .wf-live details.wf-hint p {margin:4px 0 8px;}
+.wf-columns {font-size:13px; line-height:1.5; color:var(--ink-2); overflow-wrap:anywhere;}
+.wf-columns summary {cursor:pointer; color:var(--brand); font-weight:600; padding:12px 0;}
+.wf-columns strong {color:var(--ink); font-family:monospace; font-size:14px;}
+.wf-columns p {margin:3px 0 11px;}
+.wf-columns ul {list-style:none; padding:0; margin:0 0 14px;}
+.wf-columns li {display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:5px;
+  padding:5px 0; border-bottom:1px solid var(--line);}
+.wf-columns code {color:var(--ink);}
+.wf-columns li span {color:var(--brand); font-size:12px;}
+.wf-columns summary:focus-visible {outline:2px solid var(--brand); outline-offset:1px;}
+.member-fields {font-size:13px; font-weight:400; white-space:normal; line-height:1.5;}
+.member-fields summary {color:var(--brand); cursor:pointer; padding:8px 0;}
+.member-fields dl {display:grid; grid-template-columns:1fr 1fr; gap:6px; overflow-wrap:anywhere;}
+.member-fields dd {margin:0;}
+.member-fields form {display:grid; gap:8px;}
+.member-fields input,.member-fields select {width:100%; min-width:0; min-height:36px; background:var(--desk);
+  color:var(--ink); border:1px solid var(--line); border-radius:5px; padding:6px;}
 .wf-field-row,.wf-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
 .wf-field-row .wf-field {margin:0;}
 .wf-stats {grid-template-columns:1fr 1fr 1fr;gap:6px;margin:15px 0;color:var(--ink-2);font-size:12px;}

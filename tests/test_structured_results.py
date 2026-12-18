@@ -82,6 +82,31 @@ def test_all_contracts_match_postgres_and_rule_metadata(workspace, pg_db):
     assert client.get("/api/v1/workflow/rules/unrecognized").json()["mapping"] is None
 
 
+def test_family_head_occurs_in_header_and_member_table():
+    page = example()
+    page.full_text = "Nama Kepala Keluarga : SUBJEK\nAnggota SUBJEK"
+    page.words = [OCRWord("Nama Kepala Keluarga :", [1, 1, 150, 18]), OCRWord("SUBJEK", [160, 1, 220, 18]),
+                  OCRWord("Anggota", [1, 40, 100, 58]), OCRWord("SUBJEK", [110, 40, 160, 58])]
+    assert locate(page, "SUBJEK") is None
+    assert labelled(page, "kk")["nama_kepala_keluarga"].box == [160, 1, 220, 18]
+
+
+def test_row_assignment_rejects_ambiguous_repeated_or_unanchored_values(tmp_path):
+    from app.security import EncryptedFileStore
+    from app.structured.evidence import Evidence
+    from app.structured.planner import Plan
+    rows = [(KKMemberCandidate(i, None, None, None, None, None, None, None, None, None,
+                               True, "ditemukan", .9, 1, bbox=[0, i*20, 300, i*20+24]), None) for i in (1, 2)]
+    doc = ExtractedVersion(ClassificationResult("kk", "sensitive_pii", .9), {}, rows, "ready", {1: "kk"})
+    plan = Plan()
+    for y in (24, 40, 101):
+        plan.proposals.append(("kk", "anggota.pendidikan", Evidence(1, "test", [1, y, 30, y+3], .9), "qwen-vl"))
+    apply_plan(plan, doc, [example()], EncryptedFileStore(tmp_path / "vault"), "synthetic")
+    assert plan.added == 1 and plan.rejected == 2
+    assert rows[0][0].pendidikan == "test" and rows[0][0].status == "perlu_verifikasi"
+    assert rows[1][0].pendidikan is None and rows[1][0].status == "ditemukan"
+
+
 def test_mandatory_review_and_source_verification(workspace, monkeypatch, pg_db):
     from app.structured import planner
     monkeypatch.setattr(settings, "qwen_vl_enabled", True)
@@ -129,7 +154,8 @@ def test_kk_members_have_distinct_rows_and_correction_revokes_approval(workspace
     with pg_db.app_session("worker", "local", True, True, True) as s:
         s.execute(text("DELETE FROM workflow_runs WHERE version_id=:vid"), {"vid": vid})
         publish_version(s, did, vid, "local", data)
-        dispatch(s, "local", did, vid, Outcome(data, None, {"kind": "kk", "queue": "local", "reasons": ["manual"]}, 0))
+        summary = {"kind": "kk", "queue": "local", "team": None, "rule_revision": 0, "reasons": ["manual"]}
+        dispatch(s, "local", did, vid, Outcome(data, None, summary, 0))
     approve = doc + "/workflow/" + vid + "/approve"
     path = doc + "/structured/" + vid
     assert client.post(approve).status_code == 200
@@ -141,3 +167,13 @@ def test_kk_members_have_distinct_rows_and_correction_revokes_approval(workspace
     assert client.patch(url, json={"column": "nik", "value": None}).status_code == 422
     assert client.patch(url, json={"column": "nama_ibu", "value": None}).status_code == 200
     assert client.get(path).status_code == 409 and client.post(approve).status_code == 409
+    members = client.get(doc).json()["kk_members"]
+    assert members[0]["member_fields"]["nama_ibu"] is None
+    assert members[1]["member_fields"]["nama_ibu"] == "test"
+    assert members[0]["status"] == "perlu_verifikasi" and members[1]["status"] == "ditemukan"
+    review = {"target_type": "kk_member", "target_id": member_id, "new_value": rows[0][0].nik, "reason": "checked"}
+    assert client.patch(doc + "/review", json=review).status_code == 200
+    assert client.post(approve).status_code == 200
+    updated = client.get(path).json()["members"]
+    assert updated[0]["field_status"]["nama_ibu"] == "tidak_ditemukan"
+    assert updated[1]["nama_ibu"] == "test"

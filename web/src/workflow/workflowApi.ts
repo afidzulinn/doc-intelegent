@@ -21,8 +21,20 @@ export const messages: Record<string,string> = {
   version_changed:"Wait for the latest version.",
 };
 export type Rule = {queue:string;team:string|null;manual:boolean;min_words:number;min_score:number;required_labels:string[]};
-export type Settings = {enabled:boolean;mode:string;kind:string;revision:number;policy:Rule;engine:string};
+export type Mapping = {
+  version:string;view:string;columns:string[];required:string[];key:string[];
+  members?:{view:string;columns:string[];key:string};
+};
+export type Settings = {
+  enabled:boolean;mode:string;kind:string;revision:number;policy:Rule;engine:string;
+  mapping?:Mapping|null;review_locked?:boolean;qwen_enabled?:boolean;
+};
+export type StructuredTrace = {
+  version:string;model:string|null;added:number;discarded:number;
+  pages:{page:number;input?:"text"|"vision";state:string;ms?:number}[];
+};
 export type Run = {
+  structured?:StructuredTrace;
   version_id:string;resolution:"automatic"|"reviewed"|"pending";kind:string;team:string|null;
   queue:string;rule_revision:number;mode:string;attempts:number;reasons:string[];blockers:string[];
   words:number;fields:number;members:number;tables:number;pairs:number;policy:Rule;

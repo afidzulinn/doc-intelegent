@@ -42,6 +42,7 @@ export interface ExtractedFieldItem {
 }
 
 export interface KKMemberItem {
+  member_fields?: Record<string, string|null> | null;
   id: string;
   row_index: number;
   nama_lengkap: string | null;

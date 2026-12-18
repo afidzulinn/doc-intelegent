@@ -14,7 +14,6 @@ from app.extractors import ExtractedFieldCandidate, is_valid_indonesian_nik_form
 from app.ingest_pipeline import ExtractedVersion
 from app.ocr import PageInspectionResult
 from app.ocr_engines import active_engine
-
 from app.structured.v1 import REQUIRED
 
 

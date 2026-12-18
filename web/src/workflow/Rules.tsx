@@ -1,6 +1,7 @@
 import { t } from "../i18n";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "../api/client";
+import { ColumnMap } from "./Structured";
 import { kinds, modes, request, type Rule, type Settings } from "./workflowApi";
 
 export function Rules({token,canEdit}:{token:string;canEdit:boolean}) {
@@ -22,7 +23,7 @@ export function Rules({token,canEdit}:{token:string;canEdit:boolean}) {
     if(!config)return;
     const form=new FormData(e.currentTarget);
     const field=(name:string)=>String(form.get(name)??"").trim();
-    const rule:Rule={team:field("team")||null,queue:field("queue"),manual:form.has("manual"),
+    const rule:Rule={team:field("team")||null,queue:field("queue"),manual:config.review_locked||form.has("manual"),
       min_words:Number(field("words")),min_score:Number(field("score"))/100,
       required_labels:field("labels").split(",").map(x=>x.trim()).filter(Boolean)};
     setBusy(true);setMessage("");
@@ -47,6 +48,8 @@ export function Rules({token,canEdit}:{token:string;canEdit:boolean}) {
     </label>
     {config && rule && <form onSubmit={save} key={kind+config.revision}>
       <p className="wf-hint">{t("Rules")} {config.revision || t("default")} {t("· Adaptive OCR")} {t(modes[config.mode])}</p>
+      {config.mapping ? <ColumnMap schema={config.mapping} qwen={config.qwen_enabled}/> :
+        <p className="wf-hint">{t("Classify this document before assigning columns.")}</p>}
       <fieldset disabled={!canEdit||busy||!config.enabled}>
         <div className="wf-eyebrow">{t("Validation")}</div>
         <label className="wf-field">{t("Required labels, separated by commas")}
@@ -57,7 +60,8 @@ export function Rules({token,canEdit}:{token:string;canEdit:boolean}) {
           <label className="wf-field">{t("Min. score (%)")}<input name="score" type="number" min="0" max="100" step="0.1" required defaultValue={Number((rule.min_score*100).toFixed(1))}/></label>
         </div>
         <p className="wf-hint">{t("Applies to structured fields. Set to 0 to disable this additional threshold.")}</p>
-        <label className="wf-check"><input name="manual" type="checkbox" defaultChecked={rule.manual}/>{t("Always require human review")}</label>
+        <label className="wf-check"><input name="manual" type="checkbox" disabled={config.review_locked} defaultChecked={rule.manual}/>{t("Always require human review")}</label>
+        {config.review_locked&&<p className="wf-hint">{t("Approval is required for every new version.")}</p>}
         <div className="wf-eyebrow">{t("Enrichment and actions")}</div>
         <label className="wf-field">{t("Recipient team")}
           <input name="team" defaultValue={rule.team??""} maxLength={48} placeholder={t("Internal team name")}/>

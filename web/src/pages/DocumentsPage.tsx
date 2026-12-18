@@ -20,6 +20,7 @@ import {
 import { EvidenceModal, EvidenceTarget } from "../components/EvidenceModal";
 import { FieldsTable } from "../components/FieldsTable";
 import { AgentProcessing } from "../components/AgentProcessing";
+import { MemberFields } from "../components/MemberFields";
 import { LessonsPanel } from "../components/LessonsPanel";
 import {
   DetectedTablesSection,
@@ -1006,7 +1007,14 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                             {detail.kk_members.map((m) => (
                               <tr key={m.id}>
                                 <td className="mono-num">{m.row_index}</td>
-                                <td style={{ fontWeight: 600 }}>{m.nama_lengkap || "-"}</td>
+                                <td style={{ fontWeight: 600 }}>{m.nama_lengkap || "-"}
+                                  {detail.active_version_id && <MemberFields member={m} token={token}
+                                    documentId={detail.document_id} version={detail.active_version_id}
+                                    canEdit={canReview} onSaved={async()=>{
+                                      await loadList(true);
+                                      await loadDetail(detail.document_id,false);
+                                    }}/>}
+                                </td>
                                 <td className="mono-num">{m.nik || "-"}</td>
                                 <td>
                                   {m.tempat_lahir || "-"}, {m.tanggal_lahir || "-"}
@@ -1044,7 +1052,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                                           })
                                         }
                                       >
-                                        {t("Correct NIK")}
+                                        {m.status==="perlu_verifikasi"?t("Verify member row"):t("Correct NIK")}
                                       </button>
                                     )}
                                   </div>

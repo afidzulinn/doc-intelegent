@@ -152,9 +152,9 @@
 \bidang{18}{189}{192}{268}{Pale}
 \baris{24}{200}{\captext\color{Muted}}{DAFTAR ISI}
 \garis{24}{205}{186}
-\foreach \n/\lbl/\teks/\y in {03/layar/Mengenal kanvas/215,04/berkas/Menyiapkan dokumen/224,05/aturan/Mengatur validasi/233,06/latihan/Mencoba berkas latihan/242,07/tinjau/Memeriksa dan mengoreksi/251,08/ekspor/Mengambil hasil/260}{
+\foreach \n/\lbl/\teks/\y in {03/layar/Mengenal kanvas/213,04/berkas/Menyiapkan dokumen/221,05/aturan/Mengatur validasi/229,06/latihan/Mencoba berkas latihan/237,07/tinjau/Memeriksa dan mengoreksi/245,08/ekspor/Mengambil hasil/253,09/mesin/Alur kerja sistem/261}{
  \baris{24}{\y}{\rinci}{\go{\lbl}{\n \quad \teks}}}
-\foreach \n/\lbl/\teks/\y in {09/mesin/Alur kerja sistem/215,10/agen/OCR dan batas agen/224,11/pasang/Menjalankan Docker/233,12/kendala/Mengatasi kendala/242,13/audit/Pemantauan dan audit/251,14/uji/Membuat ruang latihan/260}{
+\foreach \n/\lbl/\teks/\y in {10/agen/OCR dan batas agen/213,11/pasang/Menjalankan Docker/221,12/kendala/Mengatasi kendala/229,13/audit/Pemantauan dan audit/237,14/uji/Membuat ruang latihan/245,15/qwen/Ekstraksi dengan Qwen/253,16/kolom/Kamus kolom PostgreSQL/261}{
  \baris{111}{\y}{\rinci}{\go{\lbl}{\n \quad \teks}}}
 \tutup
 
@@ -199,7 +199,7 @@
 \blok{94}{118}{98}{\uk{11.2}{13.4}\bfseries\color{Blue}}{Min. kata dan skor}
 \blok{94}{125}{98}{\rinci}{Masukkan \ui{1} untuk jumlah kata minimum seluruh dokumen dan \ui{0} untuk skor. Nol menonaktifkan ambang skor tambahan. Pemeriksaan lain tetap berlaku.}
 \blok{94}{150}{98}{\uk{11.2}{13.4}\bfseries\color{Blue}}{Tinjauan petugas}
-\blok{94}{157}{98}{\rinci}{Centang \ui{Selalu minta tinjauan petugas}. Dengan demikian Anda dapat berlatih memeriksa bukti sebelum hasil tersedia.}
+\blok{94}{157}{98}{\rinci}{Pastikan \ui{Selalu minta tinjauan petugas} tercentang. Docker menguncinya secara bawaan. Dengan Qwen, persetujuan petugas selalu wajib.}
 \blok{94}{178}{98}{\uk{11.2}{13.4}\bfseries\color{Blue}}{Tim penerima dan antrean}
 \blok{94}{185}{98}{\rinci}{Isi tim \ui{Operasi} dan kode antrean \kode{operasi}. Kode diawali huruf kecil dan dapat memuat huruf kecil, angka, garis bawah atau tanda hubung. Maksimum 32 karakter.}
 \blok{94}{211}{98}{\rinci}{Klik \ui{Simpan aturan} (\ui{Save rules}). Tunggu pesan \emph{Tersimpan untuk pemrosesan berikutnya.}}
@@ -239,7 +239,7 @@
 \tutup
 
 % 08
-\buka{ekspor}{PANDUAN OPERATOR}{Mengambil hasil yang siap}{Hasil dapat diambil setelah \ui{Lolos otomatis} atau \ui{Disetujui petugas}. Antrean lokal menyimpan rujukan ke versi yang siap. Sistem penerima perlu mengambil datanya.}
+\buka{ekspor}{PANDUAN OPERATOR}{Mengambil hasil yang siap}{Pada setelan bawaan, tunggu status \ui{Disetujui petugas}. Antrean lokal menyimpan rujukan ke versi yang siap. Untuk JSON dengan kolom tetap, lihat \go{kolom}{halaman 16}.}
 \draw[Rule,rounded corners=2mm] (18,57) rectangle (84,216);
 \node at (18.5,58) {\includegraphics[width=65mm]{keluaran.png}};
 \blok{92}{57}{100}{\bagian}{Pilih versi yang tepat}
@@ -282,8 +282,8 @@
 \draw[arah,rounded corners=2mm] (105,198)--(105,203)--(151,203)--(151,209);
 \fill[Mint,rounded corners=2mm] (18,210) rectangle (100,233);
 \fill[Sun,rounded corners=2mm] (110,210) rectangle (192,233);
-\pas{59}{217}{\uk{11}{14}\bfseries\color{Teal}}{Lolos otomatis}
-\pas{59}{226}{\kecil\color{Teal}}{Semua pemeriksaan yang berlaku lolos.}
+\pas{59}{217}{\uk{11}{14}\bfseries\color{Teal}}{Otomatis jika diizinkan}
+\pas{59}{226}{\kecil\color{Teal}}{Hanya tanpa Qwen dan tanpa wajib tinjau.}
 \pas{151}{217}{\uk{11}{14}\bfseries\color{Amber}}{Menunggu tinjauan}
 \pas{151}{226}{\kecil\color{Amber}}{Petugas memeriksa bukti dan kendala.}
 \draw[ujung] (59,233)--(59,247);
@@ -305,7 +305,7 @@
 \blok{18}{174}{173}{\isi}{Pada latihan, halaman kedua menjalani OCR biasa. Jenis dokumennya umum. Tidak ada area identitas yang perlu dicoba ulang oleh agen. Angka \ui{0 percobaan tambahan} tetap sesuai dengan hasil \ui{OCR + tata letak} pada halaman kedua.}
 \bidang{18}{199}{192}{235}{Pale}
 \blok{24}{204}{76}{\uk{10.7}{14}\bfseries\color{Blue}}{Model pembaca}
-\blok{24}{212}{76}{\kecil}{Profil Docker memakai PP-OCRv5 mobile melalui ONNX Runtime. Model dan berkas diproses secara lokal.}
+\blok{24}{212}{76}{\kecil}{PP-OCRv5 mobile membaca pindaian. Qwen3-VL mengusulkan isian berdasarkan skema. Lihat \go{qwen}{halaman 15}.}
 \blok{109}{204}{77}{\uk{10.7}{14}\bfseries\color{Blue}}{Batas tindakan agen}
 \blok{109}{212}{76}{\kecil}{LangGraph membatasi upaya baca ulang. Mode \kode{assisted} membantu verifikasi. Petugas tetap memutuskan kandidat identitas.}
 \catat{241}{269}{Mint}{Teal}{\ui{Untuk menilai mutu,} cocokkan sampel dengan nilai acuan yang diperiksa terpisah. Catat isian wajib yang terlewat, kesalahan yang lolos dan beban tinjauan per jenis dokumen. Jumlah kata saja tidak mengukur akurasi.}
@@ -313,7 +313,7 @@
 
 % 11
 \buka{pasang}{PENGELOLA SISTEM}{Menjalankan DocIntel di Docker}{Gunakan kontainer Linux dengan Docker Desktop di Windows atau macOS, atau Docker Engine dan Compose di Linux. Buka terminal di folder yang berisi \kode{compose.local.yaml}.}
-\judul{18}{58}{1 \quad Siapkan model sekali}
+\judul{18}{58}{1 \quad Siapkan model OCR, lalu Qwen di \go{qwen}{halaman 15}}
 \blok{18}{68}{174}{\isi}{Bila bobot sudah tersedia di folder \kode{models/}, lewati langkah ini. Pada instalasi baru, jalankan perintah berikut di mesin yang diizinkan mengunduh model.}
 \bidang{18}{84}{192}{98}{Navy}
 \baris{23}{93}{\uk{10.1}{13}\color{white}}{\kode{docker compose -f compose.local.yaml run --rm --no-deps models}}
@@ -375,7 +375,7 @@
 \baris{23}{124}{\rinci\bfseries}{Linux atau macOS}
 \baris{83}{124}{\rinci}{\kode{export DOCINTEL\_PORT=18973}}
 \judul{18}{139}{3 \quad Mulai proyek latihan}
-\blok{18}{149}{174}{\isi}{Jalankan perintah ini di terminal yang sama. Docker memakai volume terpisah untuk basis data, dokumen dan kunci. Model lokal dibaca dari folder yang sama.}
+\blok{18}{149}{174}{\isi}{Contoh ini menjalankan OCR dasar tanpa Qwen. Docker memakai volume terpisah untuk basis data, dokumen dan kunci. Model OCR dibaca dari folder yang sama.}
 \bidang{18}{165}{192}{179}{Navy}
 \baris{22}{174}{\uk{9.4}{12}\color{white}}{\kode{docker compose -p docintel-latihan -f compose.local.yaml up -d --no-build --pull never --wait}}
 \blok{18}{186}{174}{\isi}{Buka \href{http://127.0.0.1:18973/\#/alur}{\kode{http://127.0.0.1:18973/\#/alur}} dan pilih \ui{ID}. Periksa angka port sebelum menyimpan aturan. Lanjutkan dari \go{aturan}{halaman 5}, lalu unggah \kode{latihan-docintel.pdf}.}
@@ -383,5 +383,35 @@
 \bidang{18}{221}{192}{235}{Navy}
 \baris{22}{230}{\uk{10.2}{13}\color{white}}{\kode{docker compose -p docintel-latihan -f compose.local.yaml stop}}
 \blok{18}{242}{174}{\isi}{Tutup terminal latihan agar pengaturan port tidak terbawa. Perintah \kode{stop} mempertahankan riwayat latihan. Saat memulai ulang proyek ini, aturan yang telah disimpan masih berlaku. Gunakan kembali port 8787 untuk layanan utama.}
+\tutup
+
+% 15
+\buka{qwen}{PENGGUNAAN MODEL LOKAL}{Ekstraksi dengan Qwen3-VL}{Qwen mengusulkan nilai untuk kolom yang telah ditentukan. Cocokkan nilai tersebut dengan bukti di halaman asli sebelum menyetujui hasilnya.}
+\judul{18}{57}{1 \quad Siapkan model pada mesin yang diizinkan}
+\bidang{18}{68}{192}{82}{Navy}
+\baris{22}{77}{\uk{10.1}{13}\color{white}}{\kode{docker compose -f compose.local.yaml run --rm --no-deps qwen-models}}
+\blok{18}{87}{174}{\rinci}{Unduhan bobot dan proyektor sekitar 2,95 GB. Jalankan peluncur di \go{pasang}{halaman 11}. Qwen memakai CPU. Worker OCR dapat memakai GPU jika lolos pengujian.}
+\draw[Rule,line width=.5pt] (17.7,104.7) rectangle (83.3,244.3);
+\node at (18,105) {\includegraphics[width=65mm,height=139mm,keepaspectratio]{kolom.png}};
+\blok{91}{105}{101}{\bagian}{2 \quad Pilih jenis dokumen}
+\blok{91}{115}{101}{\rinci}{Di \ui{Proses berkas}, buka \ui{Aturan} dan pilih \ui{Kartu keluarga}. Buka \ui{Kolom basis data}. Angka 10 + 17 berarti sepuluh kolom keluarga dan tujuh belas kolom per anggota.}
+\blok{91}{145}{101}{\bagian}{3 \quad Periksa usulan}
+\blok{91}{155}{101}{\rinci}{Unggah berkas dan buka \ui{Ekstraksi terstruktur}. Periksa halaman yang dibaca model. Pada setelan awal Qwen menangani hingga tiga halaman pertama dalam 90 detik. Pembaca dasar tetap memproses seluruh berkas.}
+\blok{91}{189}{101}{\bagian}{4 \quad Verifikasi setiap baris}
+\blok{91}{199}{101}{\rinci}{Buka \ui{Dokumen}, pilih KK, lalu buka \ui{Isian anggota}. Pastikan nama dan isian lain berada pada baris orang yang sama. Setelah menyimpan koreksi, verifikasi kembali baris anggota dan setujui versi dokumen di \ui{Agentic OCR}.}
+\catat{249}{270}{Mint}{Teal}{\ui{Periksa sumber.} Model tidak mengisi NIK atau nomor KK. Pembaca khusus dan petugas menangani nomor identitas. Nilai yang tidak ditemukan tetap kosong.}
+\tutup
+
+% 16
+\buka{kolom}{REFERENSI INTEGRASI}{Kamus kolom PostgreSQL}{Pilih \ui{Unduh hasil per kolom (JSON)} setelah persetujuan. Objek \kode{record} memuat hasil dokumen. Pada KK, daftar \kode{members} memuat satu baris per anggota.}
+\baris{18}{64}{\captext\color{Blue}}{VIEW \quad / \quad JUMLAH KOLOM}
+\baris{73}{64}{\captext\color{Blue}}{NAMA KOLOM BISNIS \quad / \quad STRUCTURED-1}
+\dua{68}{\kode{hasil\_ktp}\\{\normalfont\kecil KTP · 19}}{\kode{nik, nama, tempat\_lahir, tanggal\_lahir, jenis\_kelamin, golongan\_darah, alamat, rt\_rw, kelurahan\_desa, kecamatan, kabupaten\_kota, provinsi, agama, status\_perkawinan, pekerjaan, kewarganegaraan, berlaku\_hingga, tempat\_terbit, tanggal\_terbit}}
+\dua{105}{\kode{hasil\_kk}\\{\normalfont\kecil Keluarga · 10}}{\kode{nomor\_kk, nama\_kepala\_keluarga, alamat, rt\_rw, desa\_kelurahan, kecamatan, kabupaten\_kota, kode\_pos, provinsi, tanggal\_terbit}}
+\dua{131}{\kode{hasil\_kk\_anggota}\\{\normalfont\kecil Per anggota · 17}}{\kode{nama\_lengkap, nik, jenis\_kelamin, tempat\_lahir, tanggal\_lahir, agama, pendidikan, jenis\_pekerjaan, golongan\_darah, status\_perkawinan, tanggal\_perkawinan, status\_hubungan, kewarganegaraan, no\_paspor, no\_kitap, nama\_ayah, nama\_ibu}}
+\dua{168}{\kode{hasil\_npwp}\\{\normalfont\kecil NPWP · 6}}{\kode{nomor\_npwp, nik, nama\_wajib\_pajak, alamat, kpp, tanggal\_terdaftar}}
+\dua{190}{\kode{hasil\_sertifikat}\\{\normalfont\kecil Sertifikat · 5}}{\kode{tipe\_sertifikat, jenis\_sertifikat, nomor\_sertifikat, penerbit, tanggal\_terbit}}
+\dua{212}{\kode{hasil\_dokumen\_umum}\\{\normalfont\kecil Umum · 7}}{\kode{nomor\_dokumen, tanggal\_dokumen, perihal, departemen, organisasi, total, mata\_uang}}
+\catat{239}{269}{Ice}{Blue}{\ui{Menghubungkan data.} Gunakan \kode{tenant\_id}, \kode{document\_id} dan \kode{version\_id}. Tambahkan \kode{row\_index} untuk anggota. Pertahankan nomor sebagai teks agar nol di depan tetap ada. Gunakan \kode{field\_status} untuk menelusuri nilai \kode{null}.}
 \tutup
 \end{document}

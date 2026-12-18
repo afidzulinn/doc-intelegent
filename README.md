@@ -2,6 +2,8 @@
 
 [Panduan penggunaan dan cara kerja (PDF)](docs/panduan/panduan-docintel.pdf) · [Berkas latihan dua halaman](docs/panduan/latihan-docintel.pdf) · [Sumber LaTeX](docs/panduan/panduan-docintel.tex)
 
+[Qwen3-VL lokal dan kolom PostgreSQL per jenis dokumen](docs/qwen-vl.md) membahas persiapan model, persetujuan manusia, hasil riset dan pengujian. Untuk penyiapan baru, baca panduan Qwen ini bersama PDF.
+
 Untuk mencoba alur dari unggah hingga ekspor, siapkan ruang latihan terpisah mengikuti halaman 14, lalu ikuti contoh di halaman 5 sampai 8.
 
 ## Menjalankan seluruh aplikasi dengan Docker

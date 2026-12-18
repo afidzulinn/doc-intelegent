@@ -152,6 +152,8 @@ def apply_field_review(
 
     if row.field_name == "nik":
         _check_reviewed_identifier(s, row.version_id, req.new_value)
+    if row.field_name == "nomor_kk" and req.new_value and not _PURE_NIK_RE.fullmatch(req.new_value):
+        raise HTTPException(422, "Nomor KK harus berisi 16 digit yang tercetak pada sumber.")
     doc_type_snap = _snapshot_document_type(s, document_id)
     is_sens = bool(row.is_sensitive)
 

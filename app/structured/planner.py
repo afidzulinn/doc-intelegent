@@ -65,7 +65,7 @@ def plan_pages(pages: list[PageInspectionResult], config: Settings, cancelled: C
         finally:
             entry["ms"] = round((time.monotonic() - started) * 1000)
         for key, value in suggestions:
-            if key not in output_keys(kind) or re.search(r"[0-9]{12,}", re.sub(r"\D", "", value)):
+            if key not in output_keys(kind) or len(re.sub(r"\D", "", value)) >= 12:
                 plan.rejected += 1
                 continue
             evidence = locate(page, value)

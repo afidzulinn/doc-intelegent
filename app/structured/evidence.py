@@ -16,13 +16,20 @@ class Evidence:
     score: float
 
 
-def locate(page: PageInspectionResult, value: str) -> Evidence | None:
+def locate(page: PageInspectionResult, value: str, *, label: str | None = None) -> Evidence | None:
     """Match exactly, tolerating only space runs. Never guess or combine multiple rows."""
     if not value or len(value) > 240 or not value.isprintable():
         return None
     words = [w for w in page.words if w.text.strip()]
     text = " ".join(" ".join(w.text.split()) for w in words)
-    match = list(re.finditer(r"(?<!\w)" + re.escape(" ".join(value.split())) + r"(?!\w)", text))
+    clean = " ".join(value.split())
+    if not clean:
+        return None
+    match = list(re.finditer(r"(?<!\w)" + re.escape(clean) + r"(?!\w)", text))
+    if len(match) > 1 and label:
+        # A family head also appears in the member table. Require a unique labelled occurrence.
+        prefix = re.compile(r"(?<!\w)(?:" + label + r")\s*[:：]?\s*$", re.I)
+        match = [m for m in match if prefix.search(text[:m.start()])]
     if len(match) != 1:
         return None
     start, end = match[0].span()
@@ -74,7 +81,7 @@ def labelled(page: PageInspectionResult, kind: str) -> dict[str, Evidence]:
             continue
         if name == "kode_pos" and not re.fullmatch(r"[0-9]{5}", value):
             continue
-        source = locate(page, value)
+        source = locate(page, value, label=label)
         if source:
             result[name] = source
     return result

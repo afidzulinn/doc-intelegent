@@ -1,0 +1,65 @@
+﻿versi,jenis_dokumen,satu_baris_per,view_postgresql,kolom_tujuan,tipe_sql,tabel_sumber,nama_isian_sumber,persetujuan,status_json
+structured-1,ktp,dokumen,hasil_ktp,nik,text,extracted_fields,nik,wajib,field_status.nik
+structured-1,ktp,dokumen,hasil_ktp,nama,text,extracted_fields,nama,opsional,field_status.nama
+structured-1,ktp,dokumen,hasil_ktp,tempat_lahir,text,extracted_fields,tempat_lahir,opsional,field_status.tempat_lahir
+structured-1,ktp,dokumen,hasil_ktp,tanggal_lahir,text,extracted_fields,tanggal_lahir,opsional,field_status.tanggal_lahir
+structured-1,ktp,dokumen,hasil_ktp,jenis_kelamin,text,extracted_fields,jenis_kelamin,opsional,field_status.jenis_kelamin
+structured-1,ktp,dokumen,hasil_ktp,golongan_darah,text,extracted_fields,golongan_darah,opsional,field_status.golongan_darah
+structured-1,ktp,dokumen,hasil_ktp,alamat,text,extracted_fields,alamat,opsional,field_status.alamat
+structured-1,ktp,dokumen,hasil_ktp,rt_rw,text,extracted_fields,rt_rw,opsional,field_status.rt_rw
+structured-1,ktp,dokumen,hasil_ktp,kelurahan_desa,text,extracted_fields,kelurahan_desa,opsional,field_status.kelurahan_desa
+structured-1,ktp,dokumen,hasil_ktp,kecamatan,text,extracted_fields,kecamatan,opsional,field_status.kecamatan
+structured-1,ktp,dokumen,hasil_ktp,kabupaten_kota,text,extracted_fields,kabupaten_kota,opsional,field_status.kabupaten_kota
+structured-1,ktp,dokumen,hasil_ktp,provinsi,text,extracted_fields,provinsi,opsional,field_status.provinsi
+structured-1,ktp,dokumen,hasil_ktp,agama,text,extracted_fields,agama,opsional,field_status.agama
+structured-1,ktp,dokumen,hasil_ktp,status_perkawinan,text,extracted_fields,status_perkawinan,opsional,field_status.status_perkawinan
+structured-1,ktp,dokumen,hasil_ktp,pekerjaan,text,extracted_fields,pekerjaan,opsional,field_status.pekerjaan
+structured-1,ktp,dokumen,hasil_ktp,kewarganegaraan,text,extracted_fields,kewarganegaraan,opsional,field_status.kewarganegaraan
+structured-1,ktp,dokumen,hasil_ktp,berlaku_hingga,text,extracted_fields,berlaku_hingga,opsional,field_status.berlaku_hingga
+structured-1,ktp,dokumen,hasil_ktp,tempat_terbit,text,extracted_fields,tempat_terbit,opsional,field_status.tempat_terbit
+structured-1,ktp,dokumen,hasil_ktp,tanggal_terbit,text,extracted_fields,tanggal_terbit,opsional,field_status.tanggal_terbit
+structured-1,kk,dokumen,hasil_kk,nomor_kk,text,extracted_fields,nomor_kk,opsional,field_status.nomor_kk
+structured-1,kk,dokumen,hasil_kk,nama_kepala_keluarga,text,extracted_fields,nama_kepala_keluarga,opsional,field_status.nama_kepala_keluarga
+structured-1,kk,dokumen,hasil_kk,alamat,text,extracted_fields,alamat,opsional,field_status.alamat
+structured-1,kk,dokumen,hasil_kk,rt_rw,text,extracted_fields,rt_rw,opsional,field_status.rt_rw
+structured-1,kk,dokumen,hasil_kk,desa_kelurahan,text,extracted_fields,desa_kelurahan,opsional,field_status.desa_kelurahan
+structured-1,kk,dokumen,hasil_kk,kecamatan,text,extracted_fields,kecamatan,opsional,field_status.kecamatan
+structured-1,kk,dokumen,hasil_kk,kabupaten_kota,text,extracted_fields,kabupaten_kota,opsional,field_status.kabupaten_kota
+structured-1,kk,dokumen,hasil_kk,kode_pos,text,extracted_fields,kode_pos,opsional,field_status.kode_pos
+structured-1,kk,dokumen,hasil_kk,provinsi,text,extracted_fields,provinsi,opsional,field_status.provinsi
+structured-1,kk,dokumen,hasil_kk,tanggal_terbit,text,extracted_fields,tanggal_terbit,opsional,field_status.tanggal_terbit
+structured-1,kk,anggota,hasil_kk_anggota,nama_lengkap,text,kk_members,nama_lengkap,validasi baris,field_status.nama_lengkap
+structured-1,kk,anggota,hasil_kk_anggota,nik,text,kk_members,nik,validasi baris,field_status.nik
+structured-1,kk,anggota,hasil_kk_anggota,jenis_kelamin,text,kk_members,jenis_kelamin,validasi baris,field_status.jenis_kelamin
+structured-1,kk,anggota,hasil_kk_anggota,tempat_lahir,text,kk_members,tempat_lahir,validasi baris,field_status.tempat_lahir
+structured-1,kk,anggota,hasil_kk_anggota,tanggal_lahir,text,kk_members,tanggal_lahir,validasi baris,field_status.tanggal_lahir
+structured-1,kk,anggota,hasil_kk_anggota,agama,text,kk_members,agama,validasi baris,field_status.agama
+structured-1,kk,anggota,hasil_kk_anggota,pendidikan,text,kk_members,pendidikan,validasi baris,field_status.pendidikan
+structured-1,kk,anggota,hasil_kk_anggota,jenis_pekerjaan,text,kk_members,jenis_pekerjaan,validasi baris,field_status.jenis_pekerjaan
+structured-1,kk,anggota,hasil_kk_anggota,golongan_darah,text,kk_members,golongan_darah,validasi baris,field_status.golongan_darah
+structured-1,kk,anggota,hasil_kk_anggota,status_perkawinan,text,kk_members,status_perkawinan,validasi baris,field_status.status_perkawinan
+structured-1,kk,anggota,hasil_kk_anggota,tanggal_perkawinan,text,kk_members,tanggal_perkawinan,validasi baris,field_status.tanggal_perkawinan
+structured-1,kk,anggota,hasil_kk_anggota,status_hubungan,text,kk_members,status_hubungan,validasi baris,field_status.status_hubungan
+structured-1,kk,anggota,hasil_kk_anggota,kewarganegaraan,text,kk_members,kewarganegaraan,validasi baris,field_status.kewarganegaraan
+structured-1,kk,anggota,hasil_kk_anggota,no_paspor,text,kk_members,no_paspor,validasi baris,field_status.no_paspor
+structured-1,kk,anggota,hasil_kk_anggota,no_kitap,text,kk_members,no_kitap,validasi baris,field_status.no_kitap
+structured-1,kk,anggota,hasil_kk_anggota,nama_ayah,text,kk_members,nama_ayah,validasi baris,field_status.nama_ayah
+structured-1,kk,anggota,hasil_kk_anggota,nama_ibu,text,kk_members,nama_ibu,validasi baris,field_status.nama_ibu
+structured-1,npwp,dokumen,hasil_npwp,nomor_npwp,text,extracted_fields,nomor_npwp,wajib,field_status.nomor_npwp
+structured-1,npwp,dokumen,hasil_npwp,nik,text,extracted_fields,nik,opsional,field_status.nik
+structured-1,npwp,dokumen,hasil_npwp,nama_wajib_pajak,text,extracted_fields,nama_wajib_pajak,wajib,field_status.nama_wajib_pajak
+structured-1,npwp,dokumen,hasil_npwp,alamat,text,extracted_fields,alamat,opsional,field_status.alamat
+structured-1,npwp,dokumen,hasil_npwp,kpp,text,extracted_fields,kpp,opsional,field_status.kpp
+structured-1,npwp,dokumen,hasil_npwp,tanggal_terdaftar,text,extracted_fields,tanggal_terdaftar,opsional,field_status.tanggal_terdaftar
+structured-1,sertifikat,dokumen,hasil_sertifikat,tipe_sertifikat,text,extracted_fields,tipe_sertifikat,opsional,field_status.tipe_sertifikat
+structured-1,sertifikat,dokumen,hasil_sertifikat,jenis_sertifikat,text,extracted_fields,jenis_sertifikat,opsional,field_status.jenis_sertifikat
+structured-1,sertifikat,dokumen,hasil_sertifikat,nomor_sertifikat,text,extracted_fields,nomor_sertifikat,wajib,field_status.nomor_sertifikat
+structured-1,sertifikat,dokumen,hasil_sertifikat,penerbit,text,extracted_fields,penerbit,opsional,field_status.penerbit
+structured-1,sertifikat,dokumen,hasil_sertifikat,tanggal_terbit,text,extracted_fields,tanggal_terbit,opsional,field_status.tanggal_terbit
+structured-1,dokumen_umum,dokumen,hasil_dokumen_umum,nomor_dokumen,text,extracted_fields,nomor_dokumen,opsional,field_status.nomor_dokumen
+structured-1,dokumen_umum,dokumen,hasil_dokumen_umum,tanggal_dokumen,text,extracted_fields,tanggal_dokumen,opsional,field_status.tanggal_dokumen
+structured-1,dokumen_umum,dokumen,hasil_dokumen_umum,perihal,text,extracted_fields,perihal,opsional,field_status.perihal
+structured-1,dokumen_umum,dokumen,hasil_dokumen_umum,departemen,text,extracted_fields,departemen,opsional,field_status.departemen
+structured-1,dokumen_umum,dokumen,hasil_dokumen_umum,organisasi,text,extracted_fields,organisasi,opsional,field_status.organisasi
+structured-1,dokumen_umum,dokumen,hasil_dokumen_umum,total,text,extracted_fields,total,opsional,field_status.total
+structured-1,dokumen_umum,dokumen,hasil_dokumen_umum,mata_uang,text,extracted_fields,mata_uang,opsional,field_status.mata_uang

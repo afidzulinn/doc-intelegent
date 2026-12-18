@@ -114,8 +114,9 @@ Acuan: prompt induk IDP dan [analisis kesenjangan](architecture-gap-analysis.md)
 
 - [ ] Taksonomi dari konfigurasi, kelas "Unknown" eksplisit
 - [ ] Segmen dokumen di dalam satu PDF (batas dokumen) dan tabel `document_segments`
-- [ ] Registri skema dokumen dikenal (KTP, KK, sertifikat, lalu faktur, rekening koran, dll.)
-- [ ] Qwen3-4B-Instruct atau Qwen3-VL lokal dengan keluaran terkunci JSON schema untuk dokumen yang aturannya tidak cukup
+- [x] Registri kolom versi pertama untuk KTP, KK beserta anggota, NPWP, sertifikat dan dokumen umum. Lihat [kontrak PostgreSQL](qwen-vl.md).
+- [x] Qwen3-VL-4B-Instruct lokal dengan JSON Schema, bukti per isian, persetujuan versi dan uji sintetis di Docker CPU.
+- [ ] Skema khusus faktur, rekening koran dan jenis tambahan beserta uji pada dokumen berlabel independen.
 
 ## Fase 6: Verifikasi bukti dan tinjauan
 
