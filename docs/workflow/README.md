@@ -1,5 +1,7 @@
 # DocIntel Lokal dalam Docker
 
+Pilih langkah awal untuk [Windows](../instalasi-windows.md), [Linux](../instalasi-linux.md) atau [macOS](../instalasi-macos.md). Untuk pemasangan CPU tanpa internet, gunakan [petunjuk paket luring](../instalasi-luring.md).
+
 Untuk server dan PC NVIDIA, ikuti [instalasi GPU](../instalasi-gpu.md) atau [panduan PDF](../panduan/instalasi-gpu.pdf). Gunakan `setup-gpu` saat GPU wajib tersedia. Gunakan `start` dalam mode `auto` jika OCR boleh berpindah ke CPU.
 
 [Ekstraksi terstruktur dengan Qwen3-VL](../qwen-vl.md) menambahkan isian berbukti dan kolom PostgreSQL per jenis. Untuk versi baru, Docker mewajibkan persetujuan petugas secara bawaan.
@@ -21,7 +23,7 @@ docker compose -f compose.local.yaml run --rm --no-deps models
 docker compose -f compose.local.yaml run --rm --no-deps qwen-models
 ```
 
-Mulai aplikasi dengan **`.\start.cmd`** di Windows atau **`sh ./start.sh`** di Linux dan macOS. Keduanya menjalankan Docker Compose dengan pilihan otomatis dan menunggu layanan siap.
+Mulai aplikasi dengan **`.\start.cmd auto`** di Windows, **`sh ./start.sh auto`** di Linux atau **`sh ./start.sh cpu`** di macOS. Peluncur menunggu layanan siap. Qwen3-VL di semua sistem memakai CPU.
 
 Buka [Agentic OCR](http://127.0.0.1:8787/#/alur) langsung tanpa formulir masuk. Aplikasi memakai sesi operator lokal untuk membuka, mengunggah dan meninjau dokumen. Operator ini dapat membaca data sensitif dan mengubah aturan. Akses API tetap diperiksa per izin dan tenant.
 

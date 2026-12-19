@@ -7,6 +7,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from scripts.build_workflow_atlas import ARCH, DIAGRAMS, ROOT
 
 BUNDLE = ROOT / "dist" / "docintel-local.zip"
+SYSTEMS = ("windows", "linux", "macos")
 SLIDES = "docs/workflow/OCR-benchmark-datauji-Eximbank-V.3"
 REQUIRED = (
     ".dockerignore", "Dockerfile", "pyproject.toml", "alembic.ini", "compose.local.yaml",
@@ -18,6 +19,9 @@ REQUIRED = (
     "docs/workflow/index.html", "docs/workflow/studio.html", "docs/workflow/README.md", "docs/workflow/agentic-ocr.png",
     "docs/panduan/panduan-docintel.pdf", "docs/panduan/latihan-docintel.pdf", "docs/qwen-vl.md",
     "docs/kolom-dokumen.csv", "docs/instalasi-gpu.md", "docs/panduan/instalasi-gpu.pdf",
+    "docs/instalasi-luring.md",
+    *(f"docs/instalasi-{system}.md" for system in SYSTEMS),
+    *(f"docs/panduan/instalasi-{system}.pdf" for system in SYSTEMS),
     "setup-gpu.cmd", "setup-gpu.sh", "deploy/verify_gpu.py",
     SLIDES + ".pdf", SLIDES + ".pptx",
 )
@@ -45,6 +49,11 @@ def main() -> None:
             out.write(path, "docintel-local/" + path.relative_to(ROOT).as_posix())
         out.writestr("docintel-local/MULAI.txt", (
             "DocIntel Lokal | Docker Compose\n\n"
+            "Pilih panduan untuk sistem operasi Anda. PDF berisi langkah cepat dan Markdown memuat perintah lengkap.\n"
+            "Windows 11    docs/panduan/instalasi-windows.pdf    docs/instalasi-windows.md\n"
+            "Linux         docs/panduan/instalasi-linux.pdf      docs/instalasi-linux.md\n"
+            "macOS         docs/panduan/instalasi-macos.pdf      docs/instalasi-macos.md\n"
+            "Untuk pemasangan CPU tanpa internet, ikuti docs/instalasi-luring.md.\n\n"
             "Server Ubuntu atau PC Windows 11 dengan GPU NVIDIA\n"
             "Baca docs/panduan/instalasi-gpu.pdf dan docs/instalasi-gpu.md. Siapkan Docker dan driver.\n"
             "Dari folder ini, untuk instalasi baru dengan internet jalankan satu perintah sesuai OS.\n"
@@ -61,7 +70,8 @@ def main() -> None:
             "docker compose -f compose.local.yaml run --rm --no-deps qwen-models\n"
             "Jalankan satu peluncur sesuai sistem operasi. Mode otomatis memilih CUDA jika lolos uji.\n"
             "Windows (PowerShell): .\\start.cmd\n"
-            "Linux atau macOS: sh ./start.sh\n"
+            "Linux: sh ./start.sh auto\n"
+            "macOS: sh ./start.sh cpu\n"
             "Periksa device dan fallback_reason di http://127.0.0.1:8787/ready\n"
             "Buka http://127.0.0.1:8787/#/alur tanpa login. Gunakan hanya pada komputer tepercaya.\n"
             "Bahasa awal dashboard adalah Inggris. Pilih ID untuk bahasa Indonesia atau EN untuk bahasa Inggris.\n"

@@ -1,5 +1,11 @@
 # Rencana implementasi
 
+## Panduan instalasi per sistem operasi, 19 Desember 2026
+
+- [x] Siapkan petunjuk instalasi, verifikasi, pengoperasian dan pemulihan untuk [Windows](instalasi-windows.md), [Linux](instalasi-linux.md) dan [macOS](instalasi-macos.md). Sertakan [pemasangan CPU luring](instalasi-luring.md) untuk AMD64 dan ARM64.
+- [x] Susun tiga PDF dua halaman. Periksa tampilan, tautan, penyalinan perintah dan isi paket Docker serta ZIP LaTeX. Periksa sintaks 26 blok perintah shell dan 9 blok PowerShell. Seluruh 35 tes terkait perangkat serta peluncur lulus.
+- [x] Validasi konfigurasi Compose untuk CPU AMD64, CPU ARM64 dan GPU NVIDIA AMD64. Konfigurasi Qwen tetap menggunakan CPU. Uji pada Mac fisik serta pemasangan luring di mesin baru masih perlu dilakukan.
+
 ## Instalasi Docker pada komputer NVIDIA, 19 Desember 2026
 
 - [x] Sediakan [panduan tim IT](instalasi-gpu.md), [PDF](panduan/instalasi-gpu.pdf) dan peluncur `setup-gpu` untuk Ubuntu dan Windows. Pilihan instalasi ini mewajibkan OCR pada GPU dengan Qwen3-VL pada CPU. Peluncur `start` tetap menyediakan mode otomatis.

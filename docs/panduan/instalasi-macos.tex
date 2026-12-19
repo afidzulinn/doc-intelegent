@@ -1,0 +1,18 @@
+% !TeX program = pdflatex
+\def\sistem{macOS}
+\def\slugos{macos}
+\def\labelos{macOS \quad / \quad TERMINAL}
+\def\aksen{5941A6}
+\def\pengantar{Pada Mac dengan Apple silicon maupun Intel, DocIntel menjalankan OCR dan Qwen3-VL di CPU. Profil ini belum menggunakan Metal atau Neural Engine.}
+\def\namaDocker{Cocokkan Docker Desktop dengan chip Mac}
+\def\persiapan{Lihat \textbf{Apple menu > About This Mac}. Unduh \href{https://docs.docker.com/desktop/setup/install/mac-install/}{Docker Desktop for Mac} sesuai chip. Pasang dan buka aplikasi. Tunggu sampai Docker siap. Di Terminal, periksa arsitektur mesin Docker yang menjalankan kontainer Linux.}
+\def\platform{Apple silicon memakai \kode{linux/arm64}. Mac Intel memakai \kode{linux/amd64}. Biarkan Docker memilih arsitektur bawaan.}
+\def\shellos{Terminal}
+\def\masuk{cd doc-intelegent}
+\def\mulai{sh ./start.sh cpu}
+\def\pilihan{\textbf{Gunakan mode CPU.} Skrip khusus GPU memerlukan NVIDIA CUDA. OCR ARM64 telah diuji melalui emulasi. Lakukan uji pada halaman 2 untuk memeriksa instalasi di Mac fisik Anda.}
+\def\periksa{curl -fsS http://127.0.0.1:8787/health\\curl -fsS http://127.0.0.1:8787/ready}
+\def\perangkat{Di Mac, \kode{device=cpu} sesuai konfigurasi.}
+\def\ulang{sh ./start.sh cpu --offline}
+\def\bantuan{Jika Qwen belum sehat, periksa alokasi memori Docker Desktop dan berkas di \kode{models/qwen3-vl-4b/}. Jika muncul \kode{Mounts denied}, periksa izin berbagi folder proyek.}
+\input{instalasi-os.tex}

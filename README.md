@@ -1,8 +1,14 @@
 # DocIntel Lokal
 
-**Pemasangan di server atau PC NVIDIA** · [Panduan PDF](docs/panduan/instalasi-gpu.pdf) · [Perintah lengkap, instalasi luring dan akses SSH](docs/instalasi-gpu.md)
+## Pilih panduan instalasi Docker
 
-Setelah Docker dan NVIDIA siap, buka terminal di folder proyek. Pada instalasi baru dengan internet jalankan `sh ./setup-gpu.sh` di Ubuntu atau `.\setup-gpu.cmd` di Windows. Peluncur instalasi ini mewajibkan OCR dengan CUDA, menyiapkan Qwen3-VL di CPU dan memeriksa keduanya. Tambahkan `--check` untuk memeriksa instalasi aktif tanpa mengubah layanan.
+| Sistem operasi | Panduan lengkap | Ringkasan PDF | Jalankan setelah menyiapkan model |
+| --- | --- | --- | --- |
+| Windows 11 x64 | [PowerShell dan WSL 2](docs/instalasi-windows.md) | [Windows](docs/panduan/instalasi-windows.pdf) | `.\start.cmd auto` |
+| Linux | [Docker Engine dan SSH](docs/instalasi-linux.md) | [Linux](docs/panduan/instalasi-linux.pdf) | `sh ./start.sh auto` |
+| macOS | [Apple silicon dan Intel](docs/instalasi-macos.md) | [macOS](docs/panduan/instalasi-macos.pdf) | `sh ./start.sh cpu` |
+
+[Instalasi luring dengan CPU](docs/instalasi-luring.md) menjelaskan pemindahan image dan model ke mesin tanpa akses internet. Untuk OCR yang wajib memakai NVIDIA pada Windows atau Linux x86-64, ikuti [instalasi GPU](docs/instalasi-gpu.md) atau [PDF tim IT](docs/panduan/instalasi-gpu.pdf). Qwen3-VL memakai CPU pada semua profil. Pada Mac, OCR juga memakai CPU. Uji ARM64 dilakukan melalui emulasi. Uji langsung pada Mac fisik masih diperlukan.
 
 [Panduan penggunaan dan cara kerja (PDF)](docs/panduan/panduan-docintel.pdf) · [Berkas latihan dua halaman](docs/panduan/latihan-docintel.pdf) · [Sumber LaTeX](docs/panduan/panduan-docintel.tex)
 
@@ -19,7 +25,7 @@ docker compose -f compose.local.yaml run --rm --no-deps models
 docker compose -f compose.local.yaml run --rm --no-deps qwen-models
 ```
 
-Jalankan **`.\start.cmd` di Windows** atau **`sh ./start.sh` di Linux dan macOS** dari folder proyek. Peluncur memeriksa akses NVIDIA di Docker dan menguji inferensi pada gambar sintetis. Bila GPU tidak tersedia atau gagal memulai OCR, worker CPU memproses antrean yang sama. Periksa `device` dan `fallback_reason` di [status worker](http://127.0.0.1:8787/ready).
+Jalankan perintah sesuai tabel di atas dari folder proyek. Mode `auto` memeriksa akses NVIDIA di Docker dan menguji inferensi pada gambar sintetis jika GPU tersedia. Bila GPU tidak tersedia atau gagal memulai OCR, worker CPU memproses antrean yang sama. Periksa `device` dan `fallback_reason` di [status worker](http://127.0.0.1:8787/ready). Perintah `docker compose up` tanpa opsi di repositori ini hanya menyalakan PostgreSQL untuk pengembangan.
 
 Deteksi diulang setiap kali peluncur dijalankan. Perintah langsung `docker compose -f compose.local.yaml up -d --build --wait` tetap tersedia untuk CPU. Lihat [mode perangkat dan instalasi luring](docs/workflow/README.md#pemilihan-gpu-dan-cpu).
 

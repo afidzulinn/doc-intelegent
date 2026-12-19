@@ -1,5 +1,13 @@
 # Panduan DocIntel
 
+| Pilih sistem operasi | Baca petunjuk lengkap | Cetak dua halaman | Sunting sumber |
+| --- | --- | --- | --- |
+| Windows 11 | [PowerShell dan WSL 2](../instalasi-windows.md) | [PDF](instalasi-windows.pdf) | [LaTeX](instalasi-windows.tex) |
+| Linux | [Docker Engine dan SSH](../instalasi-linux.md) | [PDF](instalasi-linux.pdf) | [LaTeX](instalasi-linux.tex) |
+| macOS | [Apple silicon dan Intel](../instalasi-macos.md) | [PDF](instalasi-macos.pdf) | [LaTeX](instalasi-macos.tex) |
+
+Gunakan [panduan CPU luring](../instalasi-luring.md) untuk mesin tanpa internet. Untuk menyusun ulang ringkasan per sistem, simpan [templat bersama](instalasi-os.tex) di folder yang sama. Jalankan dua perintah pdfLaTeX di bawah dengan nama berkas sistem operasi yang dipilih. Kompilasi berkas seperti `instalasi-macos.tex` secara langsung.
+
 Untuk tim instalasi, buka [Panduan Docker dan GPU NVIDIA](instalasi-gpu.pdf). Berkas [LaTeX](instalasi-gpu.tex) dapat dikompilasi sendiri. Gunakan dua perintah pdfLaTeX di bawah dengan nama berkas `instalasi-gpu.tex`.
 
 Halaman 15 dan 16 membahas ekstraksi dengan Qwen3-VL dan daftar kolom PostgreSQL. Di repositori lengkap, baca `docs/qwen-vl.md` dan buka `docs/kolom-dokumen.csv` untuk menelusuri pemetaan sumber. Di ZIP LaTeX, kedua berkas tersebut berada di folder utama.

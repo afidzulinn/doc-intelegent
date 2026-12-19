@@ -4,6 +4,8 @@
 /docintel-models.tar
 /docintel-gpu.tar
 /docintel-gpu.sha256
+/docintel-cpu.tar
+/docintel-cpu.sha256
 /dist/docintel-local.zip
 .venv-docling/
 node_modules/

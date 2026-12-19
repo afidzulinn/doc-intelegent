@@ -1,0 +1,18 @@
+% !TeX program = pdflatex
+\def\sistem{Linux}
+\def\slugos{linux}
+\def\labelos{LINUX \quad / \quad DOCKER ENGINE}
+\def\aksen{00695B}
+\def\pengantar{Contoh ini memakai Ubuntu Server 24.04 LTS. Pilih AMD64 untuk OCR dengan GPU NVIDIA. Linux ARM64 memakai CPU. Qwen3-VL berjalan di CPU.}
+\def\namaDocker{Siapkan Docker Engine dan Compose}
+\def\persiapan{Gunakan \href{https://docs.docker.com/engine/install/}{petunjuk untuk distribusi Linux Anda}. Pasang Docker Engine, Buildx dan plugin Compose. Perintah Ubuntu tersedia di \kode{docs/instalasi-linux.md}. Dari akun pengelola yang berizin, periksa mesin Docker lokal.}
+\def\platform{Pastikan Docker melaporkan \kode{linux/amd64} atau \kode{linux/arm64}. Untuk NVIDIA, siapkan driver dan \href{https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html}{NVIDIA Container Toolkit} sebelum melanjutkan.}
+\def\shellos{terminal}
+\def\masuk{cd doc-intelegent}
+\def\mulai{sh ./start.sh auto}
+\def\pilihan{\textbf{Jika GPU wajib,} ganti langkah 3 dengan \kode{sh ./setup-gpu.sh}. Periksa dengan \kode{sh ./setup-gpu.sh --check}. Untuk CPU saja, ganti baris terakhir dengan \kode{sh ./start.sh cpu}.}
+\def\periksa{curl -fsS http://127.0.0.1:8787/health\\curl -fsS http://127.0.0.1:8787/ready}
+\def\perangkat{Untuk GPU wajib, pastikan \kode{device=gpu}.}
+\def\ulang{sh ./start.sh auto --offline}
+\def\bantuan{Untuk akses jarak jauh, jalankan perintah ini di komputer operator sebelum membuka dashboard. Ganti \kode{akun@server} dengan tujuan SSH yang disetujui.\\\kode{ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8787:127.0.0.1:8787 akun@server}}
+\input{instalasi-os.tex}

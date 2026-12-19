@@ -1,0 +1,97 @@
+% Shared layout. Compile instalasi-windows.tex, instalasi-linux.tex or instalasi-macos.tex.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,tgpagella,tgheros,xcolor,microtype,tikz}
+\DisableLigatures{encoding = *, family = lmtt}
+\definecolor{Ink}{HTML}{10233D}
+\definecolor{Slate}{HTML}{415970}
+\definecolor{Rule}{HTML}{CCDAE6}
+\definecolor{Cloud}{HTML}{EDF3FA}
+\definecolor{Mint}{HTML}{E1F5EF}
+\definecolor{Green}{HTML}{006551}
+\definecolor{Navy}{HTML}{10223D}
+\definecolor{Accent}{HTML}{\aksen}
+\usepackage[unicode,pdfencoding=auto,bookmarksopen=true,colorlinks=true,linkcolor=Accent,urlcolor=Accent]{hyperref}
+\hypersetup{pdftitle={DocIntel di \sistem},pdfauthor={DocIntel},pdflang={id-ID},
+ pdfsubject={Pemasangan Docker, OCR dan Qwen3-VL lokal}}
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{empty}
+\setlength\parindent{0pt}
+\hyphenpenalty=10000
+\exhyphenpenalty=9000
+\newcommand{\uk}[2]{\fontsize{#1}{#2}\selectfont}
+\newcommand{\isi}{\uk{10.7}{14.7}}
+\newcommand{\captext}{\uk{8.8}{11}\bfseries}
+\newcommand{\kode}[1]{\mbox{\fontfamily{lmtt}\selectfont #1}}
+\newcommand{\blok}[5]{\node[text width=#3mm,align=left] at (#1,#2)
+  {\raggedright #4\strut #5\strut\par};}
+\newcommand{\kiri}[3]{\node[anchor=base west] at (18,#1) {#2#3};}
+\newcommand{\kanan}[3]{\node[anchor=base east] at (192,#1) {#2#3};}
+\newcommand{\halaman}[4]{%
+ \pdfbookmark[0]{#2}{bag-#1}\hypertarget{#1}{}%
+ \begin{tikzpicture}[remember picture,overlay,x=1mm,y=-1mm,
+   every node/.style={inner sep=0pt,outer sep=0pt,anchor=north west,text=Ink}]
+ \begin{scope}[shift={(current page.north west)}]
+ \fill[Navy] (0,0) rectangle (210,2);
+ \fill[Accent] (0,0) rectangle (60,2);
+ \kiri{14}{\captext\color{Accent}}{DOCINTEL \quad / \quad \labelos}
+ \kanan{14}{\captext\color{Slate}}{#3}
+ \draw[Rule] (18,19)--(192,19);
+ \kiri{34}{\rmfamily\uk{26}{28}\bfseries}{#2}
+ \draw[Rule] (18,279)--(192,279);
+ \kiri{286}{\uk{9}{11}\color{Slate}}{DocIntel \quad / \quad \sistem\quad / \quad Desember 2026}
+ \kanan{286}{\captext}{#4}}
+\newcommand{\tutup}{\end{scope}\end{tikzpicture}\par\clearpage}
+\newcommand{\judul}[3]{%
+ \fill[Accent] (22,#1+3.2) circle (3.9mm);
+ \node[anchor=center] at (22,#1+3.2) {\color{white}\uk{10.2}{11}\bfseries #2};
+ \blok{31}{#1}{161}{\uk{13.5}{16}\bfseries}{#3}}
+\newcommand{\teks}[2]{\blok{18}{#1}{174}{\isi}{#2}}
+\newcommand{\terminal}[3]{%
+ \fill[Navy] (18,#1) rectangle (192,#2);
+ \blok{22}{#1+3.3}{166}{\color{white}\fontfamily{lmtt}\uk{10.3}{14.7}}{#3}}
+\newcommand{\catatan}[3]{%
+ \fill[Mint] (18,#1) rectangle (192,#2);
+ \fill[Green] (18,#1) rectangle (19.2,#2);
+ \blok{23}{#1+3.5}{164}{\uk{10.1}{13.6}\color{Green}}{#3}}
+\newcommand{\baris}[3]{%
+ \draw[Rule,line width=.4pt] (18,#1)--(192,#1);
+ \blok{18}{#1+3}{42}{\uk{10.2}{13.5}\bfseries}{#2}
+ \blok{62}{#1+3}{130}{\uk{10.2}{13.5}}{#3}}
+\newcommand{\dashboard}{\href{http://127.0.0.1:8787/\#/alur}{\kode{http://127.0.0.1:8787/\#/alur}}}
+\begin{document}
+\color{Ink}
+\halaman{pasang}{DocIntel di \sistem}{01 \quad / \quad PEMASANGAN}{\hyperlink{periksa}{VERIFIKASI \quad 02}}
+\blok{18}{41}{174}{\uk{11.3}{15.3}\color{Slate}}{\pengantar}
+\judul{62}{1}{\namaDocker}
+\teks{73}{\persiapan}
+\terminal{96}{114}{docker compose version\\docker version --format "\{\{.Server.Os\}\}/\{\{.Server.Arch\}\}"}
+\teks{119}{\platform}
+\judul{137}{2}{Buka folder aplikasi}
+\teks{148}{Ekstrak \kode{docintel-local.zip} dan buka folder \kode{docintel-local} di \shellos. Jika memakai Git, jalankan dua perintah berikut di folder kerja.}
+\terminal{165}{183}{git clone https://github.com/afidzulinn/doc-intelegent.git\\\masuk}
+\judul{191}{3}{Siapkan model dan jalankan}
+\teks{202}{Gunakan internet saat pemasangan pertama. Tunggu setiap perintah selesai. Dua berkas Qwen memerlukan sekitar 2,95 GB di luar image dan data aplikasi.}
+\terminal{219}{242}{docker compose -f compose.local.yaml run --rm --no-deps models\\docker compose -f compose.local.yaml run --rm --no-deps qwen-models\\\mulai}
+\catatan{249}{273}{\pilihan}
+\tutup
+
+\halaman{periksa}{Verifikasi dan operasi}{02 \quad / \quad \labelos}{\hyperlink{pasang}{PEMASANGAN \quad 01}}
+\teks{41}{Buka \dashboard. Pilih \textbf{ID} untuk tampilan Indonesia. Sesi bersama terbuka tanpa login. Pertahankan alamat lokal pada mesin tepercaya.}
+\judul{61}{4}{Periksa empat layanan}
+\terminal{72}{95}{docker compose -f compose.local.yaml -f compose.qwen.yaml ps\\\periksa}
+\baris{102}{Docker}{Pastikan \kode{api}, \kode{db}, \kode{worker} dan \kode{qwen} berstatus \kode{healthy}.}
+\baris{114}{\href{http://127.0.0.1:8787/health}{Kesehatan API}}{\kode{offline\_mode=true}.}
+\baris{126}{\href{http://127.0.0.1:8787/ready}{Kesiapan OCR}}{\kode{status=ok}, \kode{worker\_status=ready}, \kode{ocr\_files=present}. \perangkat}
+\draw[Rule,line width=.4pt] (18,144)--(192,144);
+\judul{151}{5}{Uji dengan PDF latihan}
+\teks{162}{Di ruang uji, pilih \textbf{Proses berkas > Dokumen}. Unggah \kode{docs/panduan/latihan-docintel.pdf}. Periksa teks digital di halaman 1, OCR di halaman 2 dan jejak Qwen di \textbf{Ekstraksi terstruktur}. Cocokkan bukti sebelum menyetujui hasil.}
+\judul{188}{6}{Hentikan dan mulai lagi}
+\teks{199}{Tunggu antrean kosong sebelum menjalankan baris pertama. Saat ingin memakai aplikasi lagi, buka Docker dan jalankan baris kedua dari folder yang sama.}
+\terminal{216}{234}{docker compose -f compose.local.yaml -f compose.qwen.yaml stop\\\ulang}
+\teks{240}{\bantuan}
+\blok{18}{263}{174}{\uk{9.6}{12.8}\color{Slate}}{Pemasangan baru tanpa internet ada di \kode{docs/instalasi-luring.md}. Untuk pemulihan dan langkah khusus \sistem, lihat \kode{docs/instalasi-\slugos.md}.}
+\tutup
+\end{document}

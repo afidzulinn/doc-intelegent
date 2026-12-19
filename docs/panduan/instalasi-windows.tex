@@ -1,0 +1,18 @@
+% !TeX program = pdflatex
+\def\sistem{Windows 11}
+\def\slugos{windows}
+\def\labelos{WINDOWS 11 \quad / \quad POWERSHELL}
+\def\aksen{174BD1}
+\def\pengantar{Gunakan Windows 11 x64 dengan WSL 2. Mode otomatis memilih GPU NVIDIA untuk OCR jika tersedia. Jalur cadangan dan Qwen3-VL memakai CPU.}
+\def\namaDocker{Siapkan Docker Desktop dan WSL 2}
+\def\persiapan{Jika WSL belum ada, jalankan \kode{wsl --install} di PowerShell Administrator lalu mulai ulang PC. Jalankan \kode{wsl --update}. Buka \href{https://docs.docker.com/desktop/setup/install/windows-install/}{Docker Desktop} dengan mesin WSL 2 dan kontainer Linux. Periksa lewat PowerShell biasa.}
+\def\platform{Pastikan Docker melaporkan \kode{linux/amd64}. Jika server belum terdeteksi, tunggu Docker Desktop siap lalu jalankan ulang pemeriksaan.}
+\def\shellos{PowerShell}
+\def\masuk{Set-Location .\textbackslash doc-intelegent}
+\def\mulai{.\textbackslash start.cmd auto}
+\def\pilihan{\textbf{Jika GPU wajib,} setelah menyiapkan \href{https://docs.docker.com/desktop/features/gpu/}{driver NVIDIA} ganti seluruh langkah 3 dengan \kode{.\textbackslash setup-gpu.cmd}. Periksa dengan \kode{.\textbackslash setup-gpu.cmd --check}.}
+\def\periksa{Invoke-RestMethod http://127.0.0.1:8787/health\\Invoke-RestMethod http://127.0.0.1:8787/ready}
+\def\perangkat{Untuk GPU wajib, pastikan \kode{device=gpu}.}
+\def\ulang{.\textbackslash start.cmd auto --offline}
+\def\bantuan{Jika \kode{device=cpu} saat Anda mengharapkan GPU, periksa \kode{fallback\_reason}, driver Windows dan pengaturan WSL 2. Gunakan \kode{.\textbackslash start.cmd cpu --offline} untuk CPU saja.}
+\input{instalasi-os.tex}
