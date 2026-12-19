@@ -1,0 +1,226 @@
+% !TeX program = pdflatex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,tgpagella,tgheros}
+\usepackage{graphicx,xcolor,microtype}
+% Preserve double hyphens in flags copied from the PDF into a terminal.
+\DisableLigatures{encoding = *, family = lmtt}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[unicode,pdfencoding=auto,bookmarksopen=true,bookmarksnumbered=false]{hyperref}
+\hypersetup{pdftitle={DocIntel | Instalasi Docker dan GPU NVIDIA},
+ pdfauthor={DocIntel},pdfsubject={Server Ubuntu dan PC Windows dengan Qwen lokal},
+ pdflang={id-ID},colorlinks=true,linkcolor=Blue,urlcolor=Blue,filecolor=Blue}
+\definecolor{Ink}{HTML}{10233D}
+\definecolor{Navy}{HTML}{0E2040}
+\definecolor{Blue}{HTML}{174BD1}
+\definecolor{Bright}{HTML}{3666F4}
+\definecolor{Ice}{HTML}{EAF1FF}
+\definecolor{Pale}{HTML}{F3F6FB}
+\definecolor{Rule}{HTML}{D2DEE9}
+\definecolor{Muted}{HTML}{485E76}
+\definecolor{Teal}{HTML}{006C60}
+\definecolor{Mint}{HTML}{E2F6EF}
+\definecolor{Sun}{HTML}{FFF1D1}
+\definecolor{Amber}{HTML}{884700}
+\definecolor{Sky}{HTML}{ABC7FF}
+\definecolor{Aqua}{HTML}{61E2CC}
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{empty}
+\setlength\parindent{0pt}
+\setlength{\emergencystretch}{1.2em}
+\hyphenpenalty=10000
+\exhyphenpenalty=9000
+\graphicspath{{gambar/}}
+\newcommand{\uk}[2]{\fontsize{#1}{#2}\selectfont}
+\newcommand{\isi}{\uk{10.9}{15.4}}
+\newcommand{\rinci}{\uk{10.25}{14.35}}
+\newcommand{\kecil}{\uk{9.15}{12.4}}
+\newcommand{\captext}{\uk{8.6}{10.8}\bfseries}
+\newcommand{\bagian}{\uk{13.6}{16.4}\bfseries}
+\newcommand{\ui}[1]{{\bfseries #1}}
+\newcommand{\kode}[1]{{\fontfamily{lmtt}\selectfont #1}}
+\newcommand{\go}[2]{\hyperlink{hal-#1}{\textbf{#2}}}
+\newcommand{\lokal}{\href{http://127.0.0.1:8787/\#/alur}{\kode{http://127.0.0.1:8787/\#/alur}}}
+\newcommand{\siap}{\href{http://127.0.0.1:8787/ready}{\kode{http://127.0.0.1:8787/ready}}}
+\newcommand{\bingkai}[2]{%
+ \pdfbookmark[0]{#2}{bag-#1}\hypertarget{hal-#1}{}%
+ \begin{tikzpicture}[remember picture,overlay,x=1mm,y=-1mm,
+   every node/.style={inner sep=0pt,outer sep=0pt,anchor=north west,text=Ink},
+   line cap=round,line join=round]
+ \begin{scope}[shift={(current page.north west)}]}
+\newcommand{\tutup}{\end{scope}\end{tikzpicture}\par\clearpage}
+\newcommand{\blok}[5]{\node[text width=#3mm,align=left] at (#1,#2)
+ {\raggedright #4\strut #5\strut\par};}
+\newcommand{\baris}[4]{\node[anchor=base west] at (#1,#2) {#3#4};}
+\newcommand{\pas}[4]{\node[anchor=center] at (#1,#2) {#3#4};}
+\newcommand{\garis}[3]{\draw[Rule,line width=.45pt] (#1,#2)--(#3,#2);}
+\newcommand{\bidang}[5]{\fill[#5] (#1,#2) rectangle (#3,#4);}
+\newcommand{\judul}[3]{\blok{#1}{#2}{173}{\bagian}{#3}}
+\newcommand{\titik}[4]{%
+ \fill[#4] (#1,#2) circle (3.9mm);
+ \pas{#1}{#2}{\color{white}\uk{10.2}{10.2}\bfseries}{#3}}
+\newcommand{\langkah}[4]{%
+ \titik{22}{#1+2.8}{#2}{Blue}
+ \blok{31}{#1}{160}{\uk{11.85}{14.5}\bfseries}{#3}
+ \blok{31}{#1+7}{160}{\isi}{#4}}
+\newcommand{\catat}[5]{%
+ \bidang{18}{#1}{192}{#2}{#3}
+ \bidang{18}{#1}{19.3}{#2}{#4}
+ \blok{24}{#1+4.5}{162}{\rinci\color{#4}}{#5}}
+\newcommand{\dua}[3]{%
+ \garis{18}{#1}{192}
+ \blok{18}{#1+3.5}{51}{\rinci\bfseries}{#2}
+ \blok{73}{#1+3.5}{119}{\rinci}{#3}}
+\newcommand{\markdoc}[3]{%
+ \begin{scope}[shift={(#1,#2)},scale=#3]
+ \draw[white,line width=1.05pt,rounded corners=.7mm] (0,0)--(5,0)--(7.7,2.7)--(7.7,10)--(0,10)--cycle;
+ \draw[white,line width=.8pt] (4.9,.1)--(4.9,2.8)--(7.6,2.8);
+ \fill[Aqua] (4.9,7.1) circle(1.45mm);
+ \end{scope}}
+\newcommand{\buka}[4]{%
+ \bingkai{#1}{#3}
+ \bidang{0}{0}{210}{2}{Navy}
+ \bidang{0}{0}{52}{2}{Bright}
+ \baris{18}{14}{\captext\color{Blue}}{DOCINTEL}
+ \baris{41}{14}{\captext\color{Muted}}{/ \hspace{2mm} #2}
+ \node[anchor=base east] at (192,14) {\captext\go{isi}{MULAI}};
+ \garis{18}{18.6}{192}
+ \baris{17.5}{33}{\rmfamily\uk{25.1}{28.4}\bfseries}{#3}
+ \blok{18}{39.5}{174}{\uk{11.4}{15.6}\color{Muted}}{#4}
+ \garis{18}{278}{192}
+ \baris{18}{285.2}{\kecil\color{Muted}}{DocIntel \quad / \quad Instalasi Docker dan GPU}
+ \node[anchor=base east] at (192,285.2) {\kecil\color{Muted}Desember 2026\hspace{7mm}{\color{Blue}\bfseries\ifnum\value{page}<10 0\fi\thepage}};}
+\tikzset{arah/.style={draw=Blue,line width=1pt,-{Stealth[length=2.3mm,width=1.7mm]}},
+          ujung/.style={draw=Teal,line width=1pt,-{Stealth[length=2.3mm,width=1.7mm]}}}
+
+\newcommand{\terminal}[3]{%
+ \bidang{18}{#1}{192}{#2}{Navy}
+ \blok{22}{#1+3.8}{166}{\color{white}\fontfamily{lmtt}\uk{10}{14.8}}{#3}}
+\newcommand{\nextp}[3]{%
+ \node[anchor=base east] at (192,#1) {\rinci\go{#2}{#3}};}
+\newcommand{\itemnav}[4]{%
+ \garis{18}{#1}{192}
+ \baris{18}{#1+8.4}{\rinci\bfseries\color{Blue}}{#2}
+ \baris{32}{#1+8.4}{\isi}{\go{#3}{#4}}}
+\begin{document}
+\color{Ink}
+
+\bingkai{isi}{Instalasi DocIntel}
+\bidang{0}{0}{210}{78}{Navy}
+\bidang{0}{0}{210}{2}{Bright}
+\markdoc{18}{14}{.94}
+\baris{30}{21}{\bfseries\uk{17}{19}\color{white}}{DocIntel}
+\node[anchor=base east] at (192,21) {\captext\color{Sky}PANDUAN TIM IT \quad / \quad DESEMBER 2026};
+\baris{17}{44}{\rmfamily\bfseries\uk{31}{33}\color{white}}{Docker dan GPU NVIDIA}
+\blok{18}{52}{169}{\uk{12.5}{16}\color{white}}{Instalasi baru di server Ubuntu atau PC Windows. Siapkan satu mesin tepercaya untuk memproses dokumen secara lokal.}
+\judul{18}{87}{Pilih langkah sesuai kondisi mesin}
+\itemnav{98}{02}{linux}{Menyiapkan server Ubuntu 24.04 LTS}
+\itemnav{111}{03}{windows}{Menyiapkan PC Windows 11 dan WSL 2}
+\itemnav{124}{04}{verify}{Memeriksa hasil instalasi dan membuka dashboard}
+\itemnav{137}{05}{offline}{Memindahkan aplikasi ke mesin tanpa internet}
+\itemnav{150}{06}{ops}{Menyalakan kembali layanan dan menangani kendala}
+\garis{18}{163}{192}
+\judul{18}{171}{Jika Docker sudah bisa memakai GPU}
+\blok{18}{182}{173}{\isi}{Ekstrak \kode{docintel-local.zip}. Buka terminal di folder yang berisi \kode{Dockerfile}. Untuk instalasi pertama dengan internet, jalankan satu perintah sesuai sistem operasi.}
+\bidang{18}{207}{192}{233}{Navy}
+\baris{23}{217}{\rinci\bfseries\color{Aqua}}{Ubuntu}
+\baris{23}{227}{\rinci\bfseries\color{Aqua}}{Windows}
+\baris{66}{217}{\uk{11.3}{14}\color{white}}{\kode{sh ./setup-gpu.sh}}
+\baris{66}{227}{\uk{11.3}{14}\color{white}}{\kode{.\textbackslash setup-gpu.cmd}}
+\catat{241}{271}{Mint}{Teal}{\ui{Apa yang memakai GPU?} Worker PP-OCRv5 mobile memakai CUDA. Qwen3-VL-4B-Instruct memakai CPU. Instalasi mewajibkan keduanya siap. Setelah selesai, periksa \go{verify}{halaman 4} sebelum menggunakan dokumen.}
+\garis{18}{278}{192}
+\baris{18}{285.2}{\kecil\color{Muted}}{DocIntel \quad / \quad Instalasi Docker dan GPU}
+\node[anchor=base east] at (192,285.2) {\kecil\color{Blue}\bfseries 01};
+\tutup
+
+\buka{linux}{SERVER LINUX}{Ubuntu Server 24.04 LTS}{Gunakan mesin x86-64 dengan akses administrator. Lewati langkah yang sudah berhasil. Koordinasikan mulai ulang server atau Docker dengan pengelola layanan.}
+\judul{18}{61}{1 \quad Pastikan driver NVIDIA siap}
+\blok{18}{71}{174}{\isi}{Jalankan \kode{nvidia-smi}. Jika kartu belum dikenali pada instalasi baru, ikuti \href{https://ubuntu.com/server/docs/how-to/graphics/install-nvidia-drivers/}{panduan driver Ubuntu}. Pilih driver yang mendukung CUDA 12.}
+\terminal{88}{111}{sudo apt-get install ubuntu-drivers-common\\ubuntu-drivers list --gpgpu\\sudo ubuntu-drivers install --gpgpu}
+\blok{18}{116}{174}{\rinci}{Setelah instalasi driver, mulai ulang sesuai jadwal pemeliharaan. Jalankan \kode{nvidia-smi} lagi. Lanjutkan jika GPU terdeteksi.}
+\judul{18}{133}{2 \quad Pasang Docker dan NVIDIA Container Toolkit}
+\blok{18}{143}{174}{\isi}{Gunakan \href{https://docs.docker.com/engine/install/ubuntu/}{Docker Engine} beserta Buildx dan Compose. Siapkan repositori stabil \href{https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html}{NVIDIA Container Toolkit}. Salin perintah penambahan repositori dan instalasi paket dari \kode{docs/instalasi-gpu.md} bagian 2.}
+\terminal{166}{184}{sudo nvidia-ctk runtime configure --runtime=docker\\sudo systemctl restart docker}
+\judul{18}{192}{3 \quad Uji kontainer dan pasang DocIntel}
+\blok{18}{202}{174}{\rinci}{Gunakan akun yang berizin menjalankan Docker. Buka folder berisi ZIP. Pastikan kontainer menampilkan GPU sebelum melanjutkan ke perintah berikutnya.}
+\terminal{218}{247}{docker run --rm --network none --gpus 1 ubuntu:24.04 nvidia-smi\\unzip docintel-local.zip\\cd docintel-local\\sh ./setup-gpu.sh}
+\blok{18}{253}{173}{\rinci}{Skrip memeriksa CUDA, menyiapkan dua model, membangun image dan menyalakan layanan. Jika gagal, periksa \go{ops}{halaman 6}.}
+\nextp{273}{verify}{Lanjut ke pemeriksaan di halaman 4}
+\tutup
+
+\buka{windows}{PC WINDOWS}{Windows 11 dan WSL 2}{Gunakan Windows 11 x64 dengan virtualisasi aktif, GPU NVIDIA dan Docker Desktop. Untuk server Linux ikuti \go{linux}{halaman 2}.}
+\judul{18}{60}{1 \quad Pasang driver dan WSL 2}
+\blok{18}{70}{174}{\isi}{Pasang \href{https://www.nvidia.com/en-us/drivers/}{driver NVIDIA untuk Windows} yang mendukung WSL 2. Di PowerShell, jalankan \kode{nvidia-smi}. Jika WSL belum ada, buka PowerShell sebagai Administrator dan gunakan perintah \href{https://learn.microsoft.com/en-us/windows/wsl/install}{Microsoft} berikut.}
+\terminal{93}{106}{wsl --install}
+\blok{18}{111}{174}{\rinci}{Mulai ulang PC setelah instalasi WSL. Perbarui WSL dan periksa statusnya.}
+\terminal{121}{139}{wsl --update\\wsl --status}
+\judul{18}{147}{2 \quad Jalankan Docker Desktop}
+\blok{18}{157}{174}{\isi}{Pasang \href{https://docs.docker.com/desktop/setup/install/windows-install/}{Docker Desktop}. Di \ui{Settings > General}, aktifkan \ui{Use the WSL 2 based engine}. Pilih kontainer Linux. Buka PowerShell biasa. Periksa versi Compose dan akses GPU sesuai \href{https://docs.docker.com/desktop/features/gpu/}{petunjuk Docker}.}
+\terminal{181}{199}{docker compose version\\docker run --rm --network none --gpus 1 ubuntu:24.04 nvidia-smi}
+\judul{18}{207}{3 \quad Ekstrak ZIP dan pasang DocIntel}
+\blok{18}{217}{174}{\rinci}{Jika kontainer menampilkan GPU, jalankan dari folder yang berisi ZIP.}
+\terminal{227}{250}{Expand-Archive -LiteralPath .\textbackslash docintel-local.zip -DestinationPath .\\Set-Location .\textbackslash docintel-local\\.\textbackslash setup-gpu.cmd}
+\blok{18}{255}{174}{\rinci}{Jaga Docker Desktop tetap aktif selama DocIntel digunakan.}
+\nextp{273}{verify}{Lanjut ke pemeriksaan di halaman 4}
+\tutup
+
+\buka{verify}{PENERIMAAN INSTALASI}{Verifikasi dan akses}{Uji dari mesin yang menjalankan Docker. Setelah layanan siap, buka dashboard di mesin yang sama atau lewat koneksi SSH dari PC operator.}
+\judul{18}{60}{1 \quad Jalankan pemeriksaan baca saja}
+\blok{18}{70}{174}{\isi}{Di folder instalasi jalankan \kode{sh ./setup-gpu.sh --check} untuk Linux atau \kode{.\textbackslash setup-gpu.cmd --check} untuk Windows. Buka \siap.}
+\dua{89}{Layanan}{\kode{db}, \kode{api}, \kode{worker} dan \kode{qwen} berstatus \kode{healthy} di Docker.}
+\dua{106}{API dan antrean}{\kode{status=ok} dan \kode{worker\_status=ready}.}
+\dua{119}{OCR pada GPU}{\kode{device=gpu}, \kode{fallback\_reason=null}, \kode{ocr\_files=present} dan \kode{backend=onnxruntime}.}
+\dua{137}{Qwen pada CPU}{Skrip menghubungi model dari worker dan memeriksa nama \kode{Qwen3-VL-4B-Instruct}.}
+\garis{18}{155}{192}
+\judul{18}{162}{2 \quad Buka \lokal}
+\blok{18}{173}{174}{\rinci}{Pada PC lokal, langsung buka tautan di atas. Untuk server, jalankan \href{https://man.openbsd.org/ssh.1}{OpenSSH} di PC operator. Ganti \kode{akun@server} dengan tujuan SSH yang telah disetujui.}
+\terminal{189}{203}{ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8787:127.0.0.1:8787 akun@server}
+\blok{18}{208}{174}{\rinci}{Biarkan terminal terbuka. Gunakan port yang sama di kedua ujung. Dashboard memakai sesi bersama tanpa login. Jangan buka port ke LAN atau internet.}
+\judul{18}{225}{3 \quad Uji satu dokumen sintetis}
+\blok{18}{235}{174}{\isi}{Pilih \ui{ID}, lalu \ui{Proses berkas > Dokumen}. Di ruang uji, unggah \kode{docs/panduan/latihan-docintel.pdf}. Periksa teks digital, OCR dan jejak Qwen di \ui{Ekstraksi terstruktur}. Pastikan \kode{gpu\_fallback\_pages} tidak bertambah. Verifikasi isian dan uji ekspor setelah persetujuan.}
+\nextp{273}{ops}{Operasi dan pemulihan di halaman 6}
+\tutup
+
+\buka{offline}{INSTALASI LURING}{Server tanpa internet}{Siapkan driver, Docker, Compose dan akses NVIDIA pada mesin tujuan terlebih dahulu. Gunakan paket dari mesin tepercaya dengan arsitektur Linux amd64 yang sama.}
+\judul{18}{61}{1 \quad Siapkan paket pada mesin terhubung}
+\blok{18}{71}{174}{\isi}{Ikuti perintah di \kode{docs/instalasi-gpu.md} bagian 6A. Buat paket dari folder rilis bersih. Simpan empat image, termasuk image CPU untuk pengecekan CUDA. Pindahkan hanya berkas berikut melalui media yang disetujui.}
+\dua{96}{\kode{docintel-local.zip}}{Aplikasi, peluncur, konfigurasi dan panduan.}
+\dua{109}{\kode{docintel-gpu.tar}}{Image CPU, GPU, PostgreSQL 16 dan llama.cpp.}
+\dua{122}{\kode{docintel-models.tar}}{Bobot PP-OCRv5, Qwen3-VL dan proyektor visual.}
+\dua{135}{\kode{docintel-gpu.sha256}}{Checksum tiga arsip. Konfirmasikan manifes melalui jalur tepercaya.}
+\garis{18}{153}{192}
+\judul{18}{160}{2 \quad Verifikasi dan muat di mesin tujuan}
+\blok{18}{170}{174}{\rinci}{Periksa ketiga checksum sesuai bagian 6B. Hentikan jika satu saja berbeda. Ekstrak ZIP di folder baru. Dari folder berisi arsip, jalankan perintah berikut.}
+\terminal{186}{209}{docker image load -i docintel-gpu.tar\\cd docintel-local\\tar -xf ../docintel-models.tar}
+\blok{18}{214}{174}{\rinci}{Tambahkan satu baris berikut di berkas \kode{.env} folder aplikasi agar Docker memakai image Qwen yang baru dimuat.}
+\terminal{228}{241}{DOCINTEL\_QWEN\_IMAGE=docintel-qwen:bb30a85b3f19}
+\blok{18}{246}{174}{\isi}{Jalankan \kode{sh ./setup-gpu.sh --offline} di Ubuntu atau \kode{.\textbackslash setup-gpu.cmd --offline} di Windows. Tunggu verifikasi bobot selesai.}
+\nextp{273}{verify}{Periksa instalasi di halaman 4}
+\tutup
+
+\buka{ops}{OPERASI}{Mulai ulang dan pemulihan}{Kembali ke folder instalasi semula. Pastikan Docker berjalan dan kedua bobot Qwen tersedia. Setelah reboot, jalankan kembali peluncur.}
+\judul{18}{60}{Pilih mode saat mulai}
+\bidang{18}{71}{192}{82}{Ice}
+\baris{21}{78}{\captext\color{Blue}}{PILIHAN}
+\baris{62}{78}{\captext\color{Blue}}{UBUNTU}
+\baris{130}{78}{\captext\color{Blue}}{WINDOWS}
+\foreach \y/\labelx/\argx in {90/GPU wajib/gpu,102/Otomatis/auto,114/CPU saja/cpu}{
+ \baris{21}{\y}{\rinci\bfseries}{\labelx}
+ \baris{62}{\y}{\kecil}{\kode{sh ./start.sh \argx{} --offline}}
+ \baris{130}{\y}{\kecil}{\kode{.\textbackslash start.cmd \argx{} --offline}}
+ \garis{18}{\y+4}{192}}
+\blok{18}{123}{174}{\rinci}{Mode otomatis memakai CPU bila uji GPU gagal. Jalankan pemeriksaan di \go{verify}{halaman 4} bila GPU wajib digunakan.}
+\judul{18}{140}{Jika pemeriksaan gagal}
+\dua{150}{GPU tidak terdeteksi}{Periksa \kode{nvidia-smi} di host dan di Docker. Periksa NVIDIA Container Toolkit atau WSL 2.}
+\dua{168}{Worker belum siap}{Periksa ketersediaan image, bobot model dan VRAM. Jalankan kembali mode GPU wajib setelah perbaikan.}
+\dua{186}{Qwen belum siap}{Periksa RAM dan dua berkas GGUF. Tunggu pemuatan model di SSD, lalu ulangi \kode{--check}.}
+\garis{18}{204}{192}
+\judul{18}{211}{Hentikan tanpa menghapus data}
+\blok{18}{221}{174}{\rinci}{Hentikan unggahan. Setelah antrean kosong, jalankan perintah ini.}
+\terminal{231}{244}{docker compose -f compose.local.yaml -f compose.qwen.yaml -f compose.gpu.yaml stop}
+\catat{250}{273}{Sun}{Amber}{\ui{Sebelum memperbarui aplikasi,} cadangkan \kode{pg\_data}, \kode{pg\_key} dan \kode{app\_data} sebagai satu set terenkripsi. Hindari \kode{down -v} karena data dan kunci bisa terhapus.}
+\tutup
+\end{document}

@@ -1,5 +1,9 @@
 .venv/
 /docintel-images.tar
+/docintel-images-gpu.tar
+/docintel-models.tar
+/docintel-gpu.tar
+/docintel-gpu.sha256
 /dist/docintel-local.zip
 .venv-docling/
 node_modules/

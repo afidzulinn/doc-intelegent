@@ -1,2 +1,4 @@
 start.sh text eol=lf
 start.cmd text eol=crlf
+setup-gpu.sh text eol=lf
+setup-gpu.cmd text eol=crlf

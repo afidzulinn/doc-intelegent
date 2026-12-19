@@ -1,5 +1,9 @@
 # DocIntel Lokal
 
+**Pemasangan di server atau PC NVIDIA** · [Panduan PDF](docs/panduan/instalasi-gpu.pdf) · [Perintah lengkap, instalasi luring dan akses SSH](docs/instalasi-gpu.md)
+
+Setelah Docker dan NVIDIA siap, buka terminal di folder proyek. Pada instalasi baru dengan internet jalankan `sh ./setup-gpu.sh` di Ubuntu atau `.\setup-gpu.cmd` di Windows. Peluncur instalasi ini mewajibkan OCR dengan CUDA, menyiapkan Qwen3-VL di CPU dan memeriksa keduanya. Tambahkan `--check` untuk memeriksa instalasi aktif tanpa mengubah layanan.
+
 [Panduan penggunaan dan cara kerja (PDF)](docs/panduan/panduan-docintel.pdf) · [Berkas latihan dua halaman](docs/panduan/latihan-docintel.pdf) · [Sumber LaTeX](docs/panduan/panduan-docintel.tex)
 
 [Qwen3-VL lokal dan kolom PostgreSQL per jenis dokumen](docs/qwen-vl.md) membahas persiapan model, persetujuan manusia, hasil riset dan pengujian. Untuk penyiapan baru, baca panduan Qwen ini bersama PDF.
@@ -12,6 +16,7 @@ Gunakan kontainer Linux melalui Docker Desktop di Windows atau macOS, atau Docke
 
 ```sh
 docker compose -f compose.local.yaml run --rm --no-deps models
+docker compose -f compose.local.yaml run --rm --no-deps qwen-models
 ```
 
 Jalankan **`.\start.cmd` di Windows** atau **`sh ./start.sh` di Linux dan macOS** dari folder proyek. Peluncur memeriksa akses NVIDIA di Docker dan menguji inferensi pada gambar sintetis. Bila GPU tidak tersedia atau gagal memulai OCR, worker CPU memproses antrean yang sama. Periksa `device` dan `fallback_reason` di [status worker](http://127.0.0.1:8787/ready).

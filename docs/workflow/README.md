@@ -1,5 +1,7 @@
 # DocIntel Lokal dalam Docker
 
+Untuk server dan PC NVIDIA, ikuti [instalasi GPU](../instalasi-gpu.md) atau [panduan PDF](../panduan/instalasi-gpu.pdf). Gunakan `setup-gpu` saat GPU wajib tersedia. Gunakan `start` dalam mode `auto` jika OCR boleh berpindah ke CPU.
+
 [Ekstraksi terstruktur dengan Qwen3-VL](../qwen-vl.md) menambahkan isian berbukti dan kolom PostgreSQL per jenis. Untuk versi baru, Docker mewajibkan persetujuan petugas secara bawaan.
 
 Baca [panduan operator](../panduan/panduan-docintel.pdf) bersama [PDF latihan](../panduan/latihan-docintel.pdf). Halaman 14 menjelaskan cara memisahkan ruang latihan dari data dan aturan layanan utama.
@@ -109,7 +111,7 @@ docker compose -f compose.local.yaml -f compose.gpu.yaml build worker
 docker image save -o docintel-images-gpu.tar docintel-local:cpu docintel-local:gpu postgres:16
 ```
 
-Untuk profil Qwen, siapkan juga image llama.cpp sesuai digest pada `compose.qwen.yaml` dan folder `models/qwen3-vl-4b/`. Pastikan registry lokal Docker dapat menemukan digest yang sama sebelum memutus koneksi.
+Untuk profil Qwen, ikuti [pemindahan empat image dan model ke server luring](../instalasi-gpu.md#6-instalasi-tanpa-internet). Kedua arsip di atas hanya mencakup OCR, API dan database.
 
 Di mesin tujuan, muat arsip yang dipilih dengan `docker image load -i docintel-images.tar` atau `docker image load -i docintel-images-gpu.tar`, lalu jalankan peluncur dengan `auto --offline`. Opsi ini mencegah build dan pengunduhan image.
 

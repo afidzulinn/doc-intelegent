@@ -1,5 +1,7 @@
 # Panduan DocIntel
 
+Untuk tim instalasi, buka [Panduan Docker dan GPU NVIDIA](instalasi-gpu.pdf). Berkas [LaTeX](instalasi-gpu.tex) dapat dikompilasi sendiri. Gunakan dua perintah pdfLaTeX di bawah dengan nama berkas `instalasi-gpu.tex`.
+
 Halaman 15 dan 16 membahas ekstraksi dengan Qwen3-VL dan daftar kolom PostgreSQL. Di repositori lengkap, baca `docs/qwen-vl.md` dan buka `docs/kolom-dokumen.csv` untuk menelusuri pemetaan sumber. Di ZIP LaTeX, kedua berkas tersebut berada di folder utama.
 
 [Buka panduan PDF](panduan-docintel.pdf) atau [unduh contoh latihan](latihan-docintel.pdf). Gunakan halaman 14 untuk membuat ruang latihan terpisah, kemudian ikuti halaman 5 sampai 8. Port layanan utama adalah 8787. Contoh latihan memakai 18973.

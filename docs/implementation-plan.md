@@ -1,5 +1,12 @@
 # Rencana implementasi
 
+## Instalasi Docker pada komputer NVIDIA, 19 Desember 2026
+
+- [x] Sediakan [panduan tim IT](instalasi-gpu.md), [PDF](panduan/instalasi-gpu.pdf) dan peluncur `setup-gpu` untuk Ubuntu dan Windows. Pilihan instalasi ini mewajibkan OCR pada GPU dengan Qwen3-VL pada CPU. Peluncur `start` tetap menyediakan mode otomatis.
+- [x] Uji pemasangan dan kasus kegagalan dengan simulasi perintah Docker di Windows dan Linux, termasuk `--offline` dan `--check`. Sebanyak 35 tes peluncur dan perangkat lulus di Windows, termasuk pemeriksaan umur laporan worker dalam nanodetik. Enam tes pemasangan juga lulus di kontainer Linux.
+- [x] Validasi gabungan Compose, periksa SHA-256 bobot asli dalam kontainer luring, dan pastikan `--check` menolak worker CPU pada lingkungan terpisah meskipun API, worker, database dan Qwen sehat.
+- [ ] Jalankan instalasi pertama dan uji dokumen sintetis pada GPU NVIDIA di mesin tujuan. Verifikasi pula pemindahan arsip image ke host luring bersih sebelum serah terima.
+
 ## Pemilihan perangkat OCR di Docker pada 17 Desember 2026
 
 - [x] Sediakan [peluncur otomatis](workflow/README.md#pemilihan-gpu-dan-cpu) Windows dan POSIX. Periksa driver CUDA di kontainer tanpa dokumen atau jaringan. Minta satu GPU hanya untuk pemeriksaan dan worker. Pertahankan profil CPU serta volume yang sama bila pemeriksaan gagal.

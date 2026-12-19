@@ -14,7 +14,7 @@ import pytest
 
 from app import ocr, ocr_gpu
 from app.config import settings
-from app.worker_status import worker_status
+from app.worker_status import MAX_AGE_SECONDS, WorkerStatus, worker_status
 from deploy import gpu_probe, runtime
 from deploy.requirements import check_runtime, requirements
 
@@ -142,6 +142,20 @@ def test_report_is_live_and_does_not_relabel_old_jobs(monkeypatch, tmp_path, sel
     assert worker_status() is None
 
 
+def test_worker_status_uses_exact_file_time_at_freshness_boundaries(monkeypatch, tmp_path):
+    path = tmp_path / "worker.json"
+    monkeypatch.setenv("DOCINTEL_WORKER_STATUS", str(path))
+    report = WorkerStatus(engine=settings.ocr_engine, backend=settings.ocr_backend, device="cpu",
+                          precision="fp32", device_mode="cpu", fallback_reason=None, gpu_fallback_pages=0)
+    report.publish(path)
+    modified_ns = path.stat().st_mtime_ns
+    limit = MAX_AGE_SECONDS * 1_000_000_000
+    for age, expected in ((-1, None), (0, report), (limit, report), (limit + 1, None)):
+        clock = SimpleNamespace(time_ns=lambda now=modified_ns + age: now)
+        monkeypatch.setattr("app.worker_status.time", clock)
+        assert worker_status() == expected
+
+
 @pytest.mark.parametrize("mode,probe,gpu,expected,success", [
     ("auto", 0, 0, ["api", "probe", "gpu"], True),
     ("auto", 1, 0, ["api", "probe", "cpu"], True),
@@ -150,7 +164,8 @@ def test_report_is_live_and_does_not_relabel_old_jobs(monkeypatch, tmp_path, sel
     ("gpu", 1, 0, ["api", "probe"], False),
     ("gpu", 0, 1, ["api", "probe", "gpu"], False),
 ])
-def test_offline_launcher(monkeypatch, mode, probe, gpu, expected, success):
+@pytest.mark.parametrize("qwen", ["0", "1"])
+def test_offline_launcher(monkeypatch, mode, probe, gpu, expected, success, qwen):
     shell = shutil.which("sh")
     if not shell and os.name == "nt" and shutil.which("git"):
         shell = Path(shutil.which("git")).parents[1] / "bin/sh.exe"
@@ -158,9 +173,17 @@ def test_offline_launcher(monkeypatch, mode, probe, gpu, expected, success):
         pytest.skip("POSIX shell missing")
     monkeypatch.setenv("PROBE_CODE", str(probe))
     monkeypatch.setenv("GPU_CODE", str(gpu))
+    # Do not let the presence of downloaded weights change what this test covers.
+    monkeypatch.setenv("DOCINTEL_QWEN", qwen)
     # Only a shell function handles the docker command. No socket, images or volumes.
     script = r"""
     docker() {
+        case "$DOCINTEL_QWEN:$*" in
+            1:*compose.qwen.yaml*) ;;
+            0:*compose.qwen.yaml*) exit 12 ;;
+            0:*) ;;
+            *) exit 13 ;;
+        esac
         case "$*" in
             *--build*) exit 9 ;;
             *--pull\ never*) ;;
@@ -170,7 +193,8 @@ def test_offline_launcher(monkeypatch, mode, probe, gpu, expected, success):
             *gpu-check*) echo call:probe; return "$PROBE_CODE" ;;
             *compose.gpu.yaml*worker) echo call:gpu; return "$GPU_CODE" ;;
             *worker) echo call:cpu ;;
-            *api) echo call:api ;;
+            *"db api qwen") test "$DOCINTEL_QWEN" = 1 || exit 14; echo call:api ;;
+            *"db api") test "$DOCINTEL_QWEN" = 0 || exit 15; echo call:api ;;
             *) exit 11 ;;
         esac
     }

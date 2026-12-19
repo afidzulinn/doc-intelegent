@@ -17,7 +17,8 @@ REQUIRED = (
     "swagger_portal/package.json", "swagger_portal/package-lock.json",
     "docs/workflow/index.html", "docs/workflow/studio.html", "docs/workflow/README.md", "docs/workflow/agentic-ocr.png",
     "docs/panduan/panduan-docintel.pdf", "docs/panduan/latihan-docintel.pdf", "docs/qwen-vl.md",
-    "docs/kolom-dokumen.csv",
+    "docs/kolom-dokumen.csv", "docs/instalasi-gpu.md", "docs/panduan/instalasi-gpu.pdf",
+    "setup-gpu.cmd", "setup-gpu.sh", "deploy/verify_gpu.py",
     SLIDES + ".pdf", SLIDES + ".pptx",
 )
 
@@ -44,6 +45,15 @@ def main() -> None:
             out.write(path, "docintel-local/" + path.relative_to(ROOT).as_posix())
         out.writestr("docintel-local/MULAI.txt", (
             "DocIntel Lokal | Docker Compose\n\n"
+            "Server Ubuntu atau PC Windows 11 dengan GPU NVIDIA\n"
+            "Baca docs/panduan/instalasi-gpu.pdf dan docs/instalasi-gpu.md. Siapkan Docker dan driver.\n"
+            "Dari folder ini, untuk instalasi baru dengan internet jalankan satu perintah sesuai OS.\n"
+            "Windows PowerShell    .\\setup-gpu.cmd\n"
+            "Ubuntu                sh ./setup-gpu.sh\n"
+            "Tambahkan --check untuk memeriksa layanan aktif. Tambahkan --offline hanya jika semua image dan model tersedia.\n"
+            "Mode ini mewajibkan GPU untuk OCR. Qwen3-VL memakai CPU. Setelah berhasil, buka http://127.0.0.1:8787/#/alur\n"
+            "Jangan membuka port ke LAN atau internet. Gunakan terowongan SSH sesuai panduan untuk server.\n\n"
+            "Alternatif jika OCR boleh berjalan di CPU\n"
             "Baca docs/panduan/panduan-docintel.pdf dan gunakan docs/panduan/latihan-docintel.pdf di ruang latihan.\n"
             "Buka terminal di folder ini dan jalankan perintah berikut untuk instalasi baru.\n"
             "docker compose -f compose.local.yaml run --rm --no-deps models\n"

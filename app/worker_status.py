@@ -35,7 +35,9 @@ def worker_status() -> WorkerStatus | None:
         return None
     try:
         path = Path(filename)
-        if not 0 <= time.time() - path.stat().st_mtime <= MAX_AGE_SECONDS:
+        # Windows can round float timestamps apart even for the same instant.
+        modified_ns = path.stat().st_mtime_ns
+        if not 0 <= time.time_ns() - modified_ns <= MAX_AGE_SECONDS * 1_000_000_000:
             return None
         status = WorkerStatus.model_validate_json(path.read_bytes())
         if status.engine == settings.ocr_engine and status.backend == settings.ocr_backend:

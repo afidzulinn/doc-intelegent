@@ -25,6 +25,20 @@ x-runtime: &runtime
     - ./models:/srv/docintel/models:ro
 
 services:
+  verify-models:
+    image: ${DOCINTEL_IMAGE:-docintel-local:cpu}
+    profiles: ["setup"]
+    pull_policy: never
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    working_dir: /setup
+    entrypoint: ["python", "-B", "-m", "deploy.verify_gpu", "models"]
+    volumes:
+      - ./deploy:/setup/deploy:ro
+      - ./models:/setup/models:ro
+
   qwen-models:
     image: python:3.11-slim-bookworm
     profiles: ["setup"]

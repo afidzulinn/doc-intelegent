@@ -1,7 +1,8 @@
 # Optional local VLM. The worker shares only this container's isolated loopback.
 services:
   qwen:
-    image: ghcr.io/ggml-org/llama.cpp:server@sha256:bb30a85b3f1963cb1b731c0dc989a6762a5e9cfbb19005796aa0ee9cd8e01ba1
+    # An offline copy can use a verified local tag after docker image load.
+    image: ${DOCINTEL_QWEN_IMAGE:-ghcr.io/ggml-org/llama.cpp:server@sha256:bb30a85b3f1963cb1b731c0dc989a6762a5e9cfbb19005796aa0ee9cd8e01ba1}
     network_mode: none
     read_only: true
     user: "10001:10001"
