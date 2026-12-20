@@ -34,9 +34,6 @@ def orchestrate(*, db: DatabaseManager, store: EncryptedFileStore, tenant_id: st
     # The existing reader scores each PDF layer before rasterization and reuses encrypted checkpoints.
     pages = load_pages()
     plan = None
-    if settings.workflow_enabled and settings.review_locked:
-        from app.structured.planner import apply_plan, plan_pages
-        plan = plan_pages(pages, settings, cancelled)
 
     def taught(kind: str):
         with session_factory() as session:
@@ -44,7 +41,15 @@ def orchestrate(*, db: DatabaseManager, store: EncryptedFileStore, tenant_id: st
 
     document = extract_version(pages, store, f"{tenant_id}/{document_id}/{version_id}",
                                taught_templates=taught, review_threshold=get_active_live_threshold(db))
-    if plan is not None:
+    if settings.workflow_enabled and settings.review_locked:
+        from app.structured.general import short_financial_form
+        from app.structured.planner import apply_plan, plan_pages
+        if (document.classification.doc_type == "unrecognized" and len(pages) == 1
+                and document.page_types.get(pages[0].page_num) == "unrecognized"
+                and document.classification.sensitivity != "sensitive_pii" and short_financial_form(pages[0])):
+            document.classification.doc_type = "dokumen_umum"
+            document.page_types[pages[0].page_num] = "dokumen_umum"
+        plan = plan_pages(pages, settings, cancelled, document=document)
         apply_plan(plan, document, pages, store, f"{tenant_id}/{document_id}/{version_id}")
     reading = extract_layout(pages, document) if settings.workflow_enabled else None
     result = None
@@ -53,7 +58,8 @@ def orchestrate(*, db: DatabaseManager, store: EncryptedFileStore, tenant_id: st
         from app.agentic.persistence import apply_decision
         try:
             result = run_agent(document, pages, tenant_id=tenant_id, document_id=document_id,
-                               version_id=version_id, config=settings, cancelled=cancelled)
+                               version_id=version_id, config=settings, cancelled=cancelled,
+                               initial_candidates=plan.conflicts if plan else ())
         except Exception as exc:
             logger.warning("OCR refinement failed: %s", type(exc).__name__)
             result = failed_run(document, tenant_id, document_id, version_id, settings)

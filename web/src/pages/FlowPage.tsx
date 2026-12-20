@@ -4,6 +4,7 @@ import { UPLOAD_ACCEPT, UPLOAD_FORMATS } from "../upload";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DocumentSummary,
+  type ExportFormat,
   PageKey,
   UserProfile,
   downloadDocumentExport,
@@ -123,12 +124,12 @@ function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocum
     }
   }
 
-  async function handleExport(format: "json" | "csv") {
+  async function handleExport(format: ExportFormat) {
     if (!flow) return;
     setExportBusy(true);
     setExportNotice(null);
     try {
-      await downloadDocumentExport(token, flow.document_id, flow.filename, format);
+      await downloadDocumentExport(token, flow.document_id, flow.filename, format, flow.version_id);
       setExportNotice(t("Started the {0} download for {1}.", format.toUpperCase(), flow.filename));
     } catch (err) {
       setExportNotice(err instanceof Error ? err.message : t("Failed to export document."));
@@ -237,7 +238,8 @@ function DocumentTrace({ token, user, onNavigate, onBack, onSelect, initialDocum
                 </button>
               )}
             </div>
-            <FlowReadResult token={token} documentId={flow.document_id} refreshKey={flow.status} />
+            {["ready","needs_review"].includes(flow.status) &&
+              <FlowReadResult token={token} documentId={flow.document_id} versionId={flow.version_id} refreshKey={flow.status} />}
           </section>
         </div>
       )}

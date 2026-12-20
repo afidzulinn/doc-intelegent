@@ -82,9 +82,9 @@ class Workspace:
                 problems.append("low_contrast")
             if metrics.get("is_blank") or not page.words:
                 problems.append("blank")
-            nik = self.get("nik")
+            prior = sum(item.region_reads for item, _ in self.document.fields.values() if item.page_num == num)
             observations.append(PageObservation(
-                baseline_region_reads=nik.region_reads if nik and nik.page_num == num else 0,
+                baseline_region_reads=prior,
                 page=num, page_type="unreadable" if missing else "digital" if native else "scan",
                 document_type=self.document.page_types.get(num, "unrecognized"), engine=engine,
                 language=detect_language(page.full_text), native_quality=page.text_quality_score,
@@ -128,8 +128,16 @@ class Workspace:
         if any("blank" in p.problems for p in self.observations):
             failures.append("blank")
         types = set(doc.page_types.values()) | {kind}
-        if types - {*REQUIRED, "kk"}:
+        if types - {*REQUIRED, "kk", "dokumen_umum"}:
             failures.append("unsupported_schema")
+        if kind == "dokumen_umum":
+            if not doc.fields:
+                failures.append("missing_evidence")
+            for item, _ in doc.fields.values():
+                if item.status == "perlu_verifikasi":
+                    failures.append("unverified_candidate")
+                if item.page_num not in self.pages or not valid_box(self.pages[item.page_num], item.bbox):
+                    failures.append("missing_evidence")
         if list(doc.page_types.values()).count("ktp") > 1:
             failures.append("multiple_identities")
         for target in types:

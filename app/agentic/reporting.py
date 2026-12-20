@@ -10,6 +10,21 @@ from app.agentic.persistence import evidence
 from app.security import EncryptedFileStore, Principal
 
 
+def conflict_source(session: Session, store: EncryptedFileStore, document_id: str, version: str,
+                    name: str, value: str) -> tuple[int, list[float]]:
+    """Resolve only a sealed choice for this field on the locked, active version."""
+    row = session.execute(text("""
+        SELECT id, encrypted_candidates FROM agent_runs
+        WHERE document_id=:doc AND version_id=:version
+    """), {"doc": document_id, "version": version}).one_or_none()
+    if row:
+        for candidate in evidence(store, row.id, row.encrypted_candidates):
+            if (candidate.field_name == name and candidate.status == "conflicting"
+                    and candidate.source == "structured" and candidate.raw == value and candidate.bbox):
+                return candidate.page, candidate.bbox
+    raise HTTPException(422, "Pilih salah satu nilai yang berbeda atau tandai area yang benar di halaman.")
+
+
 def document_run(session: Session, document_id: str) -> dict:
     row = session.execute(text("""
         SELECT a.summary, d.status, a.encrypted_candidates IS NOT NULL AS has_candidates,

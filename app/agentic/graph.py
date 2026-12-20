@@ -18,6 +18,7 @@ from app.agentic.contracts import (
     Capability, Code, DocumentAgentState, FinalDecision, ReflectionRecord, now,
 )
 from app.agentic.language import combine_languages
+from app.agentic.field_retry import validated
 from app.agentic.normalization import ProtectedCandidate
 from app.agentic.observation import Workspace, nik_problem
 from app.agentic.policy import Strategy, plans, reflect, stopping_reason
@@ -98,6 +99,26 @@ class Orchestrator:
     def compare(self, state: DocumentAgentState, raw: str, score: float | None) -> Code:
         plan = state.plan
         assert plan
+        if plan.field != "nik":
+            target = self.work.get(plan.field)
+            assert target and target.bbox
+            value = validated(plan.field, raw)
+            if value is None:
+                return "no_gain"
+            previous = validated(plan.field, target.field_value)
+            if value == previous:
+                return "confirmed"
+            # A different valid reading is a conflict. Neither is promoted to a verified value.
+            self.work.conflict = previous is not None
+            page = self.work.pages[plan.page]
+            original = (map_bbox_with_homography(target.bbox, np.linalg.inv(page.transform_matrix))
+                        if page.transform_matrix else None)
+            self.work.candidates.append(ProtectedCandidate(
+                field_name=plan.field, label=plan.field.replace("_", " "), raw=raw, normalized=value,
+                language=state.language, page=plan.page, bbox=target.bbox, original_bbox=original,
+                status="conflicting" if self.work.conflict else "requires_review", score=score, source="region",
+            ))
+            return "conflict" if self.work.conflict else "recovered"
         nik = self.work.get("nik")
         assert nik and nik.bbox
         value = "".join(raw.split())
@@ -135,7 +156,7 @@ class Orchestrator:
         if not plan:
             return {"updated_at": now()}
         cap = next(c for c in state.capabilities if c.action == plan.action)
-        forbidden = precondition(self.work, cap, self.config)
+        forbidden = precondition(self.work, cap, self.config, plan.field)
         if forbidden:
             return {"stop": "no_feasible_action", "excluded": tuple(dict.fromkeys((*state.excluded, forbidden)))}
         started = time.monotonic()
@@ -144,7 +165,7 @@ class Orchestrator:
         stop: Code | None = self.interrupt()
         if stop:
             return {"stop": stop}
-        target = self.work.get("nik")
+        target = self.work.get(plan.field)
         assert target and target.bbox
         try:
             read = bounded_read(self.reader, plan, self.work.pages[plan.page], target.bbox,
@@ -159,7 +180,7 @@ class Orchestrator:
             outcome = "tool_error"
         record = ReflectionRecord(
             iteration=len(state.history) + 1, plan=plan, outcome=outcome,
-            previous_quality=0, resulting_quality=int(outcome == "recovered"),
+            previous_quality=0, resulting_quality=int(outcome in ("recovered", "confirmed")),
             duration_ms=round(1000 * (time.monotonic() - started), 2),
         )
         return {"history": (*state.history, record), "remaining_actions": state.remaining_actions - 1,
@@ -172,10 +193,12 @@ class Orchestrator:
             route = "cancelled"
         elif stop == "timeout" or "model_missing" in failures or "no_pages" in failures:
             route, stop = "incomplete", stop or ("model_missing" if state.pages else "no_pages")
-        elif not failures and not stop:
+        elif not failures and not stop and not state.history:
             route, stop = "accept", "validated"
         elif "conflict" in failures or self.work.best:
             route, stop = "human_review", "conflict" if "conflict" in failures else "unverified_candidate"
+        elif not stop and not state.plan and any(r.outcome == "recovered" for r in state.history):
+            route, stop = "human_review", "unverified_candidate"
         elif stop or not state.plan:
             route, stop = "human_review", stop or ("budget" if "budget" in state.excluded else "no_feasible_action")
         else:
@@ -190,7 +213,7 @@ class Orchestrator:
         resolved, unresolved = self.work.counts()
         decision = FinalDecision(
             status=state.route, reason=state.stop or "graph_error", review_required=state.route != "accept",
-            resolved=resolved, unresolved=unresolved, recovered=int(self.work.best is not None),
+            resolved=resolved, unresolved=unresolved, recovered=sum(r.outcome == "recovered" for r in state.history),
             duration_ms=round(1000 * (time.monotonic() - self.started), 2), failures=state.diagnoses,
         )
         return {"decision": decision, "choices": (), "plan": None, "updated_at": now()}
@@ -227,10 +250,11 @@ def compiled_graph():
 def run_agent(document: ExtractedVersion, pages: list[PageInspectionResult], *, tenant_id: str, document_id: str,
               version_id: str, config: Settings, cancelled: Callable[[], bool] = lambda: False,
               strategy: Strategy | None = None, reader: Reader | None = None,
-              registry: tuple[Capability, ...] | None = None) -> RunResult:
+              registry: tuple[Capability, ...] | None = None,
+              initial_candidates: tuple[ProtectedCandidate, ...] | list[ProtectedCandidate] = ()) -> RunResult:
     if config.agent_mode == "off":
         raise ValueError("Agent is off")
-    work = Workspace(document, {page.page_num: page for page in pages})
+    work = Workspace(document, {page.page_num: page for page in pages}, candidates=list(initial_candidates))
     flow = Orchestrator(work, config, strategy or Strategy(visual=config.agent_local_vlm_enabled),
                         reader or local_reader(config), cancelled)
     initial = DocumentAgentState(

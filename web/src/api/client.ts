@@ -196,6 +196,7 @@ export async function submitReviewPatch(
     target_type: "field" | "kk_member" | "doc_type";
     target_id: string;
     new_value: string;
+    mark_missing?: boolean;
     reason: string;
     is_audit_sample?: boolean;
   }
@@ -238,11 +239,13 @@ export async function fetchPagePreviewObjectUrl(
   return URL.createObjectURL(blob);
 }
 
+export type ExportFormat = "json" | "csv" | "xlsx";
+
 export async function downloadDocumentExport(
   token: string,
   documentId: string,
   filename: string,
-  format: "json" | "csv",
+  format: ExportFormat,
   versionId?: string
 ): Promise<void> {
   const params = new URLSearchParams({format});

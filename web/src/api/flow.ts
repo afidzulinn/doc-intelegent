@@ -42,6 +42,7 @@ export interface FlowLoopTrace {
 
 export interface DocumentFlow {
   document_id: string;
+  version_id?: string;
   filename: string;
   doc_type: string;
   status: string;

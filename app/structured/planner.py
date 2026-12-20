@@ -7,11 +7,13 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from app.config import Settings
+from app.agentic.normalization import ProtectedCandidate
 from app.extractors import ExtractedFieldCandidate, classify_document
 from app.ingest_pipeline import ExtractedVersion, _save_crop
 from app.ocr import PageInspectionResult
 from app.security import EncryptedFileStore
 from app.structured.evidence import Evidence, labelled, locate
+from app.structured.general import read_general
 from app.structured.qwen import MODEL, output_keys, select_fields
 from app.structured.v1 import COLUMNS, VERSION
 
@@ -22,37 +24,53 @@ class Plan:
     calls: list[dict] = field(default_factory=list)
     rejected: int = 0
     added: int = 0
+    conflicts: list[ProtectedCandidate] = field(default_factory=list, repr=False)
 
     def report(self, enabled: bool) -> dict:
         return {"version": VERSION, "model": MODEL if enabled else None, "pages": self.calls,
-                "added": self.added, "discarded": self.rejected}
+                "added": self.added, "discarded": self.rejected,
+                "conflicts": len({c.field_name for c in self.conflicts})}
 
 
 def plan_pages(pages: list[PageInspectionResult], config: Settings, cancelled: Callable[[], bool],
-               reader: Callable | None = None) -> Plan:
-    """One bounded call per eligible page, before field extraction. No model-selected tools or SQL."""
+               reader: Callable | None = None, *, document: ExtractedVersion | None = None) -> Plan:
+    """Use page classifications from the baseline and spend the VLM budget only on actual calls."""
     plan = Plan()
     reader = reader or select_fields
     deadline = time.monotonic() + config.qwen_vl_timeout_seconds
     available = config.qwen_vl_enabled
-    for i, page in enumerate(pages):
+    calls = 0
+    for page in pages:
         if cancelled():
             break
-        kind = classify_document(page.full_text).doc_type
-        if kind == "unrecognized":
+        kind = (document.page_types.get(page.page_num) if document is not None
+                else classify_document(page.full_text).doc_type)
+        if document is None and kind == "unrecognized":
             kind = "dokumen_umum"
-        if kind not in COLUMNS or not page.words:
+        if not page.words:
             plan.calls.append({"page": page.page_num, "state": "no_evidence"})
+            continue
+        if kind not in COLUMNS or (document and document.classification.doc_type != kind):
+            plan.calls.append({"page": page.page_num, "state": "unmapped"})
             continue
         labels = labelled(page, kind)
         plan.proposals.extend((kind, key, ev, "label") for key, ev in labels.items())
+        entry = {"page": page.page_num, "state": "local", "labels": len(labels), "narrative": 0}
+        if document is not None and kind == "dokumen_umum":
+            local = read_general(page)
+            for key, ev, origin in local.matches:
+                plan.proposals.append((kind, key, ev, origin))
+                entry["labels" if origin == "label" else "narrative"] += 1
+            plan.rejected += local.rejected
+            entry["limited"] = local.limited
+        plan.calls.append(entry)
         if not config.qwen_vl_enabled:
             continue
-        entry = {"page": page.page_num, "input": "vision" if page.rendered_image is not None else "text"}
-        plan.calls.append(entry)
-        if not available or i >= config.qwen_vl_max_pages or time.monotonic() >= deadline:
+        if not available or calls >= config.qwen_vl_max_pages or time.monotonic() >= deadline:
             entry["state"] = "skipped"
             continue
+        entry["input"] = "vision" if page.rendered_image is not None else "text"
+        calls += 1
         started = time.monotonic()
         try:
             suggestions = reader(page, kind, deadline)
@@ -86,6 +104,26 @@ def _member(document: ExtractedVersion, evidence: Evidence):
     return matches[0] if len(matches) == 1 else None
 
 
+def _general_value(plan: Plan, key: str, candidates: list[tuple]) -> tuple | None:
+    """Consolidate repeated readings, retaining contradictory evidence only in the sealed store."""
+    unique = {}
+    for candidate in candidates:
+        _, ev, origin = candidate
+        value = ev.value.casefold()
+        if key == "mata_uang" and value in ("rp", "rp.", "idr"):
+            value = "idr"
+        if value not in unique or (origin != "qwen-vl" and unique[value][2] == "qwen-vl"):
+            unique[value] = candidate
+    if len(unique) == 1:
+        return next(iter(unique.values()))
+    for _, ev, _ in unique.values():
+        plan.conflicts.append(ProtectedCandidate(
+            field_name=key, label=key.replace("_", " "), raw=ev.value, normalized=ev.value,
+            language="unknown", page=ev.page, bbox=ev.box, score=ev.score, status="conflicting", source="structured",
+        ))
+    return None
+
+
 def apply_plan(plan: Plan, document: ExtractedVersion, pages: list[PageInspectionResult],
                store: EncryptedFileStore, prefix: str) -> None:
     """Fill only empty slots. Discard duplicate fields, cross-page merges and ambiguous member rows."""
@@ -107,10 +145,26 @@ def apply_plan(plan: Plan, document: ExtractedVersion, pages: list[PageInspectio
         grouped.setdefault((key, member.row_index if member else None), []).append((member, evidence, origin))
 
     for (key, _), candidates in grouped.items():
-        if len(candidates) != 1:
+        if document.classification.doc_type == "dokumen_umum":
+            if key in document.fields and document.fields[key][0].field_value:
+                continue
+            result = _general_value(plan, key, candidates)
+            if result is None:
+                # No selected value or single evidence box until a reviewer resolves the conflict.
+                document.fields[key] = (ExtractedFieldCandidate(
+                    key, None, "perlu_verifikasi", 0., candidates[0][1].page,
+                    is_sensitive=True, schema_version=VERSION, ocr_engine="conflict",
+                ), None)
+                document.status = "needs_review"
+                if document.classification.sensitivity == "general":
+                    document.classification.sensitivity = "confidential"
+                continue
+            member, evidence, origin = result
+        elif len(candidates) != 1:
             plan.rejected += len(candidates)
             continue
-        member, evidence, origin = candidates[0]
+        else:
+            member, evidence, origin = candidates[0]
         if member is not None:
             column = key.removeprefix("anggota.")
             if getattr(member, column):

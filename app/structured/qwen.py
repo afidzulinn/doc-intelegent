@@ -7,6 +7,7 @@ import time
 from typing import Any
 
 from app.ocr import PageInspectionResult
+from app.structured.general import EXTRA_FIELDS
 from app.structured.v1 import COLUMNS, MEMBER_COLUMNS
 from app.vlm_adapter import encode_image_data_url
 
@@ -53,6 +54,8 @@ def _request(method: str, path: str, deadline: float, payload: dict | None = Non
 
 def output_keys(kind: str) -> list[str]:
     keys = [key for key in COLUMNS[kind] if key not in PROTECTED]
+    if kind == "dokumen_umum":
+        keys.extend(EXTRA_FIELDS)
     if kind == "kk":
         keys += ["anggota." + key for key in MEMBER_COLUMNS if key not in PROTECTED]
     return keys

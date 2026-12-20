@@ -32,7 +32,10 @@ export function WorkflowStudio({scope="preview",onDocuments,workspace}: Props) {
 
   const key = "docintel.workflow.v2." + scope;
   const [layout,setLayout] = useState<Layout>(() => {
-    try { return restore(localStorage.getItem(key)); } catch { return arrange(); }
+    try {
+      const saved = localStorage.getItem(key);
+      return workspace && !saved ? arrange(true,true) : restore(saved);
+    } catch { return arrange(!!workspace,!!workspace); }
   });
   const [saved,setSaved] = useState(true);
   const [past,setPast] = useState<Layout[]>([]);
@@ -134,7 +137,8 @@ export function WorkflowStudio({scope="preview",onDocuments,workspace}: Props) {
       next.push({id:stage,type:"stage",position,selected:panel === "details" && stage === selected,
         ariaLabel:t(stages[stage][0]),deletable:false,
         data:{stage,vertical,ports:geometry.filter(c=>c.from===stage).map(c=>c.port),step,
-          muted:!!trace?.steps.length && !step,stopped:!!step && step===trace?.steps.length && trace.status!=="ready"}});
+          muted:!!trace?.steps.length && !step,stopped:!!step && step===trace?.steps.length &&
+            (trace.status==="blocked" || trace.status==="held")}});
     }
     setNodes(next);
   },[layout,selected,geometry,trace,panel,setNodes,vertical,language]);

@@ -357,6 +357,9 @@ def _extract_values_step(fields: list[Any], kk_rows: int, doc_status: str) -> di
         )
     filled = [f for f in fields if f.field_value]
     taught = sum(1 for f in fields if getattr(f, "ocr_engine", None) == "petugas")
+    if any(f.ocr_engine == "conflict" and f.status == "perlu_verifikasi" for f in fields):
+        return _step("ekstrak_nilai", 7, "pemahaman", "cpu", "Ekstraksi nilai", "Schemas, KK grid, officer lessons",
+                     "attention", "Different readings need a source check.")
     if not filled and not kk_rows:
         return _step(
             "ekstrak_nilai",
@@ -366,7 +369,7 @@ def _extract_values_step(fields: list[Any], kk_rows: int, doc_status: str) -> di
             "Ekstraksi nilai",
             "Schemas, KK grid, officer lessons",
             "skipped",
-            "No structured fields defined for this document type.",
+            "No matching fields. Review the text and mark any missing values on the source.",
         )
     parts = []
     if filled:
@@ -503,7 +506,7 @@ def _publish_step(doc: Any) -> dict[str, Any]:
             "Publikasi versi",
             "Atomic transaction + box evidence",
             "done",
-            "Published atomically in one transaction and ready to export (JSON/CSV) with bounding-box evidence.",
+            "Ready to export as JSON, CSV or XLSX with source locations.",
         )
     if doc.status == "needs_review":
         return _step(
@@ -562,7 +565,7 @@ def document_flow(db: DatabaseManager, principal: Principal, document_id: str) -
                 WHERE document_id = :d ORDER BY (id = :active) DESC, version_num DESC LIMIT 1
                 """
             ),
-            {"d": document_id, "active": doc.active_version_id or ""},
+            {"d": document_id, "active": "" if doc.status in ("queued", "processing") else doc.active_version_id or ""},
         ).one_or_none()
         vid = version.id if version is not None else ""
         pages = s.execute(
@@ -577,8 +580,8 @@ def document_flow(db: DatabaseManager, principal: Principal, document_id: str) -
             {"v": vid},
         ).all()
         fields = s.execute(
-            text("SELECT field_value, status, ocr_engine, reviewed_by FROM extracted_fields WHERE document_id = :d AND is_active"),
-            {"d": document_id},
+            text("SELECT field_value, status, ocr_engine, reviewed_by FROM extracted_fields WHERE version_id = :v AND is_active"),
+            {"v": vid},
         ).all()
         kk = s.execute(
             text(
@@ -586,10 +589,10 @@ def document_flow(db: DatabaseManager, principal: Principal, document_id: str) -
                 SELECT count(*) AS n, COALESCE(sum((status = 'perlu_verifikasi')::int), 0) AS review,
                        count(*) FILTER (WHERE status = 'ditemukan' AND reviewed_by IS NULL) AS automatic
                 FROM kk_members
-                WHERE document_id = :d AND is_active
+                WHERE version_id = :v AND is_active
                 """
             ),
-            {"d": document_id},
+            {"v": vid},
         ).one()
         job = s.execute(
             text(
@@ -697,6 +700,7 @@ def document_flow(db: DatabaseManager, principal: Principal, document_id: str) -
 
     return {
         "document_id": doc.id,
+        "version_id": vid,
         "filename": doc.filename,
         "doc_type": doc.doc_type,
         "status": doc.status,

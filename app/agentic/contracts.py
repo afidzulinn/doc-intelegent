@@ -11,7 +11,9 @@ from app import PIPELINE_VERSION
 from app.agentic.language import ALIAS_VERSION, Language
 
 GRAPH = "ocr-graph-1"
-POLICY = "rules-1"
+POLICY = "rules-2"
+RetryField = Literal["nik", "tanggal_lahir", "tanggal_terbit", "tanggal_terdaftar", "nomor_npwp",
+                     "nomor_sertifikat", "nomor_dokumen", "tanggal_dokumen", "total", "jatuh_tempo", "tenor"]
 Action = Literal["region_pad", "region_contrast", "page_alternative", "local_visual"]
 Route = Literal["adapt", "accept", "human_review", "incomplete", "failed", "cancelled"]
 DocType = Literal["ktp", "kk", "npwp", "sertifikat", "dokumen_umum", "unrecognized"]
@@ -23,7 +25,7 @@ Code = Literal[
     "incompatible", "memory_limit", "previous_attempt", "no_feasible_action", "conflict",
     "unverified_candidate", "ambiguous_value", "budget", "timeout", "cancelled", "stagnation",
     "validated", "tool_error", "graph_error", "transient_error", "no_gain", "recovered",
-    "policy_unapproved", "multiple_identities", "no_pages", "invalid_value", "unsupported_charset",
+    "policy_unapproved", "multiple_identities", "no_pages", "invalid_value", "unsupported_charset", "confirmed",
 ]
 Engine = Literal["ppocrv5_mobile", "ppocrv6_small", "ppocrv6_medium", "ocria_nano", "pdf_text_layer", "paddleocr_vl_1_6", "unavailable"]
 
@@ -66,12 +68,13 @@ class Capability(Contract):
     device: Literal["cpu", "gpu", "loopback"]
     languages: tuple[Language, ...] = ()
     target: Literal["nik"] = "nik"
+    targets: tuple[RetryField, ...] = ("nik",)
 
 
 class ActionPlan(Contract):
     action: Action
     page: int
-    field: Literal["nik"] = "nik"
+    field: RetryField = "nik"
     fingerprint: str = Field(pattern="^[0-9a-f]{64}$")
     reasons: tuple[Code, ...]
 

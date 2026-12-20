@@ -22,6 +22,7 @@ export const messages: Record<string,string> = {
 };
 export type Rule = {queue:string;team:string|null;manual:boolean;min_words:number;min_score:number;required_labels:string[]};
 export type Mapping = {
+  additional?:string[];
   version:string;view:string;columns:string[];required:string[];key:string[];
   members?:{view:string;columns:string[];key:string};
 };
@@ -30,8 +31,8 @@ export type Settings = {
   mapping?:Mapping|null;review_locked?:boolean;qwen_enabled?:boolean;
 };
 export type StructuredTrace = {
-  version:string;model:string|null;added:number;discarded:number;
-  pages:{page:number;input?:"text"|"vision";state:string;ms?:number}[];
+  version:string;model:string|null;added:number;discarded:number;conflicts?:number;
+  pages:{page:number;input?:"text"|"vision";state:string;ms?:number;labels?:number;narrative?:number;limited?:boolean}[];
 };
 export type Run = {
   structured?:StructuredTrace;
@@ -40,7 +41,7 @@ export type Run = {
   words:number;fields:number;members:number;tables:number;pairs:number;policy:Rule;
   pages:{number:number;lane:"text"|"ocr"|"hybrid";engine?:string|null;ocr_unavailable?:boolean;unread_image?:boolean;layout:boolean;words:number;tables:number}[];
 };
-export type Result = {status:string;run:Run|null};
+export type Result = {status:string;run:Run|null;progress?:{pages:number;completed:number;digital:number;ocr:number}};
 export type Delivery = {document_id:string; version_id:string; doc_type:string; queue:string;dispatched_at:string};
 
 export async function request<T>(token:string, path:string, init:RequestInit={}):Promise<T> {
@@ -63,4 +64,15 @@ export function visited(run:Run):Trace {
   if(run.resolution!=="automatic")add("review");
   if(run.resolution!=="pending")add("ready");
   return {status:run.resolution==="pending"?"held":"ready",steps};
+}
+
+export function inProgress(data:Result):Trace|null {
+  const steps:Trace["steps"]=[{id:"input",note:""}];
+  if(data.status==="processing"){
+    steps.push({id:"extract",note:""});
+    if(data.progress?.digital)steps.push({id:"text",note:""});
+    if(data.progress?.ocr)steps.push({id:"ocr",note:""});
+  }
+  if(data.status==="queued"||data.status==="processing")return {status:"processing",steps};
+  return ["failed","cancelled"].includes(data.status) ? {status:"blocked",steps} : null;
 }

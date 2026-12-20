@@ -18,7 +18,7 @@ from app.routes.auth import CurrentPrincipal, require_perm
 from app.region_teaching import learn_from_correction
 from app.routes.dependencies import Database, FileStore
 from app.routes.schemas import ReviewPatchRequest
-from app.security import Principal, mask_nik, mask_sensitive_field
+from app.security import EncryptedFileStore, Principal, mask_nik, mask_sensitive_field
 from app.workflow.actions import hold_after_review
 
 router = APIRouter()
@@ -103,11 +103,13 @@ def review_document_field(
     principal: CurrentPrincipal,
 ) -> dict[str, Any]:
     require_perm(principal, "doc:review")
+    if req.mark_missing and (req.target_type != "field" or req.new_value != ""):
+        raise HTTPException(422, "Penolakan isian hanya berlaku untuk kolom opsional tanpa nilai baru.")
 
     with db_mgr.principal_session(principal) as s:
         lock_review_version(s, document_id)
         if req.target_type == "field":
-            result = apply_field_review(s, document_id, req, principal)
+            result = apply_field_review(s, document_id, req, principal, file_store)
         elif req.target_type == "doc_type":
             result = _review_doc_type(s, document_id, req.new_value)
         else:
@@ -135,6 +137,8 @@ def apply_field_review(
     document_id: str,
     req: ReviewPatchRequest,
     principal: Principal,
+    store: EncryptedFileStore,
+    marked_source: tuple[int, list[float]] | None = None,
 ) -> dict[str, Any]:
     row = s.execute(
         text(
@@ -150,11 +154,32 @@ def apply_field_review(
     if row is None:
         raise HTTPException(status_code=404, detail="Field tidak ditemukan")
 
+    doc_type_snap = _snapshot_document_type(s, document_id)
+    if req.mark_missing:
+        if doc_type_snap != "dokumen_umum" or row.ocr_engine not in {"label", "narrative", "qwen-vl"}:
+            raise HTTPException(422, "Kolom ini harus diverifikasi dari sumbernya.")
+    elif row.ocr_engine in {"label", "narrative", "qwen-vl", "conflict"} and not req.new_value.strip():
+        raise HTTPException(422, "Nilai verifikasi tidak boleh kosong.")
+    value = None if req.mark_missing else req.new_value
+    status = "tidak_ditemukan" if req.mark_missing else "ditemukan"
+    source = marked_source
+    if row.ocr_engine == "conflict" and source is None:
+        from app.agentic.reporting import conflict_source
+        for permission in ("doc:read", "pii:read_sensitive", "pii:read_unmasked", "confidential:read"):
+            require_perm(principal, permission)
+        source = conflict_source(s, store, document_id, row.version_id, row.field_name, req.new_value)
+    page_num, bbox = source or (row.page_num, row.bbox_json)
+    if source:
+        s.execute(text("""
+            UPDATE extracted_fields SET page_num=:page, bbox_json=CAST(:box AS jsonb),
+                   crop_storage_key=NULL, ocr_engine=:engine WHERE id=:tid
+        """), {"page": page_num, "box": json.dumps(bbox), "tid": row.id,
+               "engine": "petugas" if marked_source else row.ocr_engine})
+
     if row.field_name == "nik":
         _check_reviewed_identifier(s, row.version_id, req.new_value)
     if row.field_name == "nomor_kk" and req.new_value and not _PURE_NIK_RE.fullmatch(req.new_value):
         raise HTTPException(422, "Nomor KK harus berisi 16 digit yang tercetak pada sumber.")
-    doc_type_snap = _snapshot_document_type(s, document_id)
     is_sens = bool(row.is_sensitive)
 
     s.execute(
@@ -162,19 +187,19 @@ def apply_field_review(
             """
             UPDATE extracted_fields
             SET field_value = :nv,
-                status = 'ditemukan',
-                confidence = 1.0,
+                status = :status,
+                confidence = CASE WHEN :absent THEN confidence ELSE 1.0 END,
                 reviewed_by = :uid,
                 reviewed_at = now()
             WHERE id = :tid
             """
         ),
-        {"nv": str(req.new_value), "uid": principal.user_id, "tid": req.target_id},
+        {"nv": value, "status": status, "absent": req.mark_missing, "uid": principal.user_id, "tid": req.target_id},
     )
     masked_old = mask_sensitive_field(row.field_name, row.field_value, is_sensitive=is_sens, allow_unmasked=False)
-    masked_new = mask_sensitive_field(row.field_name, req.new_value, is_sensitive=is_sens, allow_unmasked=False)
+    masked_new = mask_sensitive_field(row.field_name, value, is_sensitive=is_sens, allow_unmasked=False)
     # Compared before masking: a corrected middle digit of a NIK/NPWP must count as a change
-    changed = values_differ(row.field_value, req.new_value)
+    changed = values_differ(row.field_value, value)
 
     s.execute(
         text(
@@ -200,8 +225,8 @@ def apply_field_review(
             "nv": masked_new,
             "uid": principal.user_id,
             "reason": req.reason,
-            "pnum": row.page_num,
-            "bbox": json.dumps(row.bbox_json) if row.bbox_json is not None else "null",
+            "pnum": page_num,
+            "bbox": json.dumps(bbox) if bbox is not None else "null",
             "old_status": row.status,
             "old_conf": row.confidence,
             "changed": changed,
@@ -233,7 +258,7 @@ def apply_field_review(
 
     out_val = mask_sensitive_field(
         row.field_name,
-        str(req.new_value),
+        value,
         is_sensitive=is_sens,
         allow_unmasked=principal.allow_unmasked_nik,
     )
@@ -241,9 +266,9 @@ def apply_field_review(
         "id": row.id,
         "field_name": row.field_name,
         "field_value": out_val,
-        "status": "ditemukan",
-        "page_num": row.page_num,
-        "bbox": row.bbox_json,
+        "status": status,
+        "page_num": page_num,
+        "bbox": bbox,
         "reviewed_by": principal.user_id,
     }
 

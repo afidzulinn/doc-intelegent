@@ -5,22 +5,25 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Upload, X } from "lucide-react";
 import { downloadDocumentExport, fetchDocuments, uploadDocumentFile, type DocumentSummary, type UserProfile } from "../api/client";
 import { engineLabel } from "../components/ReadingResultPanels";
+import { FlowReadResult } from "../components/FlowReadResult";
 import { statusLabel } from "../labels";
 import type { Trace } from "./model";
 import { Rules } from "./Rules";
 import { StructuredReport, downloadStructured } from "./Structured";
-import { kinds, messages, modes, request, visited, type Delivery, type Result, type Run } from "./workflowApi";
+import { inProgress, kinds, messages, modes, request, visited, type Delivery, type Result, type Run } from "./workflowApi";
 
 export interface Workspace {
   token:string;user:UserProfile;documentId:string;select:(id:string)=>void;inspect:()=>void;
 }
 
-function Decision({run,approve,inspect,busy,canReview}:{
+function Decision({run,approve,inspect,busy,canReview,token,documentId}:{
+  token:string;documentId:string;
   run:Run;approve:()=>void;inspect:()=>void;busy:boolean;canReview:boolean;
 }) {
   const pending=run.resolution==="pending";
   const engines = [...new Set(run.pages.map(p=>p.engine).filter(Boolean))];
   const [verified,setVerified]=useState(false);
+  const [showResult,setShowResult]=useState(false);
   const reasons=Array.from(new Set([...run.reasons,...run.blockers]));
   return <div className="wf-decision">
     <div role="status" className="wf-verdict" data-status={pending?"held":"ready"}>
@@ -37,6 +40,14 @@ function Decision({run,approve,inspect,busy,canReview}:{
     {engines.length>0 && <p>{t("OCR engine ·")} {engines.map(engine => engineLabel(engine)).join(", ")}</p>}
     <p>{t("Adaptive OCR ·")} {t(modes[run.mode])}<br/>{run.attempts} {unit(run.attempts, "additional attempts")}</p>
     {run.structured&&<StructuredReport trace={run.structured}/>}
+    <details onToggle={e=>setShowResult(e.currentTarget.open)}>
+      <summary>{t("Extraction results")} · {run.fields}</summary>
+      {pending&&<p>{t("Review these values before approval.")}</p>}
+      {showResult&&<FlowReadResult token={token} documentId={documentId} versionId={run.version_id}
+        refreshKey={run.resolution}/>}
+    </details>
+    {run.kind==="dokumen_umum" && !run.fields && run.words>0 &&
+      <p className="wf-reason">{t("Text was read. Check the full text and mark missing fields in Documents.")}</p>}
     <p>{run.team??t("No team assigned")} {t("· Queue")} <b>{run.queue}</b><br/>{t("Rules")} {run.rule_revision||t("default")} · {pending?t("Not yet forwarded"):t("Available in Output")}</p>
     {pending&&reasons.map(code=><p className="wf-reason" key={code}>{translatedLabel(messages[code])??code}</p>)}
     <button className="wf-action" onClick={inspect}>{t("View trace and evidence")} <ArrowRight/></button>
@@ -79,7 +90,7 @@ export function Operations({workspace,onTrace,close,hidden}:{hidden:boolean;work
         const r=await request<Result>(token,endpoint,{signal:controller.signal});
         if(controller.signal.aborted)return;
         setData(r);
-        if(r.run)onTrace(visited(r.run));
+        onTrace(r.run ? visited(r.run) : inProgress(r));
         if(["processing","queued"].includes(r.status)) timer=window.setTimeout(refresh,1300);
       } catch {if(!controller.signal.aborted)setError("Version trace unavailable. Select the document again.");}
     }
@@ -127,13 +138,21 @@ export function Operations({workspace,onTrace,close,hidden}:{hidden:boolean;work
           <p>{t("Set required labels, review requirements and the recipient team in Rules.")}</p>
           <p className="wf-hint">{t("The browser saves the simulation layout and connections. File processing follows server rules.")}</p>
         </>}
-        {documentId&&data&&!run&&<p role="status">{statusLabel(data.status)}. {["queued","processing"].includes(data.status)
-          ?t("Waiting for the local worker."):t("No workflow trace for this version yet.")}</p>}
-        {run&&<Decision key={run.version_id} run={run} busy={busy} canReview={canReview} inspect={inspect} approve={()=>void execute(async()=>{
+        {documentId&&data&&!run&&<div role="status">
+          <p>{statusLabel(data.status)} · {data.progress
+            ? t("{0} of {1} pages processed", data.progress.completed,data.progress.pages)
+            : t("No workflow trace for this version yet.")}</p>
+          {data.progress && data.progress.pages>0 &&
+            <progress value={data.progress.completed} max={data.progress.pages} aria-label={t("Processing by page")}/>}
+          {data.status==="queued"&&<p>{t("Waiting for the local worker.")}</p>}
+          <button className="wf-action" onClick={inspect}>{t("Document trace")} <ArrowRight/></button>
+        </div>}
+        {run&&<Decision key={run.version_id} run={run} token={token} documentId={documentId}
+          busy={busy} canReview={canReview} inspect={inspect} approve={()=>void execute(async()=>{
           await request(token,endpoint+"/"+encodeURIComponent(run.version_id)+"/approve",{method:"POST"});
         })}/>}
         {file&&run&&run.resolution!=="pending"&&<div className="wf-field-row">
-          {(["json","csv"] as const).map(fmt=><button key={fmt} className="wf-action" disabled={busy}
+          {(["json","csv","xlsx"] as const).map(fmt=><button key={fmt} className="wf-action" disabled={busy}
             onClick={()=>void execute(()=>downloadDocumentExport(token,documentId,file.filename,fmt,run.version_id))}>{t("Download")} {fmt.toUpperCase()}</button>)}
         </div>}
       </>}

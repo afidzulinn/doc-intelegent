@@ -15,7 +15,7 @@ export interface AgentRun {
     status: string; reason: string; recovered: number; unresolved: number;
     duration_ms: number | null; failures: string[];
   };
-  history: { iteration: number; plan: { page: number; action: string }; outcome: string; duration_ms: number }[];
+  history: { iteration: number; plan: { page: number; action: string; field?: string }; outcome: string; duration_ms: number }[];
 }
 
 export interface Candidate {

@@ -1,6 +1,6 @@
 import { apiMessage, traceDetail } from "../i18n/apiMessages";
 import { t } from "../i18n";
-import { PageKey } from "../api/client";
+import { type ExportFormat, PageKey } from "../api/client";
 import { DocumentFlow, FlowLoopTrace, FlowState, FlowStep } from "../api/flow";
 import { formatPercent, plainDuration } from "../labels";
 
@@ -119,7 +119,7 @@ interface LoopMapProps {
   flow: DocumentFlow;
   trace: FlowLoopTrace;
   onNavigate?: (page: PageKey) => void;
-  onExport?: (format: "json" | "csv") => void;
+  onExport?: (format: ExportFormat) => void;
   exportBusy?: boolean;
 }
 
@@ -201,6 +201,9 @@ export function DocumentLoopMap({ flow, trace, onNavigate, onExport, exportBusy 
                 </button>
                 <button type="button" className="btn btn-sm" disabled={exportBusy} onClick={() => onExport("csv")}>
                   {t("Download CSV")}
+                </button>
+                <button type="button" className="btn btn-sm" disabled={exportBusy} onClick={() => onExport("xlsx")}>
+                  {t("Download XLSX")}
                 </button>
               </>
             )}

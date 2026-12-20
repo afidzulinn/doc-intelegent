@@ -4,13 +4,13 @@ export const stages = {
   extract: ["Extraction agent", "Choose a path per page", "Prefer usable native text. Use OCR when needed and analyze the layout of both sources."],
   text: ["Native text", "Digital PDF", "Read words and positions directly from the PDF when its text layer is usable."],
   layout: ["Layout", "Tables and labels", "Analyze word positions, rows, table columns and key-value pairs on digital and scanned pages."],
-  ocr: ["Local OCR", "Scans and photos", "Clean up the image, then detect, align and read text on the CPU. Completed pages are encrypted."],
+  ocr: ["Local OCR", "Scans and photos", "Clean up the image, then detect, align and read text on the configured CPU or GPU. Completed pages are encrypted."],
   validate: ["Validation agent", "Rules and evidence", "Check completeness, formatting, identity conflicts, score thresholds and document rules."],
-  adaptive: ["Adaptive OCR", "Targeted verification", "Check evidence and remaining budget. Targeted retries currently cover eligible NIK regions only."],
+  adaptive: ["Adaptive OCR", "Targeted verification", "Check source regions and retry limits for identifiers, dates, amounts and terms."],
   enrich: ["Enrichment agent", "Team and destination", "Look up tenant rules by document type. The recipient team and destination come from internal settings, separate from source values."],
   review: ["Human review", "Verify exceptions", "Check evidence and correct errors. Only the active version with all required values can be approved."],
   ready: ["System action", "Output queue", "Pass a reference to the approved version to the local queue. Held versions cannot be exported."],
-  export: ["Download results", "JSON or CSV", "Local downloads require permission and a ready version. Simulations do not create files."],
+  export: ["Download results", "JSON, CSV or XLSX", "Local downloads require permission and a ready version. Simulations do not create files."],
 } as const;
 
 export type Stage = keyof typeof stages;
@@ -95,7 +95,7 @@ export function restore(raw: string | null): Layout {
   } catch { return arrange(); }
 }
 
-export type Trace = {status: "ready" | "held" | "blocked"; steps: {id: Stage; note: string}[]};
+export type Trace = {status: "ready" | "held" | "blocked" | "processing"; steps: {id: Stage; note: string}[]};
 
 export function simulate(layout: Layout, s: Scenario): Trace {
   const steps: Trace["steps"] = [];

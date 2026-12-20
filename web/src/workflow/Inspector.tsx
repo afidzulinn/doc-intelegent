@@ -5,7 +5,7 @@ import { icons } from "./StageCard";
 
 export type Panel = "test" | "details" | "trace" | "add";
 export const tabs: Record<Panel,string> = {test:"Scenario", details:"Step",trace:"Result",add:"Add step"};
-export const resultLabel = {ready:"Ready to use",held:"Awaiting review",blocked:"Processing stopped"};
+export const resultLabel = {ready:"Ready to use",held:"Awaiting review",blocked:"Processing stopped",processing:"Processing"};
 
 interface Props {
   showRun:boolean;

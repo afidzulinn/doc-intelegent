@@ -5,6 +5,7 @@ import { DragEvent, FormEvent, useCallback, useEffect, useMemo, useRef, useState
 import {
   DocumentDetail,
   DocumentSummary,
+  type ExportFormat,
   ExtractedFieldItem,
   KKMemberItem,
   UserProfile,
@@ -78,7 +79,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
   const [uploadMode, setUploadMode] = useState<"single" | "batch">("single");
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadItemProgress[]>([]);
-  const [exportBusy, setExportBusy] = useState<"json" | "csv" | null>(null);
+  const [exportBusy, setExportBusy] = useState<ExportFormat | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [autoPollEnabled, setAutoPollEnabled] = useState(true);
   const [liveElapsedMs, setLiveElapsedMs] = useState<number | null>(null);
@@ -94,6 +95,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
     fieldName?: string;
     rowIndex?: number;
     value: string;
+    missing?: boolean;
   } | null>(null);
   const [customReason, setReviewReason] = useState<string | null>(null);
   const reviewReason = customReason ?? t("Verified against source document");
@@ -318,7 +320,7 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
     }
   }
 
-  async function handleExport(format: "json" | "csv") {
+  async function handleExport(format: ExportFormat) {
     if (!detail || exportBusy) return;
     setExportBusy(format);
     setExportError(null);
@@ -369,8 +371,9 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
       await submitReviewPatch(token, detail.document_id, {
         target_type: editingTarget.targetType,
         target_id: editingTarget.targetId,
-        new_value: editingTarget.value,
-        reason: reviewReason,
+        new_value: editingTarget.missing ? "" : editingTarget.value,
+        mark_missing: editingTarget.missing,
+        reason: editingTarget.missing ? t("The proposed value is absent from the source") : reviewReason,
         is_audit_sample: isAuditSample,
       });
       setReviewNotice(t("{0} saved to the audit trail.", editingLabel));
@@ -714,22 +717,15 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                   </div>
 
                   <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                    <button
+                    {(["json", "csv", "xlsx"] as const).map(format => <button
+                      key={format}
                       type="button"
                       className="btn btn-sm"
                       disabled={exportBusy !== null || detail.status!=="ready"}
-                      onClick={() => void handleExport("json")}
+                      onClick={() => void handleExport(format)}
                     >
-                      {exportBusy === "json" ? t("Downloading...") : t("Download JSON")}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      disabled={exportBusy !== null || detail.status!=="ready"}
-                      onClick={() => void handleExport("csv")}
-                    >
-                      {exportBusy === "csv" ? t("Downloading...") : t("Download CSV")}
-                    </button>
+                      {exportBusy === format ? t("Downloading...") : t("Download")+" "+format.toUpperCase()}
+                    </button>)}
                     <button
                       type="button"
                       className="btn btn-sm"
@@ -896,7 +892,8 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                         id="review-new-value"
                         type="text"
                         className="field-input field-input-compact"
-                        value={editingTarget.value}
+                        disabled={editingTarget.missing}
+                        value={editingTarget.missing ? "" : editingTarget.value}
                         onChange={(e) => setEditingTarget({ ...editingTarget, value: e.target.value })}
                         required
                       />
@@ -909,12 +906,22 @@ export function DocumentsPage({ token, user, initialId, onSelect }: Props) {
                         id="review-reason"
                         type="text"
                         className="field-input field-input-compact"
-                        value={reviewReason}
+                        disabled={editingTarget.missing}
+                        value={editingTarget.missing ? t("The proposed value is absent from the source") : reviewReason}
                         onChange={(e) => setReviewReason(e.target.value)}
                         required
                       />
                     </div>
                   </div>
+                  {detail.doc_type==="dokumen_umum" && detail.fields.some(f=>f.id===editingTarget.targetId &&
+                    ["label","narrative","qwen-vl"].includes(f.ocr_engine??"")) &&
+                    <label className="section-caption"><input type="checkbox" checked={!!editingTarget.missing}
+                      onChange={e=>setEditingTarget({...editingTarget, missing:e.target.checked})}/>
+                      {" "}{t("The proposed value is absent from the source")}
+                    </label>}
+                  {editingTarget.fieldName && !editingTarget.missing && <AgentProcessing key={editingTarget.targetId}
+                    token={token} user={user} documentId={detail.document_id} versionId={detail.active_version_id}
+                    field={editingTarget.fieldName} onUse={value=>setEditingTarget({...editingTarget,value})}/>}
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap", marginTop: "10px" }}>
                     <label
                       htmlFor="review-audit-sample"

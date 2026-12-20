@@ -7,6 +7,7 @@ import json
 from dataclasses import dataclass
 
 from app.agentic.contracts import ActionPlan, Code, DocumentAgentState
+from app.agentic.field_retry import FIELDS_BY_TYPE, needs_retry
 from app.agentic.observation import Workspace
 from app.agentic.tools import precondition
 from app.config import Settings
@@ -22,11 +23,28 @@ class Strategy:
 
 
 def plans(state: DocumentAgentState, work: Workspace, settings: Settings, strategy: Strategy) -> tuple[list[ActionPlan], list[Code]]:
-    target = work.get("nik")
-    if not target or not {"invalid_nik", "date_mismatch"}.intersection(state.diagnoses):
-        return [], []
     if "multiple_identities" in state.diagnoses or "conflict" in state.diagnoses or work.best:
         return [], []
+    if work.get("nik") and {"invalid_nik", "date_mismatch"}.intersection(state.diagnoses):
+        return _target_plans("nik", state, work, settings, strategy)
+    choices, excluded = [], []
+    done = {r.plan.field for r in state.history if r.outcome in ("confirmed", "recovered")}
+    for name in FIELDS_BY_TYPE.get(state.document_type, ()):
+        item = work.get(name)
+        if not item or name in done or not needs_retry(item):
+            continue
+        options, reasons = _target_plans(name, state, work, settings, strategy)
+        choices.extend(options)
+        excluded.extend(reasons)
+    # Try one crop per field before spending a second pass on the same one.
+    choices.sort(key=lambda p: sum(r.plan.field == p.field for r in state.history))
+    return choices, excluded
+
+
+def _target_plans(name: str, state: DocumentAgentState, work: Workspace, settings: Settings,
+                  strategy: Strategy) -> tuple[list[ActionPlan], list[Code]]:
+    target = work.get(name)
+    assert target
     excluded: list[Code] = []
     ranked: list[tuple[float, ActionPlan]] = []
     page = next((p for p in state.pages if p.page == target.page_num), None)
@@ -35,9 +53,11 @@ def plans(state: DocumentAgentState, work: Workspace, settings: Settings, strate
         return [], ["budget" if page else "no_region"]
     for cap in state.capabilities:
         action = cap.action
+        if name != "nik" and not action.startswith("region"):
+            continue
         if (action == "local_visual" and not strategy.visual) or (action.startswith("region") and not strategy.regions):
             continue
-        if strategy.capability and (reason := precondition(work, cap, settings)):
+        if strategy.capability and (reason := precondition(work, cap, settings, name)):
             excluded.append(reason)
             continue
         if action == "page_alternative":
@@ -48,19 +68,19 @@ def plans(state: DocumentAgentState, work: Workspace, settings: Settings, strate
             if any(r.plan.action == action for r in attempts):
                 excluded.append("budget")
                 continue
-        elif (page.baseline_region_reads + sum(r.plan.action.startswith("region") for r in attempts)
+        elif (target.region_reads + sum(r.plan.field == name and r.plan.action.startswith("region") for r in attempts)
               >= settings.agent_max_region_retries_per_field):
             excluded.append("budget")
             continue
         signature = (state.tenant_id, state.document_id, state.version_id, state.pipeline_version,
-                     state.policy_version, page.page, "nik", action, cap.engine, cap.device, "read-image-v1")
+                     state.policy_version, page.page, name, action, cap.engine, cap.device, "read-image-v1")
         digest = hashlib.sha256(json.dumps(signature, separators=(",", ":")).encode()).hexdigest()
         # Ordinal preferences, not predicted accuracy or measured costs.
         effort, risk = {"region_pad": (0.1, 0.1), "region_contrast": (0.2, 0.2),
                         "page_alternative": (1., 0.4), "local_visual": (1., 1.)}[action]
         preferred = action == ("region_contrast" if "low_contrast" in page.problems else "region_pad")
         utility = float(preferred) - settings.agent_compute_weight * effort - settings.agent_risk_weight * risk
-        ranked.append((utility, ActionPlan(action=action, page=page.page, fingerprint=digest, reasons=state.diagnoses)))
+        ranked.append((utility, ActionPlan(action=action, field=name, page=page.page, fingerprint=digest, reasons=state.diagnoses)))
     return [p for _, p in sorted(ranked, key=lambda pair: -pair[0])], excluded
 
 

@@ -87,7 +87,7 @@ class ProtectedCandidate(BaseModel):
     page: int
     bbox: list[float] | None
     original_bbox: list[float] | None = None
-    source: Literal["label", "region", "alternative", "visual"] = "label"
+    source: Literal["label", "region", "alternative", "visual", "structured"] = "label"
     status: Literal["extracted", "ambiguous", "requires_review", "conflicting"]
     score: float | None = Field(None, ge=0, le=1, allow_inf_nan=False)
 

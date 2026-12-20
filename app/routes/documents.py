@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import base64
-import csv
 import io
 import json
 import re
@@ -24,6 +23,7 @@ from app.routes.auth import CurrentPrincipal, require_perm
 from app.raster_pages import read_rgb_page
 from app.routes.dependencies import Database, FileStore, Ingest
 from app.security import ValidationError, mask_nik, mask_sensitive_field
+from app.structured.spreadsheet import XLSX_TYPE, csv_bytes, xlsx_bytes
 from app.structured.v1 import MEMBER_COLUMNS
 
 router = APIRouter()
@@ -278,7 +278,8 @@ def _load_document_detail(
     enriched_pages, detected_tables, generic_pairs, total_words = load_pages_reading_content(
         pages, file_store, allow_raw_text=allow_raw_text
     )
-    field_engine = next((f.ocr_engine for f in fields if f.ocr_engine), None)
+    origins = {"label", "narrative", "conflict", "qwen-vl"}
+    field_engine = next((f.ocr_engine for f in fields if f.ocr_engine and f.ocr_engine not in origins), None)
     engine_label = field_engine or (active_engine().key if ocr_pages_count > 0 else "pdf_text_layer")
     device_label = reader_configuration(doc.worker_id)[0] if ocr_pages_count > 0 else "digital"
 
@@ -374,7 +375,7 @@ def export_document_extraction(
     file_store: FileStore,
     document_id: str,
     principal: CurrentPrincipal,
-    format: str = Query(default="json", pattern="^(json|csv)$"),
+    format: str = Query(default="json", pattern="^(json|csv|xlsx)$"),
     version_id: str | None = Query(default=None, description="Versi yang diharapkan dari antrean keluaran."),
 ) -> Response:
     require_perm(principal, "doc:read")
@@ -411,53 +412,20 @@ def export_document_extraction(
         return Response(
             content=json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8"),
             media_type="application/json",
-            headers={"Content-Disposition": f'attachment; filename="{safe_stem}-ekstraksi.json"'},
+            headers={"Content-Disposition": f'attachment; filename="{safe_stem}-ekstraksi.json"', "Cache-Control": "no-store"},
         )
 
-    buf = io.StringIO()
-    buf.write("\ufeff")
-    writer = csv.writer(buf)
-    writer.writerow(["section", "field_or_row", "value", "status", "confidence", "page_num", "bbox"])
-    for f in detail["fields"]:
-        writer.writerow([
-            "field",
-            f["field_name"],
-            "" if f["field_value"] is None else str(f["field_value"]),
-            f["status"],
-            f["confidence"],
-            f["page_num"],
-            json.dumps(f["bbox"]) if f["bbox"] is not None else "",
-        ])
-    for m in detail["kk_members"]:
-        summary_val = " | ".join(
-            part for part in (m.get("nama_lengkap"), m.get("nik"), m.get("tanggal_lahir")) if part
-        )
-        writer.writerow([
-            "kk_member",
-            f"baris_{m['row_index']}",
-            summary_val,
-            m["status"],
-            m["confidence"],
-            m["page_num"],
-            json.dumps(m["bbox"]) if m.get("bbox") is not None else "",
-        ])
-    for p in detail["generic_pairs"]:
-        writer.writerow(["generic_pair", p["label"], p["value"], "ditemukan", "", p["page_num"], ""])
-    for t in detail["detected_tables"]:
-        for r_idx, row in enumerate(t.get("rows", []), start=1):
-            writer.writerow([
-                "table",
-                f"{t['table_id']}:row_{r_idx}",
-                " | ".join(str(cell) for cell in row),
-                "ditemukan",
-                "",
-                t["page_num"],
-                "",
-            ])
+    try:
+        content = xlsx_bytes(detail) if format == "xlsx" else csv_bytes(detail)
+    except ValueError as exc:
+        if str(exc) != "xlsx_limit":
+            raise
+        raise HTTPException(422, "Hasil melebihi batas ukuran Excel. Gunakan JSON atau CSV.") from None
     return Response(
-        content=buf.getvalue().encode("utf-8"),
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{safe_stem}-ekstraksi.csv"'},
+        content=content,
+        media_type=XLSX_TYPE if format == "xlsx" else "text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{safe_stem}-ekstraksi.{format}"',
+                 "Cache-Control": "no-store"},
     )
 
 

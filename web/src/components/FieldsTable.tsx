@@ -45,9 +45,13 @@ export function FieldsTable({ fields, labels, canReview, onEvidence, onEdit, onT
               <tr key={f.id}>
                 <td>
                   <div style={{ fontWeight: 600 }}>{label}</div>
-                  <div className="section-caption">{t("Page")} {f.page_num}</div>
+                  {(f.ocr_engine!=="conflict" || f.reviewed_by) &&
+                    <div className="section-caption">{t("Page")} {f.page_num}</div>}
+                  {f.ocr_engine==="narrative" && <div className="section-caption">{t("From a sentence")}</div>}
+                  {f.ocr_engine==="label" && <div className="section-caption">{t("From a label")}</div>}
                 </td>
-                <td>{shown ? <span className="field-value">{shown}</span> : <span className="field-empty">{t("Not found")}</span>}</td>
+                <td>{shown ? <span className="field-value">{shown}</span> :
+                  <span className="field-empty">{t(f.ocr_engine==="conflict" ? "Conflicting readings" : "Not found")}</span>}</td>
                 <td>
                   <span className={statusBadgeClass(f.status)}>{statusLabel(f.status)}</span>
                 </td>

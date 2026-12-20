@@ -1,4 +1,4 @@
-import { docTypeLabel } from "../labels";
+import { docTypeLabel, humanizeFieldName } from "../labels";
 import { t, locale, translatedLabel, unit } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { AgentRun, Calibration, Candidate, Performance, agentRequest } from "../api/agentic";
@@ -17,7 +17,7 @@ const words: Record<string, string> = {
   ambiguous_value: "Ambiguous value", model_missing: "Local model unavailable", blank: "Blank or unreadable page",
   budget: "Attempt limit reached", stagnation: "Retry did not improve the result",
   timeout: "Timed out", graph_error: "Processing stopped", conflict: "Conflicting readings",
-  recovered: "Candidate found", no_gain: "No improvement", tool_error: "Reader failed",
+  recovered: "Candidate found", no_gain: "No improvement", tool_error: "Reader failed", confirmed: "Same reading, review required",
   transient_error: "Temporary error", multiple_identities: "Multiple identity cards",
   region_pad: "Reread crop", region_contrast: "Adjust crop contrast",
   page_alternative: "Read in grayscale", local_visual: "Check with vision model",
@@ -106,7 +106,7 @@ function RunPanel({ token, user, documentId, versionId, field, onUse }: Props) {
         <ol>
           {run.pages.map(p => <li key={p.page}>{t("Page")} {p.page} · {label(p.engine)} · {label(p.language)}
             {p.baseline_region_reads > 0 && " · " + p.baseline_region_reads + (" " + t("initial retry"))}</li>)}
-          {run.history.map(h => <li key={h.iteration}>{label(h.plan.action)} {t("· page")} {h.plan.page} · {label(h.outcome)} · {ms(h.duration_ms)}</li>)}
+          {run.history.map(h => <li key={h.iteration}>{h.plan.field && humanizeFieldName(h.plan.field)+" · "}{label(h.plan.action)} {t("· page")} {h.plan.page} · {label(h.outcome)} · {ms(h.duration_ms)}</li>)}
         </ol>
       </details>
       {run.mode === "shadow" && <p className="section-caption">{t("Shadow results do not change document data.")}</p>}
@@ -115,14 +115,15 @@ function RunPanel({ token, user, documentId, versionId, field, onUse }: Props) {
           {fields ? t("Hide candidates") : t("Review candidates and original values")}
         </button>
       )}
-      {authorized && fields?.map((c, i) => (
+      {authorized && fields?.filter(c=>!field || c.field_name===field).map((c, i) => (
         <div className="agent-candidate" key={i}>
           <strong>{c.label} {t("· page")} {c.page}</strong>
           <span>{t("Original ·")} {c.raw}</span>
           <span>{t("Normalized ·")} {c.normalized ?? t("Uncertain")} {c.currency} · {label(c.status)}</span>
           {c.bbox && <span>{t("Page region ·")} {c.bbox.map(n => Math.round(n)).join(", ")}</span>}
-          {field === "nik" && c.field_name === field && onUse && c.normalized &&
-            ["region", "alternative"].includes(c.source) && c.status !== "conflicting" && (
+          {field && c.field_name === field && onUse && c.normalized &&
+            ((["region", "alternative"].includes(c.source) && c.status !== "conflicting") ||
+             (c.source === "structured" && c.status === "conflicting" && !!c.bbox)) && (
             <button className="btn btn-sm" type="button" onClick={() => onUse(c.normalized!)}>
               {t("Copy to draft for verification")}
             </button>

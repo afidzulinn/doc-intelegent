@@ -37,6 +37,49 @@ def evaluate(pair, read, *, actions=("region_pad", "region_contrast"), cancelled
                      reader=read, registry=registry, cancelled=cancelled)
 
 
+def general_pair(total="Rp5.OOO", *, digital=False):
+    page = PageInspectionResult(
+        1, "digital_text" if digital else "paddleocr_ppocrv5", 0.9 if digital else 0.,
+        full_text="Permohonan pembiayaan", words=[OCRWord(total, BOX)],
+        page_size=(200, 100), rendered_image=None if digital else np.zeros((100, 200, 3), dtype=np.uint8),
+    )
+    fields = {"total": (ExtractedFieldCandidate("total", total, "perlu_verifikasi", .4, 1, BOX), None),
+              "tenor": (ExtractedFieldCandidate("tenor", "l2 bulan", "perlu_verifikasi", .5, 1, [12, 52, 110, 80]), None)}
+    return ExtractedVersion(ClassificationResult("dokumen_umum", "confidential", .9), fields,
+                            [], "needs_review", {1: "dokumen_umum"}), [page]
+
+
+def test_financial_retries_are_bounded_independent_and_never_overwrite():
+    pair = general_pair()
+    values = {"total": "Rp5.000.000", "tenor": "12 bulan"}
+    result = evaluate(pair, lambda plan, *_: Reading(values[plan.field], .9), agentic_ocr_mode="assisted",
+                      actions=("region_pad", "region_contrast", "page_alternative", "local_visual"))
+    assert [r.plan.field for r in result.state.history] == ["total", "tenor"]
+    assert all(r.plan.action == "region_pad" for r in result.state.history)
+    assert result.state.decision.recovered == 2 and result.state.route == "human_review"
+    assert {c.field_name: c.raw for c in result.candidates} == values
+    assert all(v not in result.state.model_dump_json() for v in values.values())
+    apply_decision(pair[0], result.state)
+    assert pair[0].fields["total"][0].field_value == "Rp5.OOO"
+    assert pair[0].fields["tenor"][0].field_value == "l2 bulan"
+
+
+def test_financial_retries_respect_digital_pages_budgets_and_disagreement():
+    def read(*_):
+        return Reading("Rp5.000.000", .96)
+
+    assert not evaluate(general_pair(digital=True), read).state.history
+    assert not evaluate(general_pair(), read, agent_max_actions_per_document=0).state.history
+    pair = general_pair()
+    pair[0].fields["tenor"][0].region_reads = 1
+    assert not evaluate(pair, read, agent_max_actions_per_page=1).state.history
+    conflict = evaluate(general_pair("Rp7.000.000"), read)
+    assert conflict.state.decision.reason == "conflict" and conflict.candidates[0].status == "conflicting"
+    confirmed = evaluate(general_pair("Rp5.000.000"), read, agent_max_actions_per_page=1)
+    assert len(confirmed.state.history) == 1 and confirmed.state.history[0].outcome == "confirmed"
+    assert not confirmed.candidates and confirmed.state.decision.review_required
+
+
 def test_recovery_is_protected_and_never_autofills_identifier(monkeypatch, caplog):
     monkeypatch.setenv("LANGSMITH_TRACING", "true")
     doc, pages = fixture(contrast=True)

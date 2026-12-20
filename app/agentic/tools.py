@@ -12,6 +12,7 @@ import cv2
 import psutil
 
 from app.agentic.contracts import ActionPlan, Capability, Code
+from app.agentic.field_retry import FIELDS_BY_TYPE, needs_retry
 from app.agentic.observation import Workspace, valid_box
 from app.config import Settings
 from app.extractors import extract_ktp_fields
@@ -60,8 +61,9 @@ def capabilities(config: Settings) -> tuple[Capability, ...]:
         except (OSError, ValueError):
             reason = "model_missing"
     device = "gpu" if config.ocr_device == "gpu" else "cpu"
-    # Numeric-only routes require the digits, never infer a language from the alphabet.
-    result = [Capability(action=action, engine=engine.key, available=reason is None, reason=reason, device=device)
+    targets = ("nik", *(name for group in FIELDS_BY_TYPE.values() for name in group))
+    result = [Capability(action=action, engine=engine.key, available=reason is None, reason=reason, device=device,
+                         targets=targets if action.startswith("region") else ("nik",))
               for action in ("region_pad", "region_contrast", "page_alternative")]
     vlm_reason = "disabled"
     if config.agent_local_vlm_enabled and config.agent_local_vlm_port:
@@ -71,9 +73,17 @@ def capabilities(config: Settings) -> tuple[Capability, ...]:
     return tuple(result)
 
 
-def precondition(work: Workspace, cap: Capability, config: Settings) -> Code | None:
-    field = work.get("nik")
-    if not field or work.document.page_types.get(field.page_num) != "ktp":
+def precondition(work: Workspace, cap: Capability, config: Settings, name: str = "nik") -> Code | None:
+    field = work.get(name)
+    if not field:
+        return "incompatible"
+    kind = work.document.page_types.get(field.page_num)
+    if name == "nik" and kind != "ktp":
+        return "incompatible"
+    if name != "nik" and (
+        name not in FIELDS_BY_TYPE.get(kind, ()) or kind != work.document.classification.doc_type
+        or cap.action not in ("region_pad", "region_contrast") or not needs_retry(field)
+    ):
         return "incompatible"
     page = work.pages.get(field.page_num)
     if not page or not valid_box(page, field.bbox):

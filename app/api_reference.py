@@ -185,13 +185,14 @@ DELETE = operation(
     permission="doc:delete", errors=(404,),
 )
 EXPORT_DOCUMENT = operation(
-    "Dokumen", "Ekspor hasil ekstraksi dokumen sebagai JSON atau CSV",
-    "Mengunduh hasil ekstraksi dokumen terstruktur beserta bukti lokasi (halaman dan bbox) dalam format JSON atau CSV UTF-8. Nilai PII disamarkan otomatis kecuali akun memiliki izin pii:read_unmasked.",
+    "Dokumen", "Ekspor hasil ekstraksi dokumen sebagai JSON, CSV atau XLSX",
+    "Mengunduh hasil ekstraksi beserta halaman dan koordinat bukti. Nilai PII disamarkan otomatis kecuali akun memiliki izin pii:read_unmasked.",
     permission="doc:read",
     errors=(404, 422),
     response_content={
         "application/json": {"example": {"document_id": DOCUMENT_ID, "filename": "sertifikat-demo.pdf", "fields": []}},
         "text/csv": {"schema": {"type": "string", "format": "binary"}},
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {"schema": {"type": "string", "format": "binary"}},
     },
 )
 OPS_OVERVIEW = operation(

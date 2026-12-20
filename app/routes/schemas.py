@@ -25,6 +25,7 @@ class ReviewPatchRequest(BaseModel):
     target_type: str = Field(..., pattern="^(field|kk_member|doc_type)$", description="Jenis target yang diverifikasi.")
     target_id: str = Field(description="ID field atau anggota. Untuk doc_type, gunakan ID dokumen.")
     new_value: str = Field(description="Nilai field atau klasifikasi baru. Untuk kk_member, isi NIK 16 digit bila dikoreksi.")
+    mark_missing: bool = Field(False, description="Tolak usulan opsional dokumen umum. Kirim new_value kosong.")
     reason: str = Field(default="Verified against source document", min_length=3, description="Alasan verifikasi.")
     is_audit_sample: bool = Field(
         default=False,

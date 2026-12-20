@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app import api_reference
 from app.field_regions import ALWAYS_SENSITIVE, delete_template, list_lessons, slugify_label
 from app.page_views import StoredPage, load_stored_page
-from app.region_reading import is_usable_box
+from app.region_reading import absolute_box, is_usable_box
 from app.region_teaching import document_kind, field_label, insert_taught_field, read_box, record_lesson
 from app.routes.auth import CurrentPrincipal, require_perm
 from app.routes.dependencies import Database, FileStore
@@ -86,23 +86,26 @@ def teach_region(db_mgr: Database, file_store: FileStore, document_id: str, req:
     with db_mgr.principal_session(principal) as session:
         page = _page_or_error(session, file_store, principal, document_id, req.page_num)
         lock_review_version(session, document_id, page.version_id)
+        view = page.view()
+        box = absolute_box(view, bbox, margin=0)
         doc_kind = document_kind(session, document_id)
         existing = _existing_field(session, document_id, req)
         if existing is not None:
             field_name = existing.field_name
             label = req.label or field_label(doc_kind, field_name)
             review = ReviewPatchRequest(target_type="field", target_id=existing.id, new_value=value, reason="Ditandai di gambar halaman")
-            field = apply_field_review(session, document_id, review, principal)
+            field = apply_field_review(session, document_id, review, principal, file_store,
+                                       marked_source=(req.page_num, box))
         else:
             field_name, label = slugify_label(req.label or ""), (req.label or "").strip()
             field = insert_taught_field(
                 session, principal=principal, document_id=document_id, version_id=page.version_id, field_name=field_name, value=value, page_num=req.page_num,
-                sensitive=page.is_identity or field_name in ALWAYS_SENSITIVE,
+                sensitive=page.is_identity or field_name in ALWAYS_SENSITIVE, bbox=box,
             )
             hold_after_review(session, document_id)
         lesson_id = record_lesson(
             session, principal=principal, document_id=document_id, doc_kind=doc_kind, field_name=field_name, label=label,
-            view=page.view(), bbox_rel=bbox, source="digambar",
+            view=view, bbox_rel=bbox, source="digambar",
         )
     db_mgr.record_audit_event(
         actor_id=principal.user_id, action="document.teach_region", tenant_id=principal.tenant_id, document_id=document_id,

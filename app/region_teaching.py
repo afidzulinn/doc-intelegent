@@ -10,6 +10,7 @@ Nothing here retrains a model. The lessons are rules stored in `field_regions`.
 
 from __future__ import annotations
 
+import json
 import uuid
 from typing import Any
 
@@ -62,7 +63,8 @@ def read_box(view: PageView, bbox_rel: Box, doc_kind: str, field_name: str | Non
 
 
 def insert_taught_field(
-    session: Session, *, principal: Principal, document_id: str, version_id: str, field_name: str, value: str, page_num: int, sensitive: bool
+    session: Session, *, principal: Principal, document_id: str, version_id: str, field_name: str, value: str,
+    page_num: int, sensitive: bool, bbox: Box,
 ) -> dict[str, Any]:
     """Add a value for a field the document did not have yet, already confirmed by the person who pointed at it.
 
@@ -74,15 +76,16 @@ def insert_taught_field(
             """
             INSERT INTO extracted_fields
               (id, document_id, version_id, tenant_id, is_active, is_sensitive, field_name, field_value, status, confidence,
-               page_num, evidence_snippet, reviewed_by, reviewed_at, schema_version, ocr_engine)
+               page_num, bbox_json, evidence_snippet, reviewed_by, reviewed_at, schema_version, ocr_engine)
             VALUES (:id, :doc, :ver, :tenant, true, :sensitive, :name, :value, 'ditemukan', 1.0,
-                    :page, 'Ditandai petugas di gambar halaman', :uid, now(), :schema, 'petugas')
+                    :page, CAST(:bbox AS jsonb), 'Ditandai petugas di gambar halaman', :uid, now(), :schema, 'petugas')
             """
         ),
         {"id": field_id, "doc": document_id, "ver": version_id, "tenant": principal.tenant_id, "name": field_name, "value": value,
-         "sensitive": sensitive, "page": page_num, "uid": principal.user_id, "schema": REGION_SCHEMA_VERSION},
+         "sensitive": sensitive, "page": page_num, "bbox": json.dumps(bbox), "uid": principal.user_id, "schema": REGION_SCHEMA_VERSION},
     )
-    return {"id": field_id, "field_name": field_name, "field_value": value, "status": "ditemukan", "page_num": page_num, "reviewed_by": principal.user_id}
+    return {"id": field_id, "field_name": field_name, "field_value": value, "status": "ditemukan",
+            "page_num": page_num, "bbox": bbox, "reviewed_by": principal.user_id}
 
 
 def record_lesson(
@@ -109,12 +112,15 @@ def learn_from_correction(db: DatabaseManager, store: EncryptedFileStore, princi
     try:
         with db.principal_session(principal) as session:
             field = session.execute(
-                text("SELECT field_name, field_value, page_num FROM extracted_fields WHERE id = :f AND document_id = :d AND is_active"),
+                text("SELECT field_name, field_value, page_num, ocr_engine FROM extracted_fields WHERE id = :f AND document_id = :d AND is_active"),
                 {"f": field_id, "d": document_id},
             ).one_or_none()
             if field is None or not field.field_value:
                 return None
             doc_kind = document_kind(session, document_id)
+            if doc_kind == "dokumen_umum" and field.ocr_engine in {"label", "narrative", "qwen-vl", "conflict"}:
+                # Confirming a variable-length sentence does not teach a fixed layout for unrelated files.
+                return None
             drawn = session.execute(
                 text("SELECT 1 FROM field_regions WHERE doc_kind = :k AND field_name = :n AND source = 'digambar'"), {"k": doc_kind, "n": field.field_name}
             ).one_or_none()

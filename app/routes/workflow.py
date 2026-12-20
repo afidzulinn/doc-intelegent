@@ -9,6 +9,7 @@ from app.routes.auth import CurrentPrincipal, require_perm
 from app.routes.dependencies import Database
 from app.workflow import actions
 from app.workflow.policy import Kind, Rule, lookup, save
+from app.structured.general import EXTRA_FIELDS
 from app.structured.v1 import mapping, MEMBER_COLUMNS
 from app.structured.results import approved, correct_member
 
@@ -22,7 +23,10 @@ def read_rule(kind: Kind, db: Database, principal: CurrentPrincipal) -> dict:
     require_perm(principal, "doc:read")
     with db.principal_session(principal) as session:
         rule, revision = lookup(session, kind)
-    return {"kind": kind, "policy": rule, "revision": revision, "mapping": mapping(kind),
+    schema = mapping(kind)
+    if kind == "dokumen_umum" and schema:
+        schema["additional"] = EXTRA_FIELDS
+    return {"kind": kind, "policy": rule, "revision": revision, "mapping": schema,
             "review_locked": settings.review_locked, "qwen_enabled": settings.qwen_vl_enabled,
             "enabled": settings.workflow_enabled, "mode": settings.agent_mode, "engine": settings.ocr_engine}
 
@@ -56,6 +60,15 @@ def result(document_id: str, db: Database, principal: CurrentPrincipal) -> dict:
                               {"id": document_id}).one_or_none()
         if not doc:
             raise HTTPException(404, "Dokumen tidak ditemukan.")
+        if doc.status in {"queued", "processing"}:
+            progress = session.execute(text("""
+                SELECT count(*) AS pages, count(*) FILTER (WHERE p.status='completed') AS completed,
+                       count(*) FILTER (WHERE p.extraction_method='digital_text') AS digital,
+                       count(*) FILTER (WHERE p.extraction_method='paddleocr_ppocrv5') AS ocr
+                FROM documents d JOIN document_versions v ON v.document_id=d.id AND v.version_num=d.current_version_num
+                JOIN document_pages p ON p.version_id=v.id WHERE d.id=:id
+            """), {"id": document_id}).mappings().one()
+            return {"status": doc.status, "run": None, "progress": dict(progress)}
         row = actions.find(session, document_id)
         current = row and row.version_num == row.current_version_num and row.version_id == doc.active_version_id
         return {"status": doc.status, "run": actions.describe(session, row) if current else None}
