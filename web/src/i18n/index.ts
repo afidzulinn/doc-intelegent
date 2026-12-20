@@ -6,9 +6,9 @@ const preference = "docintel_language";
 
 function initialLanguage(): Language {
   try {
-    return localStorage.getItem(preference) === "id" ? "id" : "en";
+    return localStorage.getItem(preference) === "en" ? "en" : "id";
   } catch {
-    return "en";
+    return "id";
   }
 }
 

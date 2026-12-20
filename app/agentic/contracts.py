@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -26,6 +26,7 @@ Code = Literal[
     "unverified_candidate", "ambiguous_value", "budget", "timeout", "cancelled", "stagnation",
     "validated", "tool_error", "graph_error", "transient_error", "no_gain", "recovered",
     "policy_unapproved", "multiple_identities", "no_pages", "invalid_value", "unsupported_charset", "confirmed",
+    "oversized_region", "small_region", "low_score", "new_strategy", "retry_transient",
 ]
 Engine = Literal["ppocrv5_mobile", "ppocrv6_small", "ppocrv6_medium", "ocria_nano", "pdf_text_layer", "paddleocr_vl_1_6", "unavailable"]
 
@@ -68,7 +69,7 @@ class Capability(Contract):
     device: Literal["cpu", "gpu", "loopback"]
     languages: tuple[Language, ...] = ()
     target: Literal["nik"] = "nik"
-    targets: tuple[RetryField, ...] = ("nik",)
+    targets: tuple[RetryField, ...] = get_args(RetryField)
 
 
 class ActionPlan(Contract):
@@ -77,6 +78,7 @@ class ActionPlan(Contract):
     field: RetryField = "nik"
     fingerprint: str = Field(pattern="^[0-9a-f]{64}$")
     reasons: tuple[Code, ...]
+    area_ratio: float | None = Field(None, gt=0, le=1)
 
 
 class ReflectionRecord(Contract):

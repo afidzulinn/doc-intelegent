@@ -236,7 +236,7 @@ def apply_field_review(
             "audit": bool(req.is_audit_sample),
         },
     )
-    record_training_label(
+    label = record_training_label(
         s,
         tenant_id=principal.tenant_id,
         document_id=document_id,
@@ -253,6 +253,9 @@ def apply_field_review(
         is_audit_sample=bool(req.is_audit_sample),
         created_by=principal.user_id,
     )
+    if not marked_source:
+        from app.learning.retry_rewards import record_retry
+        record_retry(s, store, principal, document_id, row, label, value)
 
     _mark_ready_if_verification_complete(s, document_id)
 

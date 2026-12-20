@@ -6,6 +6,7 @@ import difflib
 from dataclasses import replace
 from pathlib import Path
 
+import fitz
 from fastapi.testclient import TestClient
 
 from app.api import create_app
@@ -14,11 +15,25 @@ from app.db import DatabaseManager
 from app.ingest import IngestService
 from app.ingest_worker import IngestWorker
 from app.ocr import OCRWord
-from app.page_views import load_stored_page
+from app.page_views import StoredPage, load_stored_page
 from app.region_reading import PageView, anchor_for, anchor_matches, find_value_box, read_region, relative_box
 from app.security import EncryptedFileStore, Principal, create_access_token
 
 PERMS = ["doc:read", "doc:review", "confidential:read", "pii:read_sensitive", "pii:read_unmasked"]
+
+
+def test_no_highlight_when_image_and_reading_frames_differ() -> None:
+    with fitz.open() as pdf:
+        sheet = pdf.new_page(width=320, height=200)
+        page = StoredPage("sample", "dokumen_umum", "internal", "v1", 1, False,
+                          pdf.tobytes(), "application/pdf", 0, [])
+        assert page.reading_image()[1] is None
+        assert replace(page, reading_size=(200, 320)).reading_image()[1] is None
+        assert replace(page, reading_size=(320, 200)).reading_image()[1] == (320, 200)
+        sheet.set_rotation(90)
+        png, size = replace(page, raw=pdf.tobytes(), reading_size=(200, 320)).reading_image()
+        assert png.startswith(b"\x89PNG") and size is None
+    assert replace(page, doc_type="npwp").is_identity
 
 
 def _view() -> PageView:
@@ -81,6 +96,11 @@ def test_a_drawn_box_teaches_later_documents_of_the_same_kind(pg_db: DatabaseMan
     assert image.status_code == 200 and image.content.startswith(b"\x89PNG")
     with pg_db.principal_session(principal) as session:
         view = load_stored_page(session, store, first, 1).view()
+    assert image.headers["cache-control"] == "no-store"
+    assert tuple(float(image.headers["x-reading-" + k]) for k in ("width", "height")) == view.size
+    stale = client.get(f"/api/v1/documents/{first}/pages/1/reading-image", headers=headers,
+                       params={"version_id": "stale"})
+    assert stale.status_code == 409
     port_words = [w for w in view.words if w.text in ("Tanjung", "Priok")]
     box = relative_box(view, [min(w.bbox[0] for w in port_words), min(w.bbox[1] for w in port_words), max(w.bbox[2] for w in port_words), max(w.bbox[3] for w in port_words)])
 

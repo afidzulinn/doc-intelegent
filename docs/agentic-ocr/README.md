@@ -1,5 +1,7 @@
 # Laporan implementasi OCR adaptif
 
+Pembaruan 20 Desember 2026 tersedia di [Alur dokumen umum dan evaluasi pembacaan ulang](alur-dokumen-umum.md). Bagian di bawah mendokumentasikan versi awal yang diuji pada 16 Desember.
+
 16 Desember 2026 · DocIntel Lokal · Indonesia Eximbank
 
 ## 1. Ringkasan eksekutif

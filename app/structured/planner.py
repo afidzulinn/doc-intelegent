@@ -25,6 +25,7 @@ class Plan:
     rejected: int = 0
     added: int = 0
     conflicts: list[ProtectedCandidate] = field(default_factory=list, repr=False)
+    unreadable_totals: list[Evidence] = field(default_factory=list, repr=False)
 
     def report(self, enabled: bool) -> dict:
         return {"version": VERSION, "model": MODEL if enabled else None, "pages": self.calls,
@@ -62,6 +63,8 @@ def plan_pages(pages: list[PageInspectionResult], config: Settings, cancelled: C
                 plan.proposals.append((kind, key, ev, origin))
                 entry["labels" if origin == "label" else "narrative"] += 1
             plan.rejected += local.rejected
+            plan.unreadable_totals.extend(local.unreadable_totals)
+            entry["unreadable_totals"] = len(local.unreadable_totals)
             entry["limited"] = local.limited
         plan.calls.append(entry)
         if not config.qwen_vl_enabled:
@@ -143,6 +146,18 @@ def apply_plan(plan: Plan, document: ExtractedVersion, pages: list[PageInspectio
             plan.rejected += 1
             continue
         grouped.setdefault((key, member.row_index if member else None), []).append((member, evidence, origin))
+
+    if (document.classification.doc_type == "dokumen_umum" and "total" not in document.fields
+            and ("total", None) not in grouped and len(plan.unreadable_totals) == 1):
+        anchor = plan.unreadable_totals[0]
+        crop = _save_crop(store, prefix, f"unread_total_p{anchor.page}", by_number[anchor.page].rendered_image, anchor.box)
+        document.fields["total"] = (ExtractedFieldCandidate(
+            "total", None, "perlu_verifikasi", anchor.score, anchor.page, bbox=anchor.box,
+            is_sensitive=True, schema_version=VERSION, ocr_engine="label",
+        ), crop)
+        document.status = "needs_review"
+        if document.classification.sensitivity == "general":
+            document.classification.sensitivity = "confidential"
 
     for (key, _), candidates in grouped.items():
         if document.classification.doc_type == "dokumen_umum":

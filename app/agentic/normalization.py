@@ -90,6 +90,7 @@ class ProtectedCandidate(BaseModel):
     source: Literal["label", "region", "alternative", "visual", "structured"] = "label"
     status: Literal["extracted", "ambiguous", "requires_review", "conflicting"]
     score: float | None = Field(None, ge=0, le=1, allow_inf_nan=False)
+    attempt: int | None = Field(None, ge=1)
 
 
 def canonical_fields(page: CanonicalPage) -> list[ProtectedCandidate]:

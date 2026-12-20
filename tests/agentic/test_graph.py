@@ -80,6 +80,42 @@ def test_financial_retries_respect_digital_pages_budgets_and_disagreement():
     assert not confirmed.candidates and confirmed.state.decision.review_required
 
 
+def test_memory_prefers_a_new_crop_then_allows_one_transient_retry():
+    def offline(*_):
+        raise ConnectionError
+    config = dict(agent_max_no_improvement_rounds=5, agent_max_refinement_rounds=5,
+                  agent_max_region_retries_per_field=5)
+    result = evaluate(fixture(), offline, **config)
+    steps = result.state.history
+    assert [s.plan.action for s in steps] == ["region_pad", "region_contrast"] * 2
+    assert "new_strategy" in steps[1].plan.reasons and "retry_transient" in steps[2].plan.reasons
+    assert all(s.plan.area_ratio == pytest.approx((98 * 23) / (160 * 60)) for s in steps)
+    assert all(s.outcome == "transient_error" for s in steps)
+    assert result.state.decision.review_required
+
+
+@pytest.mark.parametrize(("box", "reason"), [([0, 0, 160, 59], "oversized_region"), ([4, 5, 8, 7], "small_region")])
+def test_bad_anchor_never_falls_through_to_full_page_ocr(box, reason):
+    pair = fixture()
+    pair[0].fields["nik"][0].bbox = box
+    result = evaluate(pair, lambda *_: pytest.fail(), actions=("region_pad", "page_alternative"))
+    assert reason in result.state.excluded and not result.state.history
+
+
+def test_capability_restriction_and_crop_label_must_match_target():
+    from app.agentic.field_retry import validate_crop
+    assert validate_crop("total", "Total: Rp1.000.000") == "Rp1.000.000"
+    assert validate_crop("total", "Nomor surat: 75000") is None
+    assert validate_crop("total", "Total: Rp7.OOO") is None
+    assert validate_crop("total", "Total: 100\nTotal: 200") is None
+    only_nik = Capability(action="region_pad", engine="ppocrv5_mobile", device="cpu",
+                          targets=("nik",), available=True)
+    no_read = run_agent(*general_pair(), tenant_id="t", document_id="d", version_id="v",
+                        config=Settings(_env_file=None,agentic_ocr_enabled=True,ocr_device="cpu"),
+                        reader=lambda *_: pytest.fail(), registry=(only_nik,))
+    assert not no_read.state.history and "incompatible" in no_read.state.excluded
+
+
 def test_recovery_is_protected_and_never_autofills_identifier(monkeypatch, caplog):
     monkeypatch.setenv("LANGSMITH_TRACING", "true")
     doc, pages = fixture(contrast=True)

@@ -2,7 +2,7 @@
 
 18 Desember 2026 · DocIntel · Kontrak `structured-1`
 
-DocIntel memakai **Qwen3-VL-4B-Instruct** untuk mengusulkan isian dari teks dan gambar. Aplikasi menetapkan nama kolom terlebih dahulu. Petugas memeriksa bukti sebelum versi tersebut tersedia bagi sistem penerima. Unduh [kamus 64 kolom](kolom-dokumen.csv) untuk menelusuri sumber setiap nilai.
+DocIntel dapat memakai **Qwen3-VL-4B-Instruct** untuk mengusulkan isian dari teks dan gambar. Aplikasi menetapkan nama kolom terlebih dahulu. Petugas memeriksa bukti sebelum versi tersebut tersedia bagi sistem penerima. Unduh [kamus 64 kolom](kolom-dokumen.csv) untuk menelusuri sumber setiap nilai. Alur verifikasi wajib juga dapat memakai [aturan dokumen umum dan pembacaan ulang selektif](agentic-ocr/alur-dokumen-umum.md) tanpa Qwen.
 
 ## Mulai dengan Docker
 
@@ -38,16 +38,17 @@ flowchart LR
     B --> D[PaddleOCR dan gambar]
     C --> E[Identifikasi jenis dan pilih skema]
     D --> E
-    E --> F[Qwen lokal]
-    E --> G[Ekstraktor khusus]
+    E --> G[Ekstraktor khusus dan aturan lokal]
+    G --> F[Qwen lokal bila aktif]
     F --> H[Pencocokan bukti]
     G --> H
-    H --> I[Validasi dan tinjauan]
+    H --> K[Periksa bukti dan baca ulang area bila perlu]
+    K --> I[Validasi dan tinjauan]
     I -->|Disetujui| J[View PostgreSQL dan API]
     I -->|Koreksi| H
 ```
 
-Orkestrator membaca halaman lebih dulu. Qwen menerima teks digital atau gambar beserta teks OCR dan daftar isian yang diizinkan. Profil ini memakai keluaran JSON terkendali. Integrasi berjalan sebelum penggabungan dengan hasil ekstraktor khusus. Pemilihan jalur awal, kebijakan verifikasi dan penyerahan akhir tetap dikendalikan aplikasi. Pemeriksaan NIK adaptif LangGraph merupakan langkah terpisah.
+Orkestrator membaca halaman, menjalankan ekstraktor khusus, lalu memakai klasifikasi halaman untuk memilih usulan tambahan. Jika aktif, Qwen menerima teks digital atau gambar beserta teks OCR dan daftar isian yang diizinkan. Profil ini memakai keluaran JSON terkendali. Anggaran halaman menghitung panggilan model. Halaman kosong atau jenis halaman yang tidak cocok dilewati. LangGraph kemudian memeriksa kemungkinan pembacaan ulang pada area yang didukung. Aplikasi mengendalikan verifikasi dan penyerahan akhir.
 
 Setiap usulan harus cocok dengan kata-kata sumber, berada pada satu baris dan mempunyai lokasi yang sah. Nama berulang dapat dipasangkan dengan label kepala keluarga bila lokasinya unik. Kolom anggota hanya bisa diisi untuk satu baris yang sudah ditemukan oleh pembaca KK. Usulan yang meragukan, berulang atau tanpa bukti disisihkan. Nilai yang sudah ada dipertahankan. Model tidak menerima wewenang menulis SQL, menghasilkan nomor identitas, atau menyetujui hasil. Skor berasal dari pembacaan sumber. Skor tersebut belum dikalibrasi sebagai probabilitas kebenaran.
 

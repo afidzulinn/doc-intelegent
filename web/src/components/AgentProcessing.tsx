@@ -20,6 +20,11 @@ const words: Record<string, string> = {
   recovered: "Candidate found", no_gain: "No improvement", tool_error: "Reader failed", confirmed: "Same reading, review required",
   transient_error: "Temporary error", multiple_identities: "Multiple identity cards",
   region_pad: "Reread crop", region_contrast: "Adjust crop contrast",
+  oversized_region: "Region exceeds the area limit", small_region: "Region is too small",
+  low_score: "Low reader score", low_contrast: "Low contrast",
+  new_strategy: "Changed strategy after an earlier attempt", retry_transient: "Retry after temporary failure",
+  previous_attempt: "Already tried", no_region: "No usable region", digital_page: "Digital page",
+  missing_image: "Missing image", memory_limit: "Memory limit reached", disabled: "Disabled",
   page_alternative: "Read in grayscale", local_visual: "Check with vision model",
   request_copy: "Request a new copy", unreadable: "Unreadable", reject: "Reject result",
   conflicting: "Different", ambiguous: "Ambiguous", extracted: "Detected", requires_review: "Needs verification",
@@ -27,6 +32,8 @@ const words: Record<string, string> = {
 };
 const label = (code: string) => translatedLabel(words[code]) ?? docTypeLabel(code).replaceAll("_", " ");
 const ms = (n: number | null) => n == null ? t("Not measured") : n.toLocaleString(locale(), { maximumFractionDigits: 1 }) + " ms";
+const area = (ratio?: number | null) => ratio == null ? "" : " · " +
+  t("{0} of the page", ratio.toLocaleString(locale(), {style:"percent", maximumSignificantDigits:3}));
 
 interface Props {
   token: string;
@@ -106,8 +113,13 @@ function RunPanel({ token, user, documentId, versionId, field, onUse }: Props) {
         <ol>
           {run.pages.map(p => <li key={p.page}>{t("Page")} {p.page} · {label(p.engine)} · {label(p.language)}
             {p.baseline_region_reads > 0 && " · " + p.baseline_region_reads + (" " + t("initial retry"))}</li>)}
-          {run.history.map(h => <li key={h.iteration}>{h.plan.field && humanizeFieldName(h.plan.field)+" · "}{label(h.plan.action)} {t("· page")} {h.plan.page} · {label(h.outcome)} · {ms(h.duration_ms)}</li>)}
+          {run.history.map(h => <li key={h.iteration}>
+            {h.plan.field && humanizeFieldName(h.plan.field)+" · "}{label(h.plan.action)} {t("· page")} {h.plan.page}
+            {area(h.plan.area_ratio)} · {label(h.outcome)} · {ms(h.duration_ms)}
+            {!!h.plan.reasons?.length && <div className="section-caption">{h.plan.reasons.map(label).join(" · ")}</div>}
+          </li>)}
         </ol>
+        {!!run.excluded?.length && <p className="section-caption">{t("Why actions were skipped")} · {run.excluded.map(label).join(" · ")}</p>}
       </details>
       {run.mode === "shadow" && <p className="section-caption">{t("Shadow results do not change document data.")}</p>}
       {authorized && run.has_candidates && (
@@ -178,7 +190,18 @@ export function AgentMonitor({token}: {token: string}) {
           ))}</tbody>
         </table>
       </div>
-      {stats.actions.map((a, i) => <p key={i}>{label(a.mode)} · {label(a.action)} · {a.recovered} {t("candidates from")} {a.attempts} {t("attempts")}</p>)}
+      {stats.actions.map((a, i) => <p key={i}>{label(a.mode)} · {label(a.action)} · {a.recovered} {t("candidates from")} {a.attempts} {t("attempts")}{area(a.mean_area_ratio)}</p>)}
+      {stats.feedback && <details>
+        <summary>{t("Reviewed first attempts")} · {stats.feedback.policy}</summary>
+        <p>{t("Only approved training examples count. Recommendations are for offline testing only.")}</p>
+        {stats.feedback.status==="insufficient_data" && <p>{t("Insufficient evidence to recommend a change.")}</p>}
+        {stats.feedback.contexts.map((context,i)=><div key={i}>
+          <strong>{docTypeLabel(context.kind)} · {humanizeFieldName(context.field)} · {label(context.engine)}
+            {context.low_contrast && " · "+t("Low contrast")}</strong>
+          {context.actions.map(a=><p key={a.action}>{label(a.action)} · {t("{0} of {1} matched the reviewer",a.matches,a.observations)}</p>)}
+          {context.candidate_for_test && <p>{t("Test offline")} · {label(context.candidate_for_test)}</p>}
+        </div>)}
+      </details>}
       <p className="section-caption">{t("Calibration pending approval.")} {audit.reviewed} {t("values reviewed.")} {audit.audited
         ? audit.changed + (" " + t("of") + " ") + audit.audited + (" " + t("automatically accepted values were corrected during audit."))
         : t("No audit sample of automatically accepted values yet.")}</p>

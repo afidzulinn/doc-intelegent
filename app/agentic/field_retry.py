@@ -41,6 +41,14 @@ def validated(field: str, raw: str | None) -> str | None:
     return None
 
 
+def validate_crop(name: str, raw: str) -> str | None:
+    result = validated(name, raw)
+    if result is not None or name not in FIELDS_BY_TYPE["dokumen_umum"]:
+        return result
+    from app.structured.general import labelled_value
+    return validated(name, labelled_value(name, raw))
+
+
 def needs_retry(item: ExtractedFieldCandidate) -> bool:
     # Verification alone is not a reason to pay for OCR on every well-formed field.
     return item.status == "perlu_verifikasi" and bool(item.bbox) and (

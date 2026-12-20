@@ -45,6 +45,7 @@ export function StructuredReport({trace}:{trace:StructuredTrace}) {
     {trace.pages.map(p=><div className="wf-page" key={p.page}>
       <span>{t("P.")} {p.page}
         {p.labels!=null && <><br/>{t("{0} from labels · {1} from sentences",p.labels,p.narrative??0)}</>}
+        {!!p.unreadable_totals && <><br/>{t("Check the amount on the source page.")}</>}
         {p.input && <><br/>{t(p.input==="vision" ? "Image and text" : "Text input")}</>}</span>
       <b>{t(states[p.state] ?? p.state)}</b>
       {p.ms!=null && <span>{(p.ms/1000).toFixed(1)} s</span>}

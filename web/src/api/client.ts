@@ -15,6 +15,7 @@ export interface UserProfile {
 export interface DocumentSummary {
   document_id: string;
   filename: string;
+  created_at?: string;
   mime_type: string;
   doc_type: string;
   sensitivity: string;

@@ -68,14 +68,22 @@ def capabilities(config: Settings) -> tuple[Capability, ...]:
     vlm_reason = "disabled"
     if config.agent_local_vlm_enabled and config.agent_local_vlm_port:
         vlm_reason = None if resolve_vlm_artifacts().installed else "model_missing"
-    result.append(Capability(action="local_visual", engine="paddleocr_vl_1_6", device="loopback",
+    result.append(Capability(action="local_visual", engine="paddleocr_vl_1_6", device="loopback", targets=("nik",),
                              available=vlm_reason is None, reason=vlm_reason))
     return tuple(result)
 
 
+def region_ratio(page: PageInspectionResult, box: list[float] | None) -> float | None:
+    if not box or not page.page_size or not valid_box(page, box):
+        return None
+    width, height = page.page_size
+    x1, y1, x2, y2 = box
+    return (x2-x1)*(y2-y1) / (width*height)
+
+
 def precondition(work: Workspace, cap: Capability, config: Settings, name: str = "nik") -> Code | None:
     field = work.get(name)
-    if not field:
+    if not field or name not in cap.targets:
         return "incompatible"
     kind = work.document.page_types.get(field.page_num)
     if name == "nik" and kind != "ktp":
@@ -86,12 +94,21 @@ def precondition(work: Workspace, cap: Capability, config: Settings, name: str =
     ):
         return "incompatible"
     page = work.pages.get(field.page_num)
-    if not page or not valid_box(page, field.bbox):
+    if not page or not field.bbox or not (area := region_ratio(page, field.bbox)):
         return "no_region"
     if page.extraction_method == "digital_text":
         return "digital_page"
     if page.rendered_image is None:
         return "missing_image"
+    if page.page_size != (page.rendered_image.shape[1], page.rendered_image.shape[0]):
+        return "no_region"
+    # AgenticOCR penalizes regions over 85%. Here they are ineligible for a field retry.
+    # Refuse a full-page fallback as well when the only anchor is this unreliable.
+    x1, y1, x2, y2 = map(round, field.bbox)
+    if area > .85 or (x2-x1)*(y2-y1) > 2_000_000:
+        return "oversized_region"
+    if min(x2-x1, y2-y1) < 8:
+        return "small_region"
     if not cap.available:
         return cap.reason or "disabled"
     if cap.languages:

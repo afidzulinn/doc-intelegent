@@ -29,9 +29,13 @@ Jalankan perintah sesuai tabel di atas dari folder proyek. Mode `auto` memeriksa
 
 Deteksi diulang setiap kali peluncur dijalankan. Perintah langsung `docker compose -f compose.local.yaml up -d --build --wait` tetap tersedia untuk CPU. Lihat [mode perangkat dan instalasi luring](docs/workflow/README.md#pemilihan-gpu-dan-cpu).
 
-Buka [Agentic OCR](http://127.0.0.1:8787/#/alur) langsung tanpa login. Dashboard dibuka dalam bahasa Inggris. Pilih **ID** untuk bahasa Indonesia atau **EN** untuk kembali ke bahasa Inggris. Browser menyimpan pilihan ini.
+Buka [Proses dokumen](http://127.0.0.1:8787/#/alur) langsung tanpa login. Bahasa awal adalah Indonesia. Pilihan **EN** atau **ID** sebelumnya tetap tersimpan di peramban.
 
-Dalam bahasa Indonesia, pilih **Proses berkas**, atur validasi dan tujuan di **Aturan**, lalu unggah dokumen di tab **Dokumen**. Buka **Format yang didukung** untuk memeriksa ketentuan berkas. Periksa jejak dan setujui pengecualian sebelum membuka **Keluaran**. Lihat [panduan Docker dan API](docs/workflow/README.md). Akses operator bersama mencakup data sensitif. Gunakan hanya di komputer tepercaya melalui loopback.
+1. Pilih **Pilih berkas** atau lepaskan satu dokumen di area unggah. Berkas lama dapat dicari di **Dokumen terbaru**.
+2. Saat status **Perlu diperiksa**, buka dokumen dan cocokkan isian dengan sumber. Jika benar, pilih **Sesuai dengan sumber**. Jika keliru, perbaiki nilainya lalu pilih **Simpan koreksi**.
+3. Periksa seluruh hasil, centang konfirmasi dan pilih **Setujui dan teruskan** jika tersedia. Saat status **Siap diunduh**, pilih Excel, CSV atau JSON lalu **Unduh hasil**.
+
+Gunakan **Detail lengkap** untuk menandai bagian halaman, memeriksa anggota KK atau mengganti versi. Aturan, jejak, simulasi dan antrean keluaran tersedia di [Studio alur](http://127.0.0.1:8787/#/alur/studio). Lihat [panduan Docker dan API](docs/workflow/README.md). Akses operator bersama mencakup data sensitif. Gunakan hanya di komputer tepercaya melalui loopback.
 
 Untuk meninjau proyek tanpa menjalankan server, buka [peta kode dan lima diagram Archify](docs/workflow/index.html) atau [kanvas simulasi](docs/workflow/studio.html) sebagai berkas lokal. [Presentasi V.3](docs/workflow/OCR-benchmark-datauji-Eximbank-V.3.pptx) dan [versi PDF](docs/workflow/OCR-benchmark-datauji-Eximbank-V.3.pdf) memisahkan keputusan per dokumen, evaluasi model, pengukuran, dan proyeksi kapasitas.
 
@@ -82,7 +86,7 @@ Klik **Terapkan dan mulai ulang**. Server memulai ulang sendiri di terminal yang
 | Bundel campuran dalam satu PDF | Setiap halaman dikenali sendiri. Satu halaman KTP atau KK membuat seluruh berkas menjadi data pribadi. |
 | Berkas kosong atau tidak terbaca | Ditahan dengan status perlu dicek. |
 
-Dashboard menerima PDF digital atau pindai, JPEG, PNG statis, WebP statis, TIFF satu atau banyak halaman, DOCX dan XLSX. Untuk memeriksa hasil per halaman, buka **Documents > Preview pages** atau **Dokumen > Pratinjau halaman**. TIFF lama yang sebelumnya terbaca satu halaman perlu diunggah kembali sebagai versi baru.
+Dashboard menerima PDF digital atau pindai, JPEG, PNG statis, WebP statis, TIFF satu atau banyak halaman, DOCX dan XLSX. Untuk memeriksa hasil per halaman, buka **Document archive > Preview pages** atau **Arsip dokumen > Pratinjau halaman**. TIFF lama yang sebelumnya terbaca satu halaman perlu diunggah kembali sebagai versi baru.
 
 Teks dan tabel Office dikonversi ke PDF lokal. Jika gambar, tanda tangan, grafik atau tata letak penting, unggah PDF yang diekspor dari aplikasi sumber. Lihat [batas konversi](docs/workflow/README.md#format-dan-pratinjau).
 
@@ -160,16 +164,17 @@ Daftar field lengkap ada di `GET /api/v1/certificate-schemas`. Skemanya didefini
 
 | Halaman | Isi |
 | --- | --- |
+| **Proses dokumen** | Unggah, cari, periksa isian dan unduh hasil. |
+| **Arsip dokumen** | Pratinjau halaman, penandaan nilai, koreksi lanjutan dan penggantian versi. |
+| **Antrean tinjauan** | Antrean pemeriksaan dan pengecekan sampel. |
 | **Ringkasan** | Jumlah dokumen, status antrean dan kapasitas pemrosesan. |
-| **Dokumen** | Unggahan, hasil baca, pratinjau per halaman, bukti nilai, koreksi dan penggantian versi. |
-| **Tinjauan dan audit** | Antrean pemeriksaan dan pengecekan sampel. |
-| **AutoML dan model** | Pemantauan mutu, simulasi dan status model. |
-| **Agentic OCR** | Kanvas alur, simulasi, aturan, jejak pemrosesan dan antrean keluaran. |
+| **Studio alur** | Kanvas alur, simulasi, aturan, jejak pemrosesan dan antrean keluaran. |
+| **Model dan mutu** | Pemantauan mutu, simulasi dan status model. |
 
 ## Batasan yang perlu diketahui
 
 - **Dokumen tanpa skema khusus** dapat menghasilkan teks, pasangan label dan nilai, serta tabel. Periksa kelengkapan dan makna setiap isian sebelum menggunakannya.
-- **Ekspor tersedia dalam JSON dan CSV.** Di alur Agentic OCR, unduh setelah versi aktif disetujui. XLSX hanya tersedia sebagai masukan.
+- **Ekspor tersedia dalam XLSX, CSV dan JSON.** Di alur Agentic OCR, unduh setelah versi aktif disetujui.
 - **Angka kinerja berasal dari laptop RTX 3050 4 GB dan data contoh.** Angka itu belum mewakili server dan dokumen produksi.
 - **Dokumen lama tidak diklasifikasi ulang** saat aturan berubah. Unggah ulang berkasnya agar aturan baru berlaku.
 - **Berkas DOCX dan XLSX asli tidak disimpan.** Yang disimpan adalah PDF hasil konversinya.

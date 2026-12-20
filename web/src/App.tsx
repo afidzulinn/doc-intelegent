@@ -8,41 +8,48 @@ const FlowPage = lazy(() => import("./pages/FlowPage").then(m => ({default:m.Flo
 import { SystemSettings } from "./components/SystemSettings";
 import { OverviewPage } from "./pages/OverviewPage";
 import { ReviewDeskPage } from "./pages/ReviewDeskPage";
+import { ClientWorkspace } from "./workspace/ClientWorkspace";
 
 type ThemeMode = "light" | "dark";
 
-const PAGE_META: Record<PageKey, Omit<NavItem, "key">> = {
+type Route = PageKey | "alur/studio";
+const PAGE_META: Record<Route, Omit<NavItem, "key">> = {
   ringkasan: {
-    group: "Operations",
+    group: "Advanced",
     label: "Overview",
     hint: "Queue, metrics and capacity",
   },
   dokumen: {
-    group: "Operations",
-    label: "Documents",
+    group: "Workspace",
+    label: "Document archive",
     hint: "Upload, read and export",
   },
   tinjauan: {
-    group: "Operations",
-    label: "Review and audit",
+    group: "Workspace",
+    label: "Review queue",
     hint: "Verification and spot checks",
   },
   siklus: {
-    group: "Quality and models",
-    label: "AutoML and models",
+    group: "Advanced",
+    label: "Models and quality",
     hint: "Monitoring, simulations and releases",
   },
   alur: {
-    group: "Quality and models",
-    label: "Agentic OCR",
+    group: "Workspace",
+    label: "Process documents",
+    hint: "Upload, verify and download",
+  },
+  "alur/studio": {
+    group: "Advanced",
+    label: "Workflow studio",
     hint: "Workflow, rules and decisions",
   },
 };
 
-const PAGE_ORDER: PageKey[] = ["ringkasan", "dokumen", "tinjauan", "siklus", "alur"];
+const PAGE_ORDER: Route[] = ["alur", "dokumen", "tinjauan", "ringkasan", "alur/studio", "siklus"];
 
 function isPageKey(value: string): value is PageKey {
-  return value in PAGE_META;
+  return value !== "alur/studio" && Object.hasOwn(PAGE_META, value);
 }
 
 function defaultAllowedPage(allowed: string[]): PageKey {
@@ -51,8 +58,9 @@ function defaultAllowedPage(allowed: string[]): PageKey {
   return valid[0] ?? "dokumen";
 }
 
-function pageFromHash(allowed: string[]): PageKey {
+function pageFromHash(allowed: string[]): Route {
   const cleaned = window.location.hash.replace(/^#\/?/, "").trim();
+  if (cleaned === "alur/studio" && allowed.includes("alur")) return cleaned;
   if (isPageKey(cleaned) && allowed.includes(cleaned)) return cleaned;
   return defaultAllowedPage(allowed);
 }
@@ -74,7 +82,16 @@ export function App() {
   const [failure, setFailure] = useState(false);
 
   const [documentId,setDocumentId] = useState("");
-  const [activePage, setActivePage] = useState<PageKey>("ringkasan");
+  const [activePage, setActivePage] = useState<Route>("alur");
+  const [reviewId, setReviewId] = useState("");
+
+  function syncRoute(profile: UserProfile) {
+    const id = window.location.hash.match(/^#\/alur\/periksa\/([a-zA-Z0-9_-]{1,80})$/)?.[1];
+    const selected = profile.allowed_pages.includes("alur") ? id ?? "" : "";
+    setReviewId(selected);
+    if (selected) setDocumentId(selected);
+    setActivePage(pageFromHash(profile.allowed_pages));
+  }
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -92,7 +109,7 @@ export function App() {
         setUser(profile);
         setToken(jwt);
         setFailure(false);
-        setActivePage(pageFromHash(profile.allowed_pages));
+        syncRoute(profile);
       } catch {
         if (!controller.signal.aborted) setFailure(true);
       }
@@ -115,20 +132,22 @@ export function App() {
 
   useEffect(() => {
     const onHashChange = () => {
-      if (user) setActivePage(pageFromHash(user.allowed_pages));
+      if (user) syncRoute(user);
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, [user]);
 
-  function navigateTo(page: PageKey) {
-    if (user && !user.allowed_pages.includes(page)) return;
+  function navigateTo(page: Route) {
+    if (user && !user.allowed_pages.includes(page === "alur/studio" ? "alur" : page)) return;
     window.location.hash = `#/${page}`;
+    setReviewId("");
     setActivePage(page);
   }
 
   const allowedSet = new Set((user?.allowed_pages || []).filter(isPageKey));
-  const allowedPages: PageKey[] = PAGE_ORDER.filter((p) => allowedSet.has(p));
+  const routes = PAGE_ORDER.filter(p => allowedSet.has(p === "alur/studio" ? "alur" : p));
+  const allowedPages = routes.filter(isPageKey);
 
   const toggleTheme = () => setTheme((t) => (t === "light" ? "dark" : "light"));
 
@@ -140,7 +159,7 @@ export function App() {
 
   return (
     <AppShell
-      items={allowedPages.map((p) => ({
+      items={routes.map((p) => ({
         key: p,
         group: PAGE_META[p].group,
         label: t(PAGE_META[p].label),
@@ -148,7 +167,7 @@ export function App() {
       }))}
       activeKey={activePage}
       onNavigate={(key) => {
-        if (isPageKey(key)) navigateTo(key);
+        if (isPageKey(key) || key === "alur/studio") navigateTo(key);
       }}
       userName={t("Local workspace")}
       userRole={roleShortLabel(user)}
@@ -164,7 +183,11 @@ export function App() {
         <ReviewDeskPage token={token} user={user} onNavigate={navigateTo} />
       )}
       {activePage === "siklus" && <AutoMlPage token={token} user={user} />}
-      {activePage === "alur" && <Suspense fallback={<p>{t("Loading workflow studio...")}</p>}>
+      {activePage === "alur" && <ClientWorkspace token={token} user={user} selected={reviewId}
+        onOpen={id => { window.location.hash = "#/alur/periksa/" + encodeURIComponent(id); }}
+        onBack={() => navigateTo("alur")} onDetails={() => navigateTo("dokumen")}
+        onStudio={() => navigateTo("alur/studio")} />}
+      {activePage === "alur/studio" && <Suspense fallback={<p>{t("Loading workflow studio...")}</p>}>
         <FlowPage token={token} user={user} documentId={documentId} onSelect={setDocumentId} onNavigate={navigateTo} />
       </Suspense>}
     </AppShell>

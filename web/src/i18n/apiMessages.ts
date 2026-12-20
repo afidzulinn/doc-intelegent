@@ -66,17 +66,13 @@ const messages = [
   ["Page number exceeds the document length.", "Nomor halaman melebihi jumlah halaman dokumen"],
   ["An image has only one page.", "Dokumen gambar hanya memiliki 1 halaman"],
   ["Empty files are not supported.", "File kosong tidak diizinkan"],
-  ["Password-protected PDFs are not supported.", "PDF terenkripsi password tidak didukung"],
-  ["Invalid file content. Supported formats include PDF, PNG, JPEG, WEBP, TIFF, DOCX and XLSX.", "Tipe file tidak valid berdasarkan magic bytes isi file (hanya PDF, PNG, JPEG, WEBP, TIFF, DOCX, XLSX)"],
   ["The Office file contains disallowed DTD or entity declarations.", "Berkas Office memuat deklarasi DTD/entitas yang tidak diizinkan"],
-  ["The Office file is damaged or is not a valid OOXML archive.", "Berkas Office rusak atau bukan arsip OOXML yang valid"],
   ["The unpacked Office file exceeds the size limit.", "Berkas Office melebihi batas ukuran setelah diekstrak"],
   ["No readable text found in the Office file.", "Berkas Office tidak memuat teks yang dapat diproses"],
   ["The Office table exceeds the conversion limits. Split the table or upload a PDF.", "Tabel Office melebihi batas konversi. Bagi tabel atau unggah PDF."],
   ["The Word document is too long. Split the file or upload a PDF.", "Dokumen Word terlalu panjang. Bagi berkas atau unggah PDF."],
   ["An Office XML part is too large. Split the file or upload a PDF.", "Bagian XML Office terlalu besar. Bagi berkas atau unggah PDF."],
   ["An Excel formula has no saved result. Recalculate and save the workbook or upload a PDF.", "Rumus Excel belum memiliki hasil tersimpan. Hitung ulang dan simpan berkas atau unggah PDF."],
-  ["The image is damaged or invalid.", "Gambar rusak atau tidak valid."],
   ["Animated images are unsupported. Use PDF or TIFF for multiple pages.", "Gambar animasi tidak didukung. Unggah PDF atau TIFF untuk beberapa halaman."],
   ["The TIFF exceeds the processing memory limit. Split it into smaller files.", "Ukuran gambar TIFF melebihi memori pemrosesan. Bagi berkas menjadi beberapa bagian."],
 ] as const;
@@ -84,14 +80,23 @@ const english = new Map<string, string>(messages.map(([en, id]) => [id, en]));
 const indonesian = new Map<string, string>(messages);
 
 export function apiMessage(message: string): string {
+  if (/^(Tipe file tidak valid berdasarkan magic bytes|PDF rusak atau tidak dapat diparsing|Gambar rusak atau tidak valid|Berkas Office rusak)/.test(message)) {
+    return locale() === "id-ID"
+      ? "Berkas tidak terbaca. Coba buka di perangkat Anda, lalu simpan ulang atau pilih berkas lain."
+      : "This file could not be read. Open it on your device and save a new copy, or choose another file.";
+  }
+  if (message === "PDF terenkripsi password tidak didukung") {
+    return locale() === "id-ID" ? "PDF terkunci. Pilih salinan tanpa kata sandi." : "This PDF is locked. Choose a copy without a password.";
+  }
+  if (/^Ukuran file melebihi batas maksimum/.test(message)) {
+    return locale() === "id-ID" ? "Berkas terlalu besar. Bagi menjadi beberapa berkas lalu coba lagi."
+      : "The file is too large. Split it into smaller files and try again.";
+  }
   if (locale() === "id-ID") return indonesian.get(message) ?? message;
   return english.get(message) ?? message
-    .replace(/^Ukuran file melebihi batas maksimum \((\d+) > (\d+) byte\)$/, "File too large ($1 > $2 bytes).")
     .replace(/^Jumlah halaman PDF \((\d+)\) di luar batas 1\.\.(\d+)$/, "PDF page count ($1) outside the allowed range of 1 to $2.")
     .replace(/^Jumlah halaman TIFF melebihi batas (\d+)\.$/, "The TIFF exceeds the limit of $1 pages.")
     .replace(/^Dimensi gambar halaman (\d+) \((\d+x\d+)\) di luar batas aman \(16\.\.(\d+) px\)$/, "Page $1 dimensions ($2) outside the range of 16 to $3 px.")
-    .replace(/^PDF rusak atau tidak dapat diparsing:.*/, "The PDF is damaged or unreadable.")
-    .replace(/^Gambar rusak atau tidak valid:.*/, "The image is damaged or invalid.")
     .replace(/^Dimensi gambar \((\d+x\d+)\) di luar batas aman \(16\.\.(\d+) px\)$/, "Image dimensions ($1) outside the range of 16 to $2 px.");
 }
 

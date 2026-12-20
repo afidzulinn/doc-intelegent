@@ -59,6 +59,12 @@ def test_openapi_describes_every_application_operation(tmp_path: Path) -> None:
         ("/api/v1/workflow/rules/{kind}", "put"): ["doc:review"],
         ("/api/v1/documents/{document_id}/workflow", "get"): ["doc:read"],
         ("/api/v1/documents/{document_id}/workflow/{version_id}/approve", "post"): ["doc:read", "doc:review"],
+        ("/api/v1/documents/{document_id}/structured/{version_id}", "get"): [
+            "doc:read", "pii:read_sensitive", "pii:read_unmasked", "confidential:read",
+        ],
+        ("/api/v1/documents/{document_id}/workflow/{version_id}/members/{member_id}", "patch"): [
+            "doc:read", "pii:read_sensitive", "pii:read_unmasked", "confidential:read", "doc:review",
+        ],
         ("/api/v1/workflow/outbox", "get"): ["doc:read"],
     }
     operations = {(path, method): operation for path, methods in schema["paths"].items() for method, operation in methods.items()}
@@ -72,6 +78,8 @@ def test_openapi_describes_every_application_operation(tmp_path: Path) -> None:
     assert "multipart/form-data" in operations[("/api/v1/documents/batch", "post")]["requestBody"]["content"]
     download = operations[("/api/v1/documents/{document_id}/file", "get")]["responses"]["200"]
     assert download["content"]["application/pdf"]["schema"]["format"] == "binary"
+    exports = operations[("/api/v1/documents/{document_id}/export", "get")]["responses"]["200"]["content"]
+    assert {"application/json", "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"} <= exports.keys()
     evidence_examples = operations[("/api/v1/documents/{document_id}/evidence/{target_id}", "get")]["responses"]["200"]["content"]["application/json"]["examples"]
     assert set(evidence_examples) == {"field"}
 

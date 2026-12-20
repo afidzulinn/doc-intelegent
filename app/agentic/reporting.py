@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.agentic.persistence import evidence
+from app.learning.retry_rewards import retry_report
 from app.security import EncryptedFileStore, Principal
 
 
@@ -90,7 +91,8 @@ def performance(session: Session) -> dict:
     """)).mappings().all()
     actions = session.execute(text("""
         SELECT summary->>'mode' AS mode, step#>>'{plan,action}' AS action, count(*) AS attempts,
-               count(*) FILTER (WHERE step->>'outcome' = 'recovered') AS recovered
+               count(*) FILTER (WHERE step->>'outcome' = 'recovered') AS recovered,
+               avg((step#>>'{plan,area_ratio}')::float) AS mean_area_ratio
         FROM agent_runs CROSS JOIN LATERAL jsonb_array_elements(summary->'history') step
         GROUP BY 1,2 ORDER BY 1,2
     """)).mappings().all()
@@ -99,7 +101,7 @@ def performance(session: Session) -> dict:
         CROSS JOIN LATERAL jsonb_array_elements(summary->'pages') page GROUP BY 1 ORDER BY 1
     """)).mappings().all()
     return {"groups": [dict(r) for r in rows], "actions": [dict(r) for r in actions],
-            "engines": [dict(r) for r in engines]}
+            "engines": [dict(r) for r in engines], "feedback": retry_report(session)}
 
 
 def cancel_job(session: Session, principal: Principal, job_id: str) -> dict:

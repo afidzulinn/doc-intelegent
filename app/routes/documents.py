@@ -157,6 +157,7 @@ def list_documents(principal: CurrentPrincipal, db_mgr: Database) -> dict[str, A
             {
                 "document_id": r.id,
                 "filename": r.filename,
+                "created_at": r.created_at,
                 "mime_type": r.mime_type,
                 "doc_type": r.doc_type,
                 "sensitivity": r.sensitivity,

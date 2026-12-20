@@ -35,10 +35,11 @@ class StoredPage:
     mime_type: str
     rotation_deg: int
     words: list[OCRWord]
+    reading_size: tuple[float, float] | None = None
 
     @property
     def is_identity(self) -> bool:
-        return self.sensitivity == "sensitive_pii" or self.doc_type in ("ktp", "kk")
+        return self.sensitivity == "sensitive_pii" or self.doc_type in ("ktp", "kk", "npwp")
 
     def view(self) -> PageView:
         if self.scanned:
@@ -48,15 +49,20 @@ class StoredPage:
             rect = pdf[self.page_num - 1].rect
         return PageView(self.page_num, self.words, (float(rect.width), float(rect.height)))
 
-    def png(self) -> bytes:
-        """The picture a person draws on. Same proportions as the view, so fractions carry over."""
+    def reading_image(self) -> tuple[bytes, tuple[float, float] | None]:
+        """Only expose coordinates when the picture and the stored words share a frame."""
         if self.scanned:
-            ok, buffer = cv2.imencode(".png", self.view().image)
+            view = self.view()
+            ok, buffer = cv2.imencode(".png", view.image)
             if not ok:
                 raise ValueError("Gambar halaman gagal dibuat")
-            return buffer.tobytes()
+            return buffer.tobytes(), view.size if view.size == self.reading_size else None
         with fitz.open(stream=self.raw, filetype="pdf") as pdf:
-            return pdf[self.page_num - 1].get_pixmap(dpi=DISPLAY_DPI, alpha=False).tobytes("png")
+            page = pdf[self.page_num - 1]
+            size = (page.rect.width, page.rect.height)
+            # Native PDF word boxes use the unrotated page, while the pixmap includes rotation.
+            aligned = not page.rotation and size == self.reading_size
+            return page.get_pixmap(dpi=DISPLAY_DPI, alpha=False).tobytes("png"), size if aligned else None
 
 
 def load_stored_page(session: Session, store: EncryptedFileStore, document_id: str, page_num: int) -> StoredPage | None:
@@ -89,4 +95,5 @@ def load_stored_page(session: Session, store: EncryptedFileStore, document_id: s
         mime_type=row.mime_type,
         rotation_deg=int(row.rotation_deg or 0),
         words=words,
+        reading_size=tuple(cached["page_size"]) if cached.get("page_size") else None,
     )

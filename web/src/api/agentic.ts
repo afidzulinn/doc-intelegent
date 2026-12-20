@@ -15,7 +15,9 @@ export interface AgentRun {
     status: string; reason: string; recovered: number; unresolved: number;
     duration_ms: number | null; failures: string[];
   };
-  history: { iteration: number; plan: { page: number; action: string; field?: string }; outcome: string; duration_ms: number }[];
+  excluded?: string[];
+  history: { iteration: number; plan: { page: number; action: string; field?: string;
+    reasons?: string[]; area_ratio?: number | null }; outcome: string; duration_ms: number }[];
 }
 
 export interface Candidate {
@@ -29,7 +31,11 @@ export interface Performance {
     attempted: number; recovered: number; review: number; p95_ms: number | null;
   }[];
   engines: {engine: string; pages: number}[];
-  actions: {mode: string; action: string; attempts: number; recovered: number}[];
+  actions: {mode: string; action: string; attempts: number; recovered: number; mean_area_ratio?:number|null}[];
+  feedback?: {policy:string;status:string;contexts:{
+    kind:string;field:string;engine:string;low_contrast:boolean;candidate_for_test:string|null;
+    actions:{action:string;observations:number;matches:number;lower_bound:number}[];
+  }[]};
 }
 
 export interface Calibration {

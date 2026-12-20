@@ -299,8 +299,10 @@ DOCUMENT_FLOW = operation(
 )
 READING_IMAGE = operation(
     "Belajar dari petugas", "Gambar halaman seperti yang dibaca mesin",
-    "PNG halaman setelah diluruskan dan diputar seperti saat dibaca. Kotak yang digambar di atasnya tepat dengan posisi tulisan yang tersimpan. KTP, KK, dan dokumen sensitive_pii mewajibkan izin pii:read_unmasked.",
-    permission="doc:read", errors=(404,),
+    "PNG halaman seperti saat dibaca. Jika posisi cocok, X-Reading-Width dan X-Reading-Height memberi ukuran "
+    "dalam satuan koordinat isian. Tanpa kedua header, tampilkan halaman tanpa penanda. Kirim version_id "
+    "untuk memeriksa versi aktif. KTP, KK, NPWP dan dokumen sensitive_pii memerlukan izin pii:read_unmasked.",
+    permission="doc:read", errors=(404, 409),
     response_content={"image/png": {"schema": {"type": "string", "format": "binary"}}},
 )
 REGION_READ = operation(

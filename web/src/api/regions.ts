@@ -1,4 +1,4 @@
-import { authHeaders, parseError } from "./client";
+import { authHeaders, fetchPagePreviewObjectUrl, parseError } from "./client";
 
 /** [x1, y1, x2, y2] as fractions of the page image, 0 to 1. */
 export type RelativeBox = [number, number, number, number];
@@ -33,9 +33,31 @@ function documentUrl(documentId: string, rest: string): string {
 
 /** The page as the reader saw it. The caller must revoke the returned object URL. */
 export async function fetchReadingImageUrl(token: string, documentId: string, pageNum: number): Promise<string> {
-  const resp = await fetch(documentUrl(documentId, `pages/${pageNum}/reading-image`), { headers: authHeaders(token) });
+  return (await fetchSourcePage(token, documentId, pageNum)).url;
+}
+
+export interface SourcePage {
+  url: string;
+  width: number;
+  height: number;
+}
+
+/** Coordinates are in the reader's units, which can differ from the PNG dimensions. */
+export async function fetchSourcePage(token: string, documentId: string, pageNum: number,
+  versionId?: string, signal?: AbortSignal): Promise<SourcePage> {
+  const query = versionId ? "?version_id=" + encodeURIComponent(versionId) : "";
+  const resp = await fetch(documentUrl(documentId, `pages/${pageNum}/reading-image` + query),
+    { headers: authHeaders(token), signal, cache: "no-store" });
+  if (versionId && resp.status === 404) {
+    const url = await fetchPagePreviewObjectUrl(token, documentId, pageNum, versionId, signal);
+    return {url, width: 0, height: 0};
+  }
   if (!resp.ok) await parseError(resp);
-  return URL.createObjectURL(await resp.blob());
+  return {
+    url: URL.createObjectURL(await resp.blob()),
+    width: Number(resp.headers.get("X-Reading-Width")),
+    height: Number(resp.headers.get("X-Reading-Height")),
+  };
 }
 
 export async function readRegion(token: string, documentId: string, pageNum: number, bbox: RelativeBox, fieldName: string | null): Promise<RegionRead> {

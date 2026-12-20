@@ -25,16 +25,19 @@ docker compose -f compose.local.yaml run --rm --no-deps qwen-models
 
 Mulai aplikasi dengan **`.\start.cmd auto`** di Windows, **`sh ./start.sh auto`** di Linux atau **`sh ./start.sh cpu`** di macOS. Peluncur menunggu layanan siap. Qwen3-VL di semua sistem memakai CPU.
 
-Buka [Agentic OCR](http://127.0.0.1:8787/#/alur) langsung tanpa formulir masuk. Aplikasi memakai sesi operator lokal untuk membuka, mengunggah dan meninjau dokumen. Operator ini dapat membaca data sensitif dan mengubah aturan. Akses API tetap diperiksa per izin dan tenant.
+Buka [Proses dokumen](http://127.0.0.1:8787/#/alur) langsung tanpa formulir masuk. Aplikasi memakai sesi operator lokal untuk membuka, mengunggah dan meninjau dokumen. Operator ini dapat membaca data sensitif dan mengubah aturan. Akses API tetap diperiksa per izin dan tenant.
 
 ### Bahasa dashboard
 
-Tampilan awal menggunakan bahasa Inggris. Pilih **ID** di bagian bawah navigasi kiri untuk mengikuti panduan berbahasa Indonesia ini. Di ponsel, pilihan **EN / ID** berada di samping tombol menu. Pada kanvas layar penuh dan studio luring, pilihan bahasa ada di bilah atas.
+Tampilan awal menggunakan bahasa Indonesia jika pengguna belum memilih bahasa. Pilih **EN** atau **ID** di bagian bawah navigasi kiri. Di ponsel, pilihan **EN / ID** berada di samping tombol menu. Pada kanvas layar penuh dan studio luring, pilihan bahasa ada di bilah atas.
 
 Browser menyimpan pilihan per alamat aplikasi. Bahasa bisa diubah tanpa memuat ulang halaman. Perubahan ini hanya berlaku untuk antarmuka, tanggal dan angka yang ditampilkan. Bahasa dokumen, hasil OCR, isian petugas, tujuan antrean dan kunci JSON tetap sama.
 
 | English | Bahasa Indonesia |
 | --- | --- |
+| Process documents | Proses dokumen |
+| Document archive | Arsip dokumen |
+| Workflow studio | Studio alur |
 | Process files | Proses berkas |
 | Rules | Aturan |
 | Documents | Dokumen |
@@ -135,11 +138,15 @@ Variabel opsional berikut dapat ditetapkan di lingkungan shell atau berkas konfi
 
 ## 3. Menjalankan Agentic OCR
 
+Untuk pekerjaan harian, buka **Proses dokumen**, pilih berkas atau cari namanya di daftar, cocokkan isian dengan sumber dan unduh versi siap. [Panduan pemeriksaan](../agentic-ocr/alur-dokumen-umum.md) menjelaskan koreksi dan persetujuan.
+
+Untuk mengelola aturan dan melihat jalur teknis, buka [Studio alur](http://127.0.0.1:8787/#/alur/studio) di bagian **Lanjutan**. Jika dokumen sudah dipilih, tombol **Studio alur** di halaman hasil mempertahankan pilihan tersebut.
+
 1. Buka **Proses berkas** lalu **Aturan**. Pilih jenis dokumen. Tetapkan label wajib, jumlah kata minimum, skor minimum isian, kewajiban tinjauan, unit penerima dan kode antrean. Gunakan nama label dan nama unit tanpa mengisi data nasabah. Simpan aturan sebelum mengunggah. Versi yang sudah diproses mempertahankan aturan saat evaluasi.
 2. Pilih **Dokumen** lalu **Unggah dan proses**. Buka **Format yang didukung** untuk melihat jenis berkas. Satu berkas mewakili satu dokumen logis. Pisahkan berkas yang menggabungkan beberapa dokumen. Pilih berkas yang sudah diproses untuk menampilkan jalur aktual dan jumlah hasil per halaman.
 3. Pilih **Periksa jejak dan bukti**. Tinjau nilai, tabel dan teks per halaman sesuai izin. **Lihat bukti di Dokumen** membuka halaman bukti untuk dokumen terpilih. Perbaiki nilai berdasarkan sumber. Kembali ke **Agentic OCR** untuk melihat keputusan terbaru.
 4. Untuk hasil tertahan, selesaikan syarat yang masih kurang. Jika tersedia, konfirmasikan pemeriksaan dan pilih **Setujui dan teruskan**. Hasil yang ditolak, jenis yang berubah, halaman tanpa bacaan, gambar yang masih belum terbaca dan label wajib yang hilang memerlukan versi baru yang bisa diperiksa. Koreksi atas hasil yang pernah disetujui menahannya kembali.
-5. Buka **Keluaran**. Pilih versi siap untuk mengunduh JSON atau CSV. Panel menampilkan 100 rujukan terkini. Berkas lama tanpa jejak orkestrator dapat dibuka di **Dokumen**. Unggah versi baru untuk mengevaluasinya dengan aturan baru.
+5. Buka **Keluaran**. Pilih versi siap untuk mengunduh JSON, CSV atau XLSX. Panel menampilkan 100 rujukan terkini. Berkas lama tanpa jejak orkestrator dapat dibuka di **Arsip dokumen**. Unggah versi baru untuk mengevaluasinya dengan aturan baru.
 
 ![Kanvas Agentic OCR setelah persetujuan dokumen sintetis tiga halaman](agentic-ocr.png)
 

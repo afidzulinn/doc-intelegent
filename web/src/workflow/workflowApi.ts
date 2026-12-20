@@ -32,7 +32,7 @@ export type Settings = {
 };
 export type StructuredTrace = {
   version:string;model:string|null;added:number;discarded:number;conflicts?:number;
-  pages:{page:number;input?:"text"|"vision";state:string;ms?:number;labels?:number;narrative?:number;limited?:boolean}[];
+  pages:{page:number;input?:"text"|"vision";state:string;ms?:number;labels?:number;narrative?:number;limited?:boolean;unreadable_totals?:number}[];
 };
 export type Run = {
   structured?:StructuredTrace;

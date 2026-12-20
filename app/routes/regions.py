@@ -30,7 +30,7 @@ def _page_or_error(session: Session, store: EncryptedFileStore, principal: Princ
     if page is None:
         raise HTTPException(status_code=404, detail="Halaman tidak ditemukan atau akses ditolak")
     if page.is_identity and not principal.allow_unmasked_nik:
-        raise HTTPException(status_code=403, detail="Membuka halaman KTP/KK memerlukan izin eksplisit pii:read_unmasked")
+        raise HTTPException(status_code=403, detail="Membuka halaman KTP/KK/NPWP memerlukan izin eksplisit pii:read_unmasked")
     return page
 
 
@@ -41,14 +41,21 @@ def _usable_box(bbox: list[float]) -> list[float]:
 
 
 @document_router.get("/{document_id}/pages/{page_num}/reading-image", response_class=Response, **api_reference.READING_IMAGE)
-def get_reading_image(db_mgr: Database, file_store: FileStore, document_id: str, page_num: int, principal: CurrentPrincipal) -> Response:
+def get_reading_image(db_mgr: Database, file_store: FileStore, document_id: str, page_num: int,
+                      principal: CurrentPrincipal, version_id: str | None = None) -> Response:
     require_perm(principal, "doc:read")
     with db_mgr.principal_session(principal) as session:
         page = _page_or_error(session, file_store, principal, document_id, page_num)
+        if version_id is not None and page.version_id != version_id:
+            raise HTTPException(409, "Versi dokumen berubah. Periksa hasil pemrosesan terbaru.")
+    png, size = page.reading_image()
+    headers = {"Cache-Control": "no-store"}
+    if size:
+        headers.update({"X-Reading-Width": str(size[0]), "X-Reading-Height": str(size[1])})
     db_mgr.record_audit_event(
         actor_id=principal.user_id, action="document.reading_image", tenant_id=principal.tenant_id, document_id=document_id, metadata={"page_num": page_num}
     )
-    return Response(content=page.png(), media_type="image/png")
+    return Response(content=png, media_type="image/png", headers=headers)
 
 
 @document_router.post("/{document_id}/regions/read", **api_reference.REGION_READ)

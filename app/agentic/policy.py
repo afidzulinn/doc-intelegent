@@ -7,9 +7,9 @@ import json
 from dataclasses import dataclass
 
 from app.agentic.contracts import ActionPlan, Code, DocumentAgentState
-from app.agentic.field_retry import FIELDS_BY_TYPE, needs_retry
+from app.agentic.field_retry import FIELDS_BY_TYPE, needs_retry, validated
 from app.agentic.observation import Workspace
-from app.agentic.tools import precondition
+from app.agentic.tools import precondition, region_ratio
 from app.config import Settings
 
 
@@ -51,6 +51,14 @@ def _target_plans(name: str, state: DocumentAgentState, work: Workspace, setting
     attempts = [r for r in state.history if r.plan.page == target.page_num]
     if not page or len(attempts) + page.baseline_region_reads >= settings.agent_max_actions_per_page:
         return [], ["budget" if page else "no_region"]
+    reasons: list[Code] = []
+    if name == "nik":
+        reasons.extend(code for code in state.diagnoses if code in ("invalid_nik", "date_mismatch"))
+    else:
+        reasons.append("invalid_value" if validated(name, target.field_value) is None else "low_score")
+    if "low_contrast" in page.problems:
+        reasons.append("low_contrast")
+    area = region_ratio(work.pages[page.page], target.bbox)
     for cap in state.capabilities:
         action = cap.action
         if name != "nik" and not action.startswith("region"):
@@ -80,15 +88,28 @@ def _target_plans(name: str, state: DocumentAgentState, work: Workspace, setting
                         "page_alternative": (1., 0.4), "local_visual": (1., 1.)}[action]
         preferred = action == ("region_contrast" if "low_contrast" in page.problems else "region_pad")
         utility = float(preferred) - settings.agent_compute_weight * effort - settings.agent_risk_weight * risk
-        ranked.append((utility, ActionPlan(action=action, field=name, page=page.page, fingerprint=digest, reasons=state.diagnoses)))
+        ranked.append((utility, ActionPlan(action=action, field=name, page=page.page, fingerprint=digest,
+                                           area_ratio=1. if action == "page_alternative" else area,
+                                           reasons=tuple(reasons))))
     return [p for _, p in sorted(ranked, key=lambda pair: -pair[0])], excluded
 
 
 def reflect(state: DocumentAgentState, strategy: Strategy) -> tuple[ActionPlan, ...]:
     if not strategy.memory:
         return state.choices
-    tried = {r.plan.fingerprint for r in state.history if r.outcome != "transient_error"}
-    return tuple(p for p in state.choices if p.fingerprint not in tried)
+    fresh, retries = [], []
+    for choice in state.choices:
+        related = [r for r in state.history if r.plan.field == choice.field and r.plan.page == choice.page]
+        seen = [r for r in related if r.plan.fingerprint == choice.fingerprint]
+        if not related:
+            fresh.append(choice)
+        elif not seen:
+            fresh.append(choice.model_copy(update={"reasons": (*choice.reasons, "new_strategy")}))
+        elif len(seen) == 1 and seen[0].outcome == "transient_error":
+            retries.append(choice.model_copy(update={"reasons": (*choice.reasons, "retry_transient")}))
+    # Prefer a new regional approach to repeating an unavailable one. Keep page OCR last.
+    return tuple([p for p in fresh if p.action.startswith("region")] + retries +
+                 [p for p in fresh if not p.action.startswith("region")])
 
 
 def stopping_reason(state: DocumentAgentState, config: Settings, strategy: Strategy) -> Code | None:

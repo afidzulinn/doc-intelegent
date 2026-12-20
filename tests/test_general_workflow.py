@@ -28,7 +28,7 @@ def submit(workspace, monkeypatch, *pages):
     assert res.status_code == 202
     item = res.json()["documents"][0]
     path = "/api/v1/documents/" + item["document_id"]
-    status = client.get(path + "/workflow").json()
+    status = client.get(path + "/workflow?progress=true").json()
     assert status["progress"] == {"pages": len(pages), "completed": 0, "digital": 0, "ocr": 0}
     assert worker.process_next_job()
     return client, path, item["version_id"]
@@ -133,7 +133,7 @@ def test_false_positive_becomes_null_and_replacement_has_its_own_progress(worksp
             pdf.new_page().insert_text((45, 45), "Catatan rapat kerja tim operasional gudang di pusat distribusi.")
         new = client.post(doc + "/versions", files={"file": ("next.pdf", pdf.tobytes(), "application/pdf")})
     assert new.status_code == 202
-    assert client.get(doc + "/workflow").json()["progress"]["pages"] == 2
+    assert client.get(doc + "/workflow?progress=true").json()["progress"]["pages"] == 2
     assert client.get(doc + "/flow").json()["version_id"] == new.json()["version_id"]
     assert client.get(doc + "/export?format=xlsx&version_id=" + version).status_code == 409
     assert client.patch(doc + "/review", json=body).status_code == 409

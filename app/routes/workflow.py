@@ -53,22 +53,22 @@ def configure(kind: Kind, rule: Rule, db: Database, principal: CurrentPrincipal,
 @router.get("/documents/{document_id}/workflow", **operation(
     "Dokumen", "Keputusan alur", "Jalur tiap halaman dan status penyerahan versi aktif.",
     permission="doc:read", errors=(404,)))
-def result(document_id: str, db: Database, principal: CurrentPrincipal) -> dict:
+def result(document_id: str, db: Database, principal: CurrentPrincipal, progress: bool = False) -> dict:
     require_perm(principal, "doc:read")
     with db.principal_session(principal) as session:
         doc = session.execute(text("SELECT status, active_version_id FROM documents WHERE id=:id"),
                               {"id": document_id}).one_or_none()
         if not doc:
             raise HTTPException(404, "Dokumen tidak ditemukan.")
-        if doc.status in {"queued", "processing"}:
-            progress = session.execute(text("""
+        if progress and doc.status in {"queued", "processing"}:
+            counts = session.execute(text("""
                 SELECT count(*) AS pages, count(*) FILTER (WHERE p.status='completed') AS completed,
                        count(*) FILTER (WHERE p.extraction_method='digital_text') AS digital,
                        count(*) FILTER (WHERE p.extraction_method='paddleocr_ppocrv5') AS ocr
                 FROM documents d JOIN document_versions v ON v.document_id=d.id AND v.version_num=d.current_version_num
                 JOIN document_pages p ON p.version_id=v.id WHERE d.id=:id
             """), {"id": document_id}).mappings().one()
-            return {"status": doc.status, "run": None, "progress": dict(progress)}
+            return {"status": doc.status, "run": None, "progress": dict(counts)}
         row = actions.find(session, document_id)
         current = row and row.version_num == row.current_version_num and row.version_id == doc.active_version_id
         return {"status": doc.status, "run": actions.describe(session, row) if current else None}

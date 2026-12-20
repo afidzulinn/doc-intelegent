@@ -1,5 +1,6 @@
 """Local workspace, tenant policy isolation and transactional dispatch with synthetic documents."""
 import io
+from datetime import datetime
 
 import fitz
 import pytest
@@ -60,6 +61,18 @@ def test_session_is_local_only_and_api_still_requires_token(workspace):
     profile = client.get("/api/v1/auth/me").json()
     assert profile["tenant_id"] == "local" and profile["role"] == "operator"
     assert not {"doc:delete", "docs:edit"}.intersection(profile["permissions"])
+
+
+def test_recent_documents_distinguish_repeated_filenames(workspace):
+    client, worker = workspace
+    enter(client)
+    first, _ = upload(client, worker)
+    second, _ = upload(client, worker)
+    rows = client.get("/api/v1/documents").json()["documents"]
+    assert [row["document_id"] for row in rows] == [second.split("/")[-1], first.split("/")[-1]]
+    assert rows[0]["filename"] == rows[1]["filename"]
+    times = [datetime.fromisoformat(row["created_at"]) for row in rows]
+    assert times[0] > times[1] and times[0].tzinfo is not None
 
 
 def test_rules_enrichment_release_and_tenant_boundaries(workspace):
@@ -147,6 +160,9 @@ def test_multipage_tiff_blank_second_page_holds_and_shows_correct_evidence(works
     assert client.get(doc + "/pages/3/preview").status_code == 404
     assert client.get(doc + "/pages/2/preview", params={"version_id": info["version_id"]}).status_code == 200
     assert client.get(doc + "/pages/2/preview", params={"version_id": "stale"}).status_code == 409
+    source = doc + "/pages/2/reading-image"
+    assert client.get(source, params={"version_id": info["version_id"]}).status_code == 200
+    assert client.get(source, params={"version_id": "stale"}).status_code == 409
 
 
 def test_rejection_withdraws_handoff_and_blocks_approval(workspace):

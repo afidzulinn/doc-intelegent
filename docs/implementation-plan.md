@@ -1,5 +1,22 @@
 # Rencana implementasi
 
+## Pemeriksaan dokumen untuk klien, 20 Desember 2026
+
+- [x] Jadikan **Proses dokumen** halaman awal. Hubungkan unggah, pencarian, filter status, pemantauan pekerjaan, koreksi, persetujuan dan unduh. Pertahankan [Studio alur](http://localhost:8787/#/alur/studio) untuk pemeriksaan teknis.
+- [x] Cocokkan halaman dengan versi aktif dan ukuran koordinat pembaca. Sembunyikan penanda bila posisi tidak dapat dipastikan. Uji PDF berotasi, dimensi berbeda, akses dan pergantian versi.
+- [x] Jalankan 216 tes backend terpilih pada CPU. Uji Edge dengan PDF sintetis delapan isian, penanda gambar PNG, koreksi, persetujuan serta penerimaan XLSX, CSV dan JSON di memori. Periksa tata letak pada lebar 320 hingga 1487 piksel, keyboard, tema, bahasa, nama panjang, hasil kosong dan pemulihan dari unggahan tidak valid.
+- [x] Perbarui hanya API pada 8787 saat antrean kosong. Cocokkan aset web dengan versi uji, periksa volume dan status worker GPU. Pertahankan image terdahulu dengan tag lokal `docintel-local:before-client-ui-cpu`.
+- [ ] Bandingkan waktu penyelesaian, kesalahan yang terlewat dan jumlah bantuan yang dibutuhkan petugas pada alur lama dan baru. Gunakan dokumen berlabel independen. Periksa juga pada perangkat sentuh fisik.
+
+## Dokumen umum dan pembacaan ulang selektif, 20 Desember 2026
+
+- [x] Hubungkan aturan label dan kalimat, lokasi sumber, pemeriksaan konflik, verifikasi manual, hasil per kolom dan ekspor JSON, CSV serta XLSX. Lihat [panduan alur dan pemetaan tiga makalah](agentic-ocr/alur-dokumen-umum.md).
+- [x] Tampilkan progres versi yang diproses, hasil dan jejak per halaman. Pertahankan respons lama saat parameter `progress` tidak diminta.
+- [x] Terapkan pembatasan alat, area dan pengulangan berdasarkan riwayat. Catat proporsi luas dan alasan setiap percobaan. Periksa isolasi tenant, versi aktif, data demo, label pertama, kelompok uji tertahan dan persetujuan sebelum membandingkan strategi secara luring.
+- [x] Jalankan 212 tes terpilih pada Windows. Uji integrasi melalui Docker CPU untuk satu surat sintetis dalam PDF digital dan PNG. Keduanya melewati sepuluh tahap, delapan isian cocok dengan contoh, bukti tersedia dan ekspor menunggu persetujuan. Buka hasil XLSX dengan pembaca independen. Uji panel dan jejak melalui Edge pada lingkungan uji.
+- [x] Perbarui API dan worker 8787 ketika antrean kosong. Verifikasi GPU otomatis, model PP-OCRv5 Mobile, mode pendamping, operasi luring, pemeriksaan wajib dan volume yang sama. Pemeriksaan GPU ini terbatas pada kesiapan worker.
+- [ ] Ukur dampak perubahan dengan uji berpasangan pada pindai berlabel independen per jenis dokumen dan perangkat. Evaluasi kebijakan kandidat secara luring sebelum pengaktifan apa pun. Belum ada hasil pelatihan RL.
+
 ## Panduan instalasi per sistem operasi, 19 Desember 2026
 
 - [x] Siapkan petunjuk instalasi, verifikasi, pengoperasian dan pemulihan untuk [Windows](instalasi-windows.md), [Linux](instalasi-linux.md) dan [macOS](instalasi-macos.md). Sertakan [pemasangan CPU luring](instalasi-luring.md) untuk AMD64 dan ARM64.

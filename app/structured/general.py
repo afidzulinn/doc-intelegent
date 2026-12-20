@@ -52,8 +52,19 @@ _LIMIT = 48
 @dataclass
 class GeneralPage:
     matches: list[tuple[str, Evidence, str]] = field(default_factory=list, repr=False)
+    unreadable_totals: list[Evidence] = field(default_factory=list, repr=False)
     rejected: int = 0
     limited: bool = False
+
+
+def labelled_value(name: str, text: str) -> str | None:
+    """A detector may return the whole printed line for a tightly cropped value."""
+    if "\n" in text or "\r" in text:
+        return None
+    pairs = extract_generic_pairs(text)
+    if len(pairs) != 1 or _KEYS.get(pairs[0]["label"].casefold().replace(".", "")) != name:
+        return None
+    return pairs[0]["value"]
 
 
 def _values(text: str):
@@ -87,6 +98,11 @@ def read_general(page: PageInspectionResult) -> GeneralPage:
             result.rejected += 1
             continue
         if key == "total" and not re.fullmatch(rf"(?:{_MONEY}|[0-9]+(?:[.,][0-9]+)*)", value, re.I):
+            if (source == "label" and page.extraction_method != "digital_text"
+                    and re.fullmatch(rf"(?:{_UNIT}\s*)?[0-9OoIl., ]{{3,40}}", value, re.I)
+                    and re.search("[0-9]", value) and (anchor := locate(page, value))):
+                # A damaged digit is a location to inspect, never an inferred amount.
+                result.unreadable_totals.append(anchor)
             result.rejected += 1
             continue
         evidence = locate(page, value)

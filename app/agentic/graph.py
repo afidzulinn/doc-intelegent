@@ -18,7 +18,7 @@ from app.agentic.contracts import (
     Capability, Code, DocumentAgentState, FinalDecision, ReflectionRecord, now,
 )
 from app.agentic.language import combine_languages
-from app.agentic.field_retry import validated
+from app.agentic.field_retry import validate_crop, validated
 from app.agentic.normalization import ProtectedCandidate
 from app.agentic.observation import Workspace, nik_problem
 from app.agentic.policy import Strategy, plans, reflect, stopping_reason
@@ -102,14 +102,14 @@ class Orchestrator:
         if plan.field != "nik":
             target = self.work.get(plan.field)
             assert target and target.bbox
-            value = validated(plan.field, raw)
+            value = validate_crop(plan.field, raw)
             if value is None:
                 return "no_gain"
             previous = validated(plan.field, target.field_value)
             if value == previous:
                 return "confirmed"
             # A different valid reading is a conflict. Neither is promoted to a verified value.
-            self.work.conflict = previous is not None
+            self.work.conflict = self.work.conflict or previous is not None
             page = self.work.pages[plan.page]
             original = (map_bbox_with_homography(target.bbox, np.linalg.inv(page.transform_matrix))
                         if page.transform_matrix else None)
@@ -117,6 +117,7 @@ class Orchestrator:
                 field_name=plan.field, label=plan.field.replace("_", " "), raw=raw, normalized=value,
                 language=state.language, page=plan.page, bbox=target.bbox, original_bbox=original,
                 status="conflicting" if self.work.conflict else "requires_review", score=score, source="region",
+                attempt=len(state.history) + 1,
             ))
             return "conflict" if self.work.conflict else "recovered"
         nik = self.work.get("nik")
@@ -142,6 +143,7 @@ class Orchestrator:
             field_name="nik", label="NIK", raw=raw, normalized=value, language="id", page=plan.page,
             bbox=nik.bbox, original_bbox=original, status="requires_review", score=score,
             source="alternative" if plan.action == "page_alternative" else "region",
+            attempt=len(state.history) + 1,
         )
         self.work.candidates.append(candidate)
         # A different, well-formed identifier is a conflict, even when the date appears to agree.

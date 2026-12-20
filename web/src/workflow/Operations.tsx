@@ -87,7 +87,7 @@ export function Operations({workspace,onTrace,close,hidden}:{hidden:boolean;work
     }
     async function refresh() {
       try {
-        const r=await request<Result>(token,endpoint,{signal:controller.signal});
+        const r=await request<Result>(token,endpoint+"?progress=true",{signal:controller.signal});
         if(controller.signal.aborted)return;
         setData(r);
         onTrace(r.run ? visited(r.run) : inProgress(r));

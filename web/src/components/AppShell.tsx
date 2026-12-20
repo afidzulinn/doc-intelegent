@@ -1,10 +1,11 @@
 import { LanguageSwitch } from "./LanguageSwitch";
+import { Box, ChartColumn, FileText, Folder, Layers, Moon, Network, Sun } from "lucide-react";
 import { t } from "../i18n";
 import { ReactNode, useEffect, useRef, useState } from "react";
 
 export interface NavItem {
   key: string;
-  group: "Operations" | "Quality and models";
+  group: "Workspace" | "Advanced";
   label: string;
   hint: string;
 }
@@ -20,30 +21,16 @@ interface Props {
   children: ReactNode;
 }
 
-/* Custom geometric ledger icons matching the brand-mark stroke weight (1.8px) */
-const ICON_PATHS: Record<string, string> = {
-  ringkasan: "M4 5h16M4 10h7v9H4zM14 10h6v4h-6zM14 16h6v3h-6z",
-  dokumen: "M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5",
-  tinjauan: "M5 4h14v16H5zM8.5 9.5l2 2 4.5-4.5M8.5 15.5h7",
-  siklus: "M4 12a8 8 0 0 1 13.7-5.6M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6M4 20v-4.5h4.5",
-  alur: "M3 5h6v5H3zM15 14h6v5h-6zM9 7.5h3.5a2.5 2.5 0 0 1 2.5 2.5v4",
+const icons: Record<string, typeof FileText> = {
+  alur: FileText, dokumen: Folder, tinjauan: Layers, ringkasan: ChartColumn,
+  "alur/studio": Network, siklus: Box,
 };
 
-const GROUP_ORDER: Array<NavItem["group"]> = ["Operations", "Quality and models"];
+const GROUP_ORDER: Array<NavItem["group"]> = ["Workspace", "Advanced"];
 
 function NavIcon({ name }: { name: string }) {
-  return (
-    <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
-      <path
-        d={ICON_PATHS[name] ?? ICON_PATHS.dokumen}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+  const Icon = icons[name] ?? FileText;
+  return <Icon size={20} strokeWidth={1.8} aria-hidden="true" />;
 }
 
 function CollapseIcon({ collapsed }: { collapsed: boolean }) {
@@ -107,7 +94,10 @@ export function AppShell({
 
   return (
     <div className="shell" data-collapsed={collapsed ? "true" : "false"}>
-      <a href="#main-content" className="skip-link">
+      <a href="#main-content" className="skip-link" onClick={e => {
+        e.preventDefault();
+        document.getElementById("main-content")?.focus();
+      }}>
         {t("Skip to main content")}
       </a>
 
@@ -154,7 +144,7 @@ export function AppShell({
                     className="rail-link"
                     aria-current={activeKey === item.key ? "page" : undefined}
                     aria-label={collapsed ? `${item.label}: ${item.hint}` : undefined}
-                    title={collapsed ? `${item.label}: ${item.hint}` : undefined}
+                    title={item.hint}
                     onClick={(e) => {
                       e.preventDefault();
                       go(item.key);
@@ -163,7 +153,6 @@ export function AppShell({
                     <NavIcon name={item.key} />
                     <span className="rail-link-text">
                       <span className="rail-link-label">{item.label}</span>
-                      <span className="rail-link-hint">{item.hint}</span>
                     </span>
                   </a>
                 ))}
@@ -172,9 +161,6 @@ export function AppShell({
           </nav>
 
           <div className="rail-foot">
-            <p className="rail-private">
-              {t("Documents and models are processed locally, without internet access.")}
-            </p>
             <div className="rail-user">
               <span className="rail-user-name">{userName}</span>
               <span className="rail-user-role">{userRole}</span>
@@ -188,14 +174,15 @@ export function AppShell({
                 title={theme === "light" ? t("Dark mode") : t("Light mode")}
                 onClick={onToggleTheme}
               >
-                {collapsed ? (theme === "light" ? t("Dark") : t("Light")) : theme === "light" ? t("Dark mode") : t("Light mode")}
+                {theme === "light" ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
+                <span>{theme === "light" ? t("Dark mode") : t("Light mode")}</span>
               </button>
             </div>
           </div>
         </div>
       </aside>
 
-      <main id="main-content" className="shell-main">
+      <main id="main-content" tabIndex={-1} className="shell-main">
         {children}
       </main>
     </div>
