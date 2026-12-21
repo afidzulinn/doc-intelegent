@@ -4,9 +4,9 @@ A KK prints a numbering row under each table header: (1) .. (9) in the first tab
 in the second. Column n is MEMBER_COLUMNS[n - 1]. Each data row starts with its row number, which is
 the same in both tables, so a member's columns 10 to 17 are found by that number. A word goes to the
 column whose span overlaps it most. Text never crosses a grid line, so the border between two column
-labels is the middle of the widest stretch no data word covers. Labels sit in the middle of their column
-and text starts at its left, so the halfway point between labels would push short text in a wide column
-into an empty narrow neighbour.
+labels is the middle of the widest stretch no data word covers that ends before the right label. Labels
+sit in the middle of their column and text starts at its left, so the halfway point between labels would
+push short text in a wide column into an empty narrow neighbour.
 
 Values only fill columns the earlier readers left empty. A row they did not find at all is added for
 review. Nothing is guessed: "-" and blank cells stay empty.
@@ -64,7 +64,10 @@ def column_bounds(centers: list[float], words: list[OCRWord]) -> list[tuple[floa
             x = max(x, hi)
         if x < right:
             gaps.append((x, right))
-        lo, hi = max(gaps, key=lambda g: g[1] - g[0]) if gaps else (left, right)
+        # Text starts at a column's left edge, so a stretch reaching the next label lies inside that column,
+        # after its short text. A border sits there only when that column is empty.
+        inner = [g for g in gaps if g[1] < right] or gaps
+        lo, hi = max(inner, key=lambda g: g[1] - g[0]) if inner else (left, right)
         borders.append((lo + hi) / 2)
     edges = [float("-inf"), *borders, float("inf")]
     return list(zip(edges, edges[1:]))

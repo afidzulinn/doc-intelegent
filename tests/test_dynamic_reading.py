@@ -237,3 +237,13 @@ def test_dash_placeholders_in_empty_rows_do_not_become_members() -> None:
                       [(20, "5"), (60, "\u2022"), (240, "="), (500, "--"), (600, "\u2014")]])
     members, _ = read_kk_table(page, [member("3301010101900001", "BUDI")], review_threshold=0.82)
     assert len(members) == 1
+
+
+def test_a_gap_reaching_the_next_label_is_inside_that_column_not_its_border() -> None:
+    # Sex and place of birth nearly touch; the short place name leaves room before label (4).
+    numbering = [(88, "(3)"), (288, "(4)"), (488, "(5)")]
+    page = rows_page([numbering, [(20, "1"), (40, "PEREMPUAN"), (116, "BANDUNG"), (420, "12-06-2019")],
+                      [(20, "2"), (40, "LAKI-LAKI"), (118, "BOGOR"), (420, "11-09-1989")]])
+    members, _ = read_kk_table(page, [member("3301010101900001", "A"), member("3301014101920002", "B")],
+                               review_threshold=0.82)
+    assert [m.tempat_lahir for m in members] == ["BANDUNG", "BOGOR"]

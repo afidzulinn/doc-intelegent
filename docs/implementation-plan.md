@@ -9,7 +9,7 @@
 - [x] Uji dengan halaman sintetis dan PDF KK digital melalui worker. Seluruh suite tidak menambah kegagalan baru dibanding kondisi sebelum perubahan.
 - [ ] Kalibrasi ambang cakupan dan ukur ketepatan per sel pada KK dan dokumen umum nyata berlabel. Simpan bukti per sel tabel kedua KK di basis data.
 - [x] Perbaiki lima temuan dari uji KK pindaian nyata di Docker CPU. Laporan hanya memuat jumlah dan nama kolom.
-  - Batas kolom kini berada di celah kosong terlebar antara dua label. Sebelumnya teks pendek di kolom lebar masuk ke kolom sempit kosong di sebelahnya.
+  - Batas kolom kini berada di celah kosong terlebar antara dua label. Celah yang menyentuh label kanan tidak dipakai, kecuali kolom itu kosong. Sebelumnya teks pendek di kolom lebar masuk ke kolom sempit kosong di sebelahnya. Pada KK nyata, ketiga anggota kini terisi 14 kolom. Tiga kolom lain memang kosong di sumber.
   - Sel tanpa huruf dan angka, misalnya `•` hasil OCR dari tanda `-`, dianggap kosong. Baris kosong tidak lagi menjadi anggota baru.
   - Label kepala keluarga wajib diawali "NAMA". Teks "KEPALA KELUARGA" di blok tanda tangan tidak lagi dibaca sebagai label.
   - Pada KTP, KK, NPWP dan sertifikat, pasangan label yang cocok dengan kolom tetap yang kosong mengisi kolom itu dengan status perlu verifikasi. Pasangan dibaca dari semua baris, kecuali nilainya sudah ada di kotak bukti pembaca lain. Dokumen umum tetap memakai `lain.*`.
