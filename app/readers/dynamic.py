@@ -23,6 +23,7 @@ from app.ocr import OCRWord, PageInspectionResult
 from app.readers.invoice import _KV, _cells, _field, _slug, _text
 from app.readers.kk_table import best_column, column_spans
 from app.security import get_safe_logger
+from app.structured.v1 import COLUMNS
 from app.structured.v2 import VERSION as STRUCTURED_2
 
 if TYPE_CHECKING:
@@ -113,8 +114,11 @@ def _free(taken: dict, name: str) -> str:
     return candidate
 
 
-def _rule_fields(rows: list[list[OCRWord]], kind: str, gap: float, page_num: int, threshold: float,
+def _rule_fields(rows: list[list[OCRWord]], every: list[list[OCRWord]], boxes: list[list[float]], kind: str,
+                 gap: float, page_num: int, threshold: float,
                  first_table: int) -> tuple[list[ExtractedFieldCandidate], list[list[float]], int]:
+    """Tables from unread lines; pairs from every line, since a two-column line counts as read once one
+    column is. A pair whose value words sit in a reader's box was read already."""
     fields, read, tables = [], [], first_table
     if kind in GENERAL:
         used: set[int] = set()
@@ -136,10 +140,10 @@ def _rule_fields(rows: list[list[OCRWord]], kind: str, gap: float, page_num: int
                     fields.append(_field(f"tabel.{tables}.{number}.{names[column]}", _text(words), words,
                                          page_num, threshold=threshold, sensitive=True))
                 used.update(id(w) for w in row)
-        rows = [row for row in rows if not any(id(w) in used for w in row)]
-    for row in rows:
+        every = [row for row in every if not any(id(w) in used for w in row)]
+    for row in every:
         for label, value, words in _pairs(row, gap):
-            if value and words:
+            if value and words and not any(_within(w.bbox, boxes) for w in words):
                 fields.append(_field("lain." + _slug(label), value, words, page_num, threshold=threshold, sensitive=True))
     return fields, read, tables
 
@@ -159,13 +163,24 @@ def read_dynamic(document: ExtractedVersion, pages: list[PageInspectionResult], 
         boxes = evidence_boxes(document, page.page_num)
         before = page_coverage(page, boxes)
         gap = 2.0 * _estimate_char_width(page.words)
-        found, read, tables = _rule_fields(before.uncovered, kind, gap, page.page_num, review_threshold, tables)
+        every = [band.words for band in group_words_into_rows(page.words)]
+        found, read, tables = _rule_fields(before.uncovered, every, boxes, kind, gap, page.page_num,
+                                           review_threshold, tables)
         boxes += read
+        # General columns such as total keep the general reader's own checks; their pairs stay lain.*.
+        fixed = set() if kind in GENERAL else set(COLUMNS.get(kind, ())) - PROTECTED
         for item in found[:MAX_FIELDS]:
+            boxes.append(item.bbox)
+            name = item.field_name.removeprefix("lain.")
+            if name in fixed:
+                if name in document.fields and document.fields[name][0].field_value == item.field_value:
+                    continue  # the fixed reader already has this value
+                if name not in document.fields:
+                    # A printed label of the type's own column fills that column; its validator never ran.
+                    item.field_name, item.status = name, "perlu_verifikasi"
             item.field_name = _free(document.fields, item.field_name)
             item.schema_version = STRUCTURED_2
             document.fields[item.field_name] = (item, None)
-            boxes.append(item.bbox)
         after = page_coverage(page, boxes)
         entry = {"before": before.ratio, "rules": min(len(found), MAX_FIELDS), "model": 0, "rejected": 0}
         if open_reader and after.uncovered and after.ratio < target and calls < max_model_pages:

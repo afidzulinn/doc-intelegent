@@ -144,7 +144,9 @@ def decode(reply: dict, allowed: list[str]) -> list[tuple[str, str]]:
     return result
 
 
-OPEN_SCHEMA = {"type": "object", "properties": {"items": {"type": "array", "maxItems": MAX_RESULTS, "items": {
+# ponytail: about 30 tokens an item at ~9 tokens/s on the CPU server; 20 items fit one 90 s call.
+OPEN_RESULTS = 20
+OPEN_SCHEMA = {"type": "object", "properties": {"items": {"type": "array", "maxItems": OPEN_RESULTS, "items": {
     "type": "object", "properties": {"label": {"type": "string"}, "value": {"type": "string"}},
     "required": ["label", "value"], "additionalProperties": False}}},
     "required": ["items"], "additionalProperties": False}
@@ -156,24 +158,29 @@ def decode_open(reply: dict) -> list[tuple[str, str]]:
         raise InvalidResponse
     answer = json.loads(choice["message"]["content"], object_pairs_hook=_unique)
     items = answer.get("items") if isinstance(answer, dict) and set(answer) == {"items"} else None
-    if not isinstance(items, list) or len(items) > MAX_RESULTS:
+    if not isinstance(items, list) or len(items) > OPEN_RESULTS:
         raise InvalidResponse
     result = []
     for item in items:
         if not isinstance(item, dict) or set(item) != {"label", "value"}:
             raise InvalidResponse
         label, value = item["label"], item["value"]
-        if not isinstance(label, str) or not isinstance(value, str) or len(label) > 60 or len(value) > 240:
+        if not isinstance(label, str) or not isinstance(value, str):
             raise InvalidResponse
+        # A run-on label or value is one bad item; every kept value is still located in the page text.
+        if len(label) > 60 or len(value) > 240:
+            continue
         if label.strip() and value.strip():
             result.append((label.strip(), value.strip()))
     return result
 
 
 def read_open(page: PageInspectionResult, lines: list[str], kind: str, deadline: float) -> list[tuple[str, str]]:
-    """Label and value pairs from lines no reader placed. The caller keeps only values found in those lines."""
-    status = _model_status(deadline)
-    if status != "ready" and not (status == "vision_unavailable" and page.rendered_image is None):
+    """Label and value pairs from lines no reader placed. The caller keeps only values found in those lines.
+
+    Text only: every kept value must be found in these lines anyway, and on the CPU server an image adds
+    about 25 s of prompt time, which pushed a call past its 90 s budget."""
+    if _model_status(deadline) not in ("ready", "vision_unavailable"):
         raise InvalidResponse
     instruction = (
         "Read Indonesian document lines that the local reader could not place. "
@@ -183,13 +190,9 @@ def read_open(page: PageInspectionResult, lines: list[str], kind: str, deadline:
         "Copy each value exactly from the lines, excluding its label. Omit headings, signatures and unclear text. "
         f"No guesses, conversions or explanations. Document type {kind}."
     )
-    content = []
-    if page.rendered_image is not None:
-        content.append({"type": "image_url", "image_url": {"url": encode_image_data_url(page.rendered_image, max_side=896)}})
-    content.append({"type": "text", "text": "\n".join(lines)[:3800]})
     payload = {
         "model": MODEL, "stream": False, "temperature": 0, "max_tokens": 1024,
-        "messages": [{"role": "system", "content": instruction}, {"role": "user", "content": content}],
+        "messages": [{"role": "system", "content": instruction}, {"role": "user", "content": "\n".join(lines)[:3800]}],
         "response_format": {"type": "json_object", "schema": OPEN_SCHEMA},
     }
     return decode_open(_request("POST", "/v1/chat/completions", deadline, payload))

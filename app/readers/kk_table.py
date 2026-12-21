@@ -3,7 +3,10 @@
 A KK prints a numbering row under each table header: (1) .. (9) in the first table and (10) .. (17)
 in the second. Column n is MEMBER_COLUMNS[n - 1]. Each data row starts with its row number, which is
 the same in both tables, so a member's columns 10 to 17 are found by that number. A word goes to the
-column whose span overlaps it most; a span reaches halfway to the neighbouring column labels.
+column whose span overlaps it most. Text never crosses a grid line, so the border between two column
+labels is the middle of the widest stretch no data word covers. Labels sit in the middle of their column
+and text starts at its left, so the halfway point between labels would push short text in a wide column
+into an empty narrow neighbour.
 
 Values only fill columns the earlier readers left empty. A row they did not find at all is added for
 review. Nothing is guessed: "-" and blank cells stay empty.
@@ -22,7 +25,6 @@ from app.structured.v1 import MEMBER_COLUMNS
 
 _COLUMN_NUMBER = re.compile(r"^(?:\((\d{1,2})\)?|(\d{1,2})\))$")
 _ROW_NUMBER = re.compile(r"^(\d{1,2})[.)]?(?:\s+(.+))?$")
-_EMPTY = {"", "-", "--", "—", "–", "."}
 _DATES = ("tanggal_lahir", "tanggal_perkawinan")
 NOTE = "Kolom bernomor dibaca per baris No dari tabel anggota"
 
@@ -46,6 +48,28 @@ def column_spans(centers: list[float]) -> list[tuple[float, float]]:
     return list(zip(bounds, bounds[1:]))
 
 
+def column_bounds(centers: list[float], words: list[OCRWord]) -> list[tuple[float, float]]:
+    """Spans whose borders sit in the widest empty stretch between neighbouring labels."""
+    covered = sorted((w.bbox[0], w.bbox[2]) for w in words)
+    borders = []
+    for left, right in zip(centers, centers[1:]):
+        gaps, x = [], left
+        for lo, hi in covered:
+            if hi <= x:
+                continue
+            if lo >= right:
+                break
+            if lo > x:
+                gaps.append((x, lo))
+            x = max(x, hi)
+        if x < right:
+            gaps.append((x, right))
+        lo, hi = max(gaps, key=lambda g: g[1] - g[0]) if gaps else (left, right)
+        borders.append((lo + hi) / 2)
+    edges = [float("-inf"), *borders, float("inf")]
+    return list(zip(edges, edges[1:]))
+
+
 def best_column(box: list[float], spans: list[tuple[float, float]]) -> int:
     overlaps = [min(box[2], hi) - max(box[0], lo) for lo, hi in spans]
     return max(range(len(spans)), key=overlaps.__getitem__)
@@ -65,7 +89,7 @@ def _row_number(row: list[OCRWord], first_center: float) -> tuple[int, list[OCRW
 
 def _value(name: str, words: list[OCRWord]) -> str | None:
     text = " ".join(w.text for w in sorted(words, key=lambda w: w.bbox[0])).strip()
-    if text in _EMPTY:
+    if not any(ch.isalnum() for ch in text):  # "-" of an empty row, which OCR may read as "•", "=" or "."
         return None
     if name == "nik":
         digits = text.translate(AMBIGUOUS_CHAR_MAP).replace(" ", "")
@@ -88,8 +112,8 @@ def _read_tables(page: PageInspectionResult) -> tuple[dict[int, dict], list[list
         if not numbers:
             continue
         order = sorted(numbers, key=numbers.get)
-        spans = column_spans([numbers[n] for n in order])
         boxes.append(_union_bbox(row))
+        body: list[tuple[int, list[OCRWord], list[OCRWord]]] = []
         current = None
         for position in range(index + 1, len(rows)):
             candidate = rows[position]
@@ -101,6 +125,9 @@ def _read_tables(page: PageInspectionResult) -> tuple[dict[int, dict], list[list
                 words = candidate  # a wrapped cell between two numbered rows belongs to the row above
             else:
                 current, words = parsed
+            body.append((current, words, candidate))
+        spans = column_bounds([numbers[n] for n in order], [w for _, words, _ in body for w in words])
+        for current, words, candidate in body:
             entry = table.setdefault(current, {"_words": [], "_box": _union_bbox(candidate)})
             entry["_words"].extend(words)
             for word in words:

@@ -4,6 +4,8 @@ All names and numbers are fictional.
 """
 from __future__ import annotations
 
+import json
+
 from app.extractors import ClassificationResult, ExtractedFieldCandidate, KKMemberCandidate
 from app.ingest_pipeline import ExtractedVersion
 from app.ocr import OCRWord, PageInspectionResult
@@ -77,6 +79,16 @@ def test_numbered_kk_tables_fill_all_member_columns_joined_by_row_number() -> No
     assert len(boxes) == 8  # two numbering rows and three data rows per table, empty rows included
 
 
+def test_short_left_aligned_text_in_a_wide_column_does_not_fall_into_an_empty_narrow_one() -> None:
+    # Column 11 is narrow and empty; column 12 is wide, so its label sits far right of where its text starts.
+    numbering = [(60, "(10)"), (180, "(11)"), (330, "(12)"), (470, "(13)")]
+    page = rows_page([numbering, [(20, "1"), (40, "KAWIN"), (215, "ANAK"), (440, "WNI")],
+                      [(20, "2"), (40, "KAWIN"), (215, "KEPALA KELUARGA"), (440, "WNI")]])
+    members, _ = read_kk_table(page, [member("3301010101900001", "A"), member("3301014101920002", "B")],
+                               review_threshold=0.82)
+    assert [(m.tanggal_perkawinan, m.status_hubungan) for m in members] == [(None, "ANAK"), (None, "KEPALA KELUARGA")]
+
+
 def test_a_page_without_numbered_columns_is_left_alone() -> None:
     known = member("3301010101900001", "BUDI")
     assert read_kk_table(rows_page([[(20, "Nama"), (200, "BUDI")]]), [known], review_threshold=0.82) == ([known], [])
@@ -115,11 +127,34 @@ def test_unknown_documents_keep_their_own_labels_and_tables() -> None:
 
 
 def test_known_types_only_gain_labelled_pairs_not_tables() -> None:
-    page = rows_page([[(20, "Nama :"), (120, "BUDI")], [(20, "Barang"), (300, "Jumlah"), (500, "Berat")],
+    page = rows_page([[(20, "Kode arsip :"), (160, "AR-1")], [(20, "Barang"), (300, "Jumlah"), (500, "Berat")],
                       [(20, "Kopi"), (300, "1"), (500, "2")], [(20, "Teh"), (300, "3"), (500, "4")]])
     doc = general_document(page, "ktp")
     read_dynamic(doc, [page], review_threshold=0.82, target=0.85)
-    assert set(doc.fields) == {"lain.nama"}
+    assert set(doc.fields) == {"lain.kode_arsip"}
+
+
+def test_a_printed_label_of_the_types_own_column_fills_that_column_once() -> None:
+    page = rows_page([[(20, "Nama Kepala Keluarga :"), (260, "BUDI CONTOH"), (600, "Desa/Kelurahan :"), (800, "SUKAMAJU")],
+                      [(20, "Kecamatan :"), (260, "CIBEBER")]])
+    doc = general_document(page, "kk")
+    head = [w for w in page.words if w.text == "BUDI"][0]
+    doc.fields["nama_kepala_keluarga"] = (ExtractedFieldCandidate(
+        "nama_kepala_keluarga", "BUDI CONTOH", "ditemukan", 0.98, 1, bbox=head.bbox), None)
+    doc.fields["kecamatan"] = (ExtractedFieldCandidate("kecamatan", "LAIN", "ditemukan", 0.98, 1, bbox=[1, 1, 2, 2]), None)
+    read_dynamic(doc, [page], review_threshold=0.82, target=0.85)
+    found = {name: (item.field_value, item.status) for name, (item, _) in doc.fields.items()}
+    assert found["desa_kelurahan"] == ("SUKAMAJU", "perlu_verifikasi")  # missing column filled, for review
+    assert "lain.nama_kepala_keluarga" not in found  # same value as the fixed reader: no duplicate
+    assert found["kecamatan"][0] == "LAIN" and found["lain.kecamatan"][0] == "CIBEBER"  # a conflict stays visible
+
+
+def test_a_signature_caption_is_not_the_head_of_family_label() -> None:
+    from app.structured.evidence import labelled
+
+    page = rows_page([[(20, "Nama Kepala Keluarga :"), (260, "BUDI CONTOH"), (600, "Desa/Kelurahan :"), (800, "SUKAMAJU")],
+                      [(20, "KEPALA KELUARGA"), (700, "RINA PEJABAT")]])
+    assert "nama_kepala_keluarga" not in labelled(page, "kk")
 
 
 def test_model_proposals_are_kept_only_when_found_in_unread_lines() -> None:
@@ -185,3 +220,20 @@ def test_a_digital_kk_keeps_all_seventeen_columns_and_reports_coverage(pg_db, tm
         ("SLTA/SEDERAJAT", "O", "KEPALA KELUARGA", "AYAH BUDI"), ("SARJANA", "TIDAK TAHU", "ISTERI", "AYAH SITI")]
     page = summary["coverage"]["1"]
     assert page["covered"] > page["lines"] // 2 and page["model"] == 0
+
+
+def test_one_overlong_label_drops_that_item_not_the_whole_answer() -> None:
+    from app.structured.qwen import decode_open
+
+    items = [{"label": "Kecamatan", "value": "CIBEBER"}, {"label": "L" * 84, "value": "X"},
+             {"label": "Provinsi", "value": "V" * 241}, {"label": "Kode Pos", "value": "40000"}]
+    reply = {"choices": [{"finish_reason": "stop", "message": {"content": json.dumps({"items": items})}}]}
+    assert decode_open(reply) == [("Kecamatan", "CIBEBER"), ("Kode Pos", "40000")]
+
+
+def test_dash_placeholders_in_empty_rows_do_not_become_members() -> None:
+    # OCR reads the printed "-" of an empty row as other dash-like symbols.
+    page = rows_page([T1, [(20, "1"), (60, "BUDI"), (240, "3301010101900001")],
+                      [(20, "5"), (60, "\u2022"), (240, "="), (500, "--"), (600, "\u2014")]])
+    members, _ = read_kk_table(page, [member("3301010101900001", "BUDI")], review_threshold=0.82)
+    assert len(members) == 1

@@ -61,7 +61,7 @@ _LABELS = {
     },
     "kk": {
         "nomor_kk": r"(?:NO(?:MOR)?\.?(?:\s*KK)?|NOMOR KARTU KELUARGA)",
-        "nama_kepala_keluarga": r"(?:NAMA )?KEPALA KELUARGA", "alamat": r"ALAMAT", "rt_rw": r"RT\s*/\s*RW",
+        "nama_kepala_keluarga": r"NAMA KEPALA KELUARGA",  # bare "KEPALA KELUARGA" captions a signature "alamat": r"ALAMAT", "rt_rw": r"RT\s*/\s*RW",
         "desa_kelurahan": r"(?:DESA\s*/\s*KELURAHAN|DESA|KELURAHAN)", "kecamatan": r"KECAMATAN",
         "kabupaten_kota": r"(?:KABUPATEN\s*/\s*KOTA|KABUPATEN|KOTA)", "kode_pos": r"KODE POS",
         "provinsi": r"PROVINSI", "tanggal_terbit": r"(?:DIKELUARKAN PADA TANGGAL|TANGGAL TERBIT)",

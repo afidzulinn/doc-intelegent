@@ -60,10 +60,10 @@ def orchestrate(*, db: DatabaseManager, store: EncryptedFileStore, tenant_id: st
         import time
 
         from app.structured.qwen import read_open
-        deadline = time.monotonic() + settings.qwen_vl_timeout_seconds
 
-        def open_reader(page, rows, kind):
-            return read_open(page, [" ".join(w.text for w in row) for row in rows], kind, deadline)
+        def open_reader(page, rows, kind):  # each page gets its own budget; qwen_vl_max_pages bounds the total
+            lines = [" ".join(w.text for w in row) for row in rows]
+            return read_open(page, lines, kind, time.monotonic() + settings.qwen_vl_timeout_seconds)
     coverage = read_dynamic(document, pages, review_threshold=threshold, target=settings.reading_coverage_target,
                             open_reader=open_reader, max_model_pages=settings.qwen_vl_max_pages, cancelled=cancelled)
     reading = extract_layout(pages, document) if settings.workflow_enabled else None
