@@ -258,3 +258,13 @@ def test_a_label_value_stops_where_the_line_jumps_to_the_next_column() -> None:
     # OCR lost the colon of the right column, so the line reads on into its label and value.
     page = rows_page([[(20, "Alamat :"), (120, "JL CONTOH"), (700, "Kecamatan"), (850, "CIBEBER")]])
     assert labelled(page, "kk")["alamat"].value == "JL CONTOH"
+
+
+def test_the_card_number_is_the_only_sixteen_digit_value_on_a_no_line() -> None:
+    from app.structured.evidence import labelled
+
+    # Table headers also start with "No"; only the card number has sixteen digits.
+    page = rows_page([[(400, "KARTU KELUARGA")], [(380, "No. 3201010101200001")],
+                      [(20, "No"), (60, "Nama Lengkap"), (300, "NIK")], [(20, "No."), (60, "Nama Ayah")],
+                      [(20, "1"), (60, "BUDI"), (300, "3301010101900001")]])
+    assert labelled(page, "kk")["nomor_kk"].value == "3201010101200001"

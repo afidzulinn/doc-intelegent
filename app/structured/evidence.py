@@ -80,12 +80,13 @@ def labelled(page: PageInspectionResult, kind: str) -> dict[str, Evidence]:
         if name == "golongan_darah":
             matches.extend(row["blood"] for line in page.full_text.splitlines()
                            if (row := GENDER_ROW.match(line)) and row["blood_label"])
+        if name == "nomor_kk":
+            # Table headers ("No Nama Lengkap") also start with "No"; the card number is the only 16 digits.
+            matches = [m for m in matches if re.fullmatch(r"[0-9]{16}", m.strip())]
         if len(matches) != 1:
             continue
         value = matches[0].strip()
         if name == "golongan_darah" and not is_blood_group(value):
-            continue
-        if name == "nomor_kk" and not re.fullmatch(r"[0-9]{16}", value):
             continue
         if name == "kode_pos" and not re.fullmatch(r"[0-9]{5}", value):
             continue
