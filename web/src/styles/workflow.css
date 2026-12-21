@@ -163,9 +163,8 @@
 @container (max-width:370px) {
   .wf .wf-context {top:78px;right:auto;left:12px;}
 }
-@media(max-width:919px) {
-  .shell-main:has(> .wf) .wf[data-full="false"] {height:calc(100dvh - 65px);}
-}
+.shell-main:has(> .wf) { max-width:none; }
+.shell-main:has(> .wf) .wf[data-full="false"] {height:calc(100dvh - var(--header-h));}
 @media(max-width:780px), (pointer:coarse) {
   .wf button {min-width:44px;min-height:44px;}
   .wf .wf-docs span {display:none;}

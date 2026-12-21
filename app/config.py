@@ -69,6 +69,8 @@ class Settings(BaseSettings):
         return self.agentic_ocr_mode if self.agentic_ocr_enabled else "off"
 
     paddle_cache_dir: Path = REPO_ROOT / "models" / "paddleocr"
+    # Runs written by scripts/evaluate_document_intelligence.py; the Benchmark page reads the newest.
+    evaluation_reports_dir: Path = REPO_ROOT / "reports" / "evaluation"
     # One of the keys in app.ocr_engines.ENGINES. Changing it needs a restart.
     ocr_engine: str = "ppocrv5_mobile"
     # "auto" uses ONNX Runtime when the engine has inference.onnx files, otherwise Paddle.

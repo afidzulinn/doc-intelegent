@@ -94,3 +94,36 @@ def test_reviewer_corrections_become_accuracy_numbers_per_certificate_type(pg_db
     outsider = {"Authorization": "Bearer " + create_access_token("u-out", "other-t", "client", ["doc:read"])}
     assert client.get("/api/v1/quality/fields", headers=outsider).json()["overall"]["fields_reviewed"] == 0
     assert client.get("/api/v1/quality/fields").status_code == 401
+
+
+def test_benchmark_page_reads_only_overall_metrics_of_the_newest_run(pg_db: DatabaseManager, tmp_path: Path, monkeypatch) -> None:
+    import json
+
+    from app.config import settings
+
+    def run(name: str, score: float) -> None:
+        folder = tmp_path / name
+        folder.mkdir()
+        metric = {"name": "field_exact_match", "score": score, "breakdown": "all"}
+        (folder / "metrics.json").write_text(json.dumps({
+            "F: L4 fields": [metric, {**metric, "breakdown": "scenario=blur"}],
+            "F: Breakdowns": [metric],
+            "targets": [{"metric": "field_exact_match", "status": "FAIL"}],
+        }), encoding="utf-8")
+        (folder / "config.yaml").write_text(json.dumps({"split": "test"}), encoding="utf-8")
+        (folder / "dataset_manifest.json").write_text(json.dumps({"dataset_version": "v1", "documents": [{"id": "x"}]}), encoding="utf-8")
+
+    monkeypatch.setattr(settings, "evaluation_reports_dir", tmp_path)
+    client = TestClient(create_app(db=pg_db, store=EncryptedFileStore(tmp_path / "store")))
+    reader = {"Authorization": "Bearer " + create_access_token("u-read", "eval-t", "client", ["doc:read"])}
+
+    assert client.get("/api/v1/quality/evaluation").status_code == 401
+    assert client.get("/api/v1/quality/evaluation", headers=reader).json() == {"run": None}
+
+    run("run_20261220T000000Z", 0.5)
+    run("run_20261221T000000Z", 0.8)
+    body = client.get("/api/v1/quality/evaluation", headers=reader).json()
+    assert body["run"] == "run_20261221T000000Z"
+    assert body["groups"] == {"F: L4 fields": [{"name": "field_exact_match", "score": 0.8, "breakdown": "all"}]}
+    assert body["dataset"] == {"dataset_version": "v1"}
+    assert body["targets"][0]["status"] == "FAIL"

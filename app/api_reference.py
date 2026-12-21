@@ -356,6 +356,15 @@ DOCUMENT_TYPES = operation(
                 "single_page": True, "reader": "Pola kalimat kutipan akta", "fields": ["nomor_akta", "nama"]}]},
     permission="doc:read",
 )
+EVALUATION_LATEST = operation(
+    "Mutu", "Hasil evaluasi terbaru",
+    "Metrik keseluruhan dan status target dari run terbaru `scripts/evaluate_document_intelligence.py`, tanpa rincian per kelompok. Nilainya diukur pada dataset di `dataset`; bila `data_kind` sintetis, angka ini bukan akurasi dunia nyata. Tanpa run, `run` bernilai null.",
+    {"run": "run_20261221T084332Z", "config": {"split": "test", "primary_configuration": "F"},
+     "dataset": {"dataset_version": "6ce14e4e3aa165de", "data_kind": "synthetic (fictional values)"},
+     "targets": [{"metric": "field_exact_match", "operator": ">=", "target": 0.98, "score": 0.79, "status": "FAIL"}],
+     "groups": {"F: L4 fields": [{"name": "field_exact_match", "score": 0.79, "numerator": 840, "denominator": 1063}]}},
+    permission="doc:read",
+)
 REVOKE = operation(
     "Administrasi", "Cabut izin atau akses akun",
     "Berikan user_id dari workspace yang sama. revoked_permissions berisi daftar izin yang dicabut. Lewati field ini atau isi null untuk menutup seluruh akses akun. Token aktif diperiksa kembali pada permintaan berikutnya.",

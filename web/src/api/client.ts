@@ -75,6 +75,8 @@ export interface KKMemberItem {
   status: string;
   confidence: number;
   page_num: number;
+  /** Row box on the source page in pixels [x0, y0, x1, y1], or null when unknown. */
+  bbox?: number[] | null;
 }
 
 export interface DetectedTableItem {
@@ -336,6 +338,53 @@ export async function fetchFieldQuality(
   if (options?.auditOnly) qs.set("audit_only", "true");
   const url = qs.toString() ? `/api/v1/quality/fields?${qs.toString()}` : "/api/v1/quality/fields";
   const resp = await fetch(url, { headers: authHeaders(token) });
+  if (!resp.ok) await parseError(resp);
+  return await resp.json();
+}
+
+export interface EvaluationMetric {
+  name: string;
+  definition?: string;
+  numerator: number | null;
+  denominator: number | null;
+  score: number | null;
+  sample_size: number;
+  unit?: string;
+  ci_low: number | null;
+  ci_high: number | null;
+  note?: string;
+}
+
+export interface EvaluationTarget {
+  metric: string;
+  operator: ">=" | "<=";
+  target: number;
+  score: number | null;
+  ci_low: number | null;
+  ci_high: number | null;
+  sample_size: number;
+  status: "PASS" | "FAIL" | "INSUFFICIENT_DATA" | "NOT_EVALUATED";
+}
+
+export interface EvaluationRun {
+  run: string | null;
+  config?: {
+    code_version?: string;
+    split?: string;
+    variants?: string[];
+    configurations?: string[];
+    primary_configuration?: string;
+    hardware?: { cpu_model?: string; gpus?: unknown[]; ram_gb?: number };
+    not_evaluated?: Record<string, string>;
+  };
+  dataset?: { dataset?: string; dataset_version?: string; data_kind?: string; split?: string };
+  targets?: EvaluationTarget[];
+  groups?: Record<string, EvaluationMetric[]>;
+}
+
+/** Overall metrics of the newest evaluation run, or {run: null} when none was written. */
+export async function fetchLatestEvaluation(token: string): Promise<EvaluationRun> {
+  const resp = await fetch("/api/v1/quality/evaluation", { headers: authHeaders(token) });
   if (!resp.ok) await parseError(resp);
   return await resp.json();
 }

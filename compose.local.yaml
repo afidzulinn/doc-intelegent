@@ -23,6 +23,7 @@ x-runtime: &runtime
     - pg_key:/run/db-key:ro
     - app_data:/srv/docintel/storage
     - ./models:/srv/docintel/models:ro
+    - ./reports/evaluation:/srv/docintel/reports/evaluation:ro
 
 services:
   verify-models:

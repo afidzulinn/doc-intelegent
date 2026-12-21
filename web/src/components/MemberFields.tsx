@@ -3,9 +3,10 @@ import { type KKMemberItem } from "../api/client";
 import { t } from "../i18n";
 import { request } from "../workflow/workflowApi";
 
-export function MemberFields({member,token,documentId,version,canEdit,onSaved}:{
+/** Member columns with an optional correction form. listed: the caller already shows the values. */
+export function MemberFields({member,token,documentId,version,canEdit,onSaved,listed=false}:{
   member:KKMemberItem; token:string; documentId:string; version:string;
-  canEdit:boolean; onSaved:()=>Promise<void>;
+  canEdit:boolean; onSaved:()=>Promise<void>; listed?:boolean;
 }) {
   const [column,setColumn] = useState("nama_lengkap");
   const [busy,setBusy] = useState(false);
@@ -30,10 +31,10 @@ export function MemberFields({member,token,documentId,version,canEdit,onSaved}:{
     }
   }
   return <details className="member-fields">
-    <summary>{t("Member fields")}</summary>
-    <dl>{Object.entries(fields).map(([key,value])=><div key={key}>
+    <summary>{t(listed ? "Correct member field" : "Member fields")}</summary>
+    {!listed && <dl>{Object.entries(fields).map(([key,value])=><div key={key}>
       <dt>{name(key)}</dt><dd><strong>{value??t("Not found")}</strong></dd>
-    </div>)}</dl>
+    </div>)}</dl>}
     {canEdit && <form onSubmit={submit}>
       <label>{t("Correct member field")}
         <select disabled={busy} value={column} onChange={e=>setColumn(e.target.value)}>

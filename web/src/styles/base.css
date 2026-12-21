@@ -14,7 +14,7 @@ body {
   background: var(--desk);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   line-height: 1.5;
   overflow-x: clip;
 }
@@ -23,7 +23,7 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  letter-spacing: -0.014em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
@@ -123,13 +123,14 @@ textarea:disabled,
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 44px;
-  padding: 0 15px;
-  border: 1px solid var(--line-strong);
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--sheet);
   color: var(--ink);
   font: inherit;
+  font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
@@ -138,8 +139,8 @@ textarea:disabled,
 }
 
 .btn:hover:not(:disabled) {
-  border-color: var(--ink);
-  background: var(--sheet-2);
+  border-color: var(--line-strong);
+  background: var(--brand-soft);
 }
 
 .btn:active:not(:disabled) {
@@ -148,7 +149,7 @@ textarea:disabled,
 }
 
 .btn-sm {
-  min-height: 40px;
+  min-height: 34px;
   padding: 0 12px;
   font-size: 0.875rem;
 }
@@ -219,10 +220,10 @@ textarea:disabled,
 .field-textarea,
 .field-input-compact {
   width: 100%;
-  min-height: 44px;
-  padding: 9px 12px;
+  min-height: 42px;
+  padding: 10px 11px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
+  border-radius: 7px;
   background: var(--sheet);
   color: var(--ink);
   font: inherit;
@@ -305,11 +306,12 @@ textarea:disabled,
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--sheet);
+  box-shadow: var(--shadow-card);
   min-width: 0;
 }
 
 .panel {
-  padding: 20px 22px;
+  padding: 18px 21px;
 }
 
 .panel-flush {
@@ -325,8 +327,8 @@ textarea:disabled,
 
 .panel-title {
   margin: 0 0 10px;
-  font-size: 1.02rem;
-  font-weight: 680;
+  font-size: 1rem;
+  font-weight: 700;
   color: var(--ink);
 }
 
@@ -485,10 +487,10 @@ textarea:disabled,
   display: inline-flex;
   flex-wrap: wrap;
   gap: 3px;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--sheet-2);
+  padding: 4px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--quiet-soft);
 }
 
 .segmented-btn {
@@ -510,9 +512,9 @@ textarea:disabled,
 
 .segmented-btn[aria-pressed="true"],
 .segmented-btn[aria-selected="true"] {
-  border-color: var(--line-strong);
   background: var(--sheet);
-  color: var(--ink);
+  color: var(--brand);
+  box-shadow: 0 1px 4px rgba(40, 60, 73, 0.15);
 }
 
 /* Accessible horizontal page tabs (used on Review Desk) */
