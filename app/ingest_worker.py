@@ -221,8 +221,9 @@ class IngestWorker:
                     return
         source = self._source(document_id, version_id, tenant_id)
         pages = self._load_version_pages(document_id, version_id, tenant_id)
-        # A selection opts in to splitting. A child is never split again.
-        if source.requested and source.parent_id is None and source.mime_type == "application/pdf":
+        # A PDF holding several documents becomes one child per document. Without a selection the
+        # detected page types decide; a selection only narrows them. A child is never split again.
+        if source.parent_id is None and source.mime_type == "application/pdf":
             page_types = assign_page_types(pages, source.requested)
             segments = plan_segments(pages, page_types)
             if len(segments) > 1:

@@ -154,14 +154,34 @@ def test_selected_identity_cards_in_one_pdf_become_separate_documents(pg_db, tmp
     assert len(_children(pg_db, queued.document_id)) == 2
 
 
-def test_a_file_without_selection_is_not_split(pg_db, tmp_path) -> None:
+def test_a_file_without_selection_is_split_per_detected_document(pg_db, tmp_path) -> None:
     from sqlalchemy import text
 
     from app.ingest import IngestService, IngestWorker
     from app.security import EncryptedFileStore
 
     store = EncryptedFileStore(tmp_path / "private")
-    queued = IngestService(db=pg_db, store=store).enqueue_upload("berkas.pdf", _text_pdf([KTP_TEXT, KTP_TEXT]), "corp-a", "u-1")
+    queued = IngestService(db=pg_db, store=store).enqueue_upload(
+        "berkas.pdf", _text_pdf([KTP_TEXT, KTP_TEXT, KK_TEXT]), "corp-a", "u-1")
+    _drain(IngestWorker(db=pg_db, store=store, worker_id="w-1"))
+    with pg_db.owner_session() as s:
+        parent = s.execute(text("SELECT doc_type, status, requested_types FROM documents WHERE id = :d"),
+                           {"d": queued.document_id}).one()
+    assert (parent.doc_type, parent.status, parent.requested_types) == ("campuran", "split", None)
+    children = _children(pg_db, queued.document_id)
+    assert [(c.doc_type, list(c.source_pages), c.requested_types) for c in children] == [
+        ("ktp", [1], ["ktp"]), ("ktp", [2], ["ktp"]), ("kk", [3], ["kk"])]
+    assert all(c.status in ("ready", "needs_review") for c in children)
+
+
+def test_a_single_document_without_selection_is_read_in_place(pg_db, tmp_path) -> None:
+    from sqlalchemy import text
+
+    from app.ingest import IngestService, IngestWorker
+    from app.security import EncryptedFileStore
+
+    store = EncryptedFileStore(tmp_path / "private")
+    queued = IngestService(db=pg_db, store=store).enqueue_upload("berkas.pdf", _text_pdf([KTP_TEXT]), "corp-a", "u-1")
     _drain(IngestWorker(db=pg_db, store=store, worker_id="w-1"))
     with pg_db.owner_session() as s:
         status, kind, requested = s.execute(text("SELECT status, doc_type, requested_types FROM documents WHERE id = :d"),

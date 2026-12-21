@@ -58,7 +58,8 @@ def test_per_page_retry_is_idempotent_and_uses_checkpoint(pg_db: DatabaseManager
             text("SELECT status, active_version_id FROM documents WHERE id = :d"),
             {"d": queued.document_id},
         ).one()
-        assert doc_status in ("ready", "needs_review")
+        # A certificate page and a KTP scan split into two documents once OCR types the scan as a KTP.
+        assert doc_status in ("ready", "needs_review", "split")
         assert active_ver == queued.version_id
 
 

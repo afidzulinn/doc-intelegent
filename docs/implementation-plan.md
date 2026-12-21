@@ -1,5 +1,12 @@
 # Rencana implementasi
 
+## Pemecahan otomatis per dokumen, 21 Desember 2026
+
+- [x] Tanpa pilihan jenis, PDF yang berisi lebih dari satu dokumen kini dipecah menjadi dokumen anak, sama seperti mode pilihan. Jenis setiap halaman diambil dari deteksi otomatis. Kartu identitas menjadi satu dokumen per halaman. Halaman dokumen umum, sertifikat dan invoice yang berurutan tetap satu dokumen. Berkas berisi satu dokumen tetap dibaca di tempat. Pilihan jenis kini hanya mempersempit jenis yang dibaca.
+- [x] Alasan: berkas KTP dan KK tanpa pilihan sebelumnya menjadi satu dokumen KTP, sehingga isian kepala KK, termasuk nomor KK, tidak terbaca. Satu dokumen hanya memakai satu skema.
+- [x] Uji: KTP, KTP, KK tanpa pilihan menjadi tiga anak. Satu KTP tanpa pilihan tidak dipecah. Uji bundel perjanjian dan KTP kini mengharapkan dua anak, dengan NIK pada anak KTP. Gambar (PNG, JPG) tidak dipecah.
+- [ ] Risiko: invoice beberapa halaman dengan halaman lanjutan yang terdeteksi sebagai dokumen umum akan terpecah sebelum halaman totalnya. Ukur pada berkas nyata berlabel sebelum menambah aturan penggabungan.
+
 ## Pembacaan dinamis dengan cakupan baca, 21 Desember 2026
 
 - [x] Baca kedua tabel anggota KK lewat baris penomoran kolom (1) sampai (17), lalu sambungkan lewat kolom "No". Ke-17 kolom anggota kini terisi, termasuk pendidikan, golongan darah, status hubungan dan nama orang tua. Nilai hanya mengisi kolom kosong. Lihat [rencana](superpowers/plans/2026-12-21-pembacaan-dinamis.md).

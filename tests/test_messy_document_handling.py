@@ -180,22 +180,29 @@ def test_bundled_scan_and_office_upload_end_to_end(pg_db: DatabaseManager, tmp_p
         pass
 
     with pg_db.owner_session() as s:
-        b = s.execute(text("SELECT doc_type, sensitivity FROM documents WHERE id = :d"), {"d": bundle.document_id}).one()
+        b = s.execute(text("SELECT doc_type, status, sensitivity FROM documents WHERE id = :d"), {"d": bundle.document_id}).one()
         page_types = {
             row.page_num: row.page_doc_type
             for row in s.execute(
                 text("SELECT page_num, page_doc_type FROM document_pages WHERE document_id = :d"), {"d": bundle.document_id}
             ).all()
         }
+        children = s.execute(
+            text("SELECT doc_type, source_pages FROM documents WHERE parent_id = :d ORDER BY source_pages[1]"),
+            {"d": bundle.document_id},
+        ).all()
         nik = s.execute(
-            text("SELECT field_value FROM extracted_fields WHERE document_id = :d AND field_name = 'nik' AND is_active"),
+            text("""SELECT f.field_value FROM extracted_fields f JOIN documents d ON d.id = f.document_id
+                    WHERE d.parent_id = :d AND d.doc_type = 'ktp' AND f.field_name = 'nik' AND f.is_active"""),
             {"d": bundle.document_id},
         ).scalar_one()
         m = s.execute(text("SELECT filename, mime_type, sensitivity FROM documents WHERE id = :d"), {"d": memo.document_id}).one()
 
-    # The agreement page and the KTP page are typed separately; the KTP page lifts the bundle to sensitive_pii
+    # The agreement page and the KTP page are typed separately and each becomes its own document;
+    # the KTP child lifts the bundle to sensitive_pii and holds the NIK.
     assert page_types == {1: "dokumen_umum", 2: "ktp"}
-    assert (b.doc_type, b.sensitivity) == ("dokumen_umum", "sensitive_pii")
+    assert (b.doc_type, b.status, b.sensitivity) == ("campuran", "split", "sensitive_pii")
+    assert [(c.doc_type, list(c.source_pages)) for c in children] == [("dokumen_umum", [1]), ("ktp", [2])]
     assert nik == "3208111303687480"
     # DOCX without any RAHASIA stamp is stored as PDF and denied by default
     assert (m.filename, m.mime_type, m.sensitivity) == ("memo-kredit.docx.pdf", "application/pdf", "confidential")

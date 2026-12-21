@@ -23,7 +23,7 @@ interface Props {
 
 const GROUPS: Record<string, string> = {identitas: "Identity", kesehatan: "Health", perdagangan: "Trade", umum: "Other"};
 
-/** Which documents to read. None selected keeps automatic detection of one document per file. */
+/** Which documents to read. None selected detects each page and splits the file per detected document. */
 function TypePicker({token, value, onChange, disabled}: {
   token: string; value: string[]; onChange: (keys: string[]) => void; disabled: boolean;
 }) {
@@ -41,7 +41,7 @@ function TypePicker({token, value, onChange, disabled}: {
     <legend>{t("Documents to read")}</legend>
     <p id={id + "-hint"}>{value.length
       ? t("Each selected document in the file is read on its own. Other pages are skipped.")
-      : t("None selected: the type is detected automatically and the file is read as one document.")}</p>
+      : t("None selected: the type of each page is detected automatically and the file is split into one document per detected document.")}</p>
     {groups.map(group => <div key={group} className="cw-type-group" role="group" aria-labelledby={id + group}>
       <span id={id + group}>{t(GROUPS[group] ?? group)}</span>
       {types.filter(type => type.group === group).map(type => <label key={type.key}>

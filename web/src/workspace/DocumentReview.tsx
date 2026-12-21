@@ -56,7 +56,7 @@ function Parts({doc, onOpen}: {doc: DocumentDetail; onOpen: (id: string) => void
   const skipped = doc.pages.filter(page => page.page_doc_type === "dilewati").length;
   return <section className="cw-sheet cw-parts" aria-labelledby="cw-parts">
     <h2 id="cw-parts">{t("Documents in this file")} <span>({parts.length})</span></h2>
-    <p>{t("The file was split into one document per selected type. Open each one to check its fields.")}</p>
+    <p>{t("The file was split into one document per detected document. Open each one to check its fields.")}</p>
     {skipped > 0 && <p>{t("{0} pages were not a selected type and were skipped.", skipped)}</p>}
     <ul>{parts.map(part => <li key={part.document_id}>
       <button className="cw-row" onClick={() => onOpen(part.document_id)}>
