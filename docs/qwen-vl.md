@@ -2,7 +2,7 @@
 
 21 Desember 2026 · DocIntel · Kontrak `structured-1`
 
-DocIntel dapat memakai **Qwen3-VL-4B-Instruct** untuk mengusulkan isian dari teks dan gambar. Aplikasi menetapkan nama kolom terlebih dahulu. Petugas memeriksa bukti sebelum versi tersebut tersedia bagi sistem penerima. Unduh [kamus 64 kolom](kolom-dokumen.csv) untuk menelusuri sumber setiap nilai. Alur verifikasi wajib juga dapat memakai [aturan dokumen umum dan pembacaan ulang selektif](agentic-ocr/alur-dokumen-umum.md) tanpa Qwen.
+DocIntel dapat memakai **Qwen3-VL-4B-Instruct** untuk mengusulkan isian dari teks dan gambar. Aplikasi menetapkan nama kolom terlebih dahulu. Petugas memeriksa bukti sebelum versi tersebut tersedia bagi sistem penerima. Unduh [kamus kolom](kolom-dokumen.csv) untuk menelusuri sumber setiap nilai. Alur verifikasi wajib juga dapat memakai [aturan dokumen umum dan pembacaan ulang selektif](agentic-ocr/alur-dokumen-umum.md) tanpa Qwen.
 
 ## Mulai dengan Docker
 

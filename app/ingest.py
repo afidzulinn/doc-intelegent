@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import uuid
 from dataclasses import dataclass
 
 from sqlalchemy import text
 
-from app import PIPELINE_VERSION
 from app.config import settings
 from app.db import DatabaseManager
+from app.document_rows import insert_version
 from app.ingest_worker import IngestWorker as IngestWorker
 from app.normalize import normalize_office_upload
 from app.security import EncryptedFileStore, ValidationError, validate_upload_payload
@@ -40,6 +41,7 @@ class IngestService:
         owner_id: str,
         replace_document_id: str | None = None,
         is_demo_data: bool = False,
+        requested_types: tuple[str, ...] = (),
     ) -> QueuedDocumentInfo:
         if len(raw_bytes) > settings.max_upload_bytes:
             raise ValidationError(f"Ukuran file melebihi batas maksimum ({len(raw_bytes)} > {settings.max_upload_bytes} byte)")
@@ -83,8 +85,8 @@ class IngestService:
                 session.execute(
                     text(
                         """
-                        INSERT INTO documents (id, tenant_id, owner_id, filename, mime_type, doc_type, sensitivity, status, current_version_num, is_demo_data)
-                        VALUES (:id, :tid, :oid, :fn, :mt, 'pending', 'general', 'queued', 1, :demo)
+                        INSERT INTO documents (id, tenant_id, owner_id, filename, mime_type, doc_type, sensitivity, status, current_version_num, is_demo_data, requested_types)
+                        VALUES (:id, :tid, :oid, :fn, :mt, 'pending', 'general', 'queued', 1, :demo, CAST(:req AS jsonb))
                         """
                     ),
                     {
@@ -94,71 +96,21 @@ class IngestService:
                         "fn": meta.filename,
                         "mt": meta.mime_type,
                         "demo": bool(is_demo_data),
+                        # NULL keeps automatic typing. A replacement version keeps the selection it had.
+                        "req": json.dumps(list(requested_types)) if requested_types else None,
                     },
                 )
 
-            version_id = str(uuid.uuid4())
-            storage_key = f"{tenant_id}/{doc_id}/v{version_num}/original.enc"
-            self.store.save_bytes(storage_key, raw_bytes)
-
-            session.execute(
-                text(
-                    """
-                    INSERT INTO document_versions
-                      (id, document_id, tenant_id, version_num, pipeline_version, storage_key, sha256_hash, file_size_bytes, page_count, status)
-                    VALUES
-                      (:vid, :did, :tid, :vn, :pv, :skey, :sha, :fsize, :pcnt, 'queued')
-                    """
-                ),
-                {
-                    "vid": version_id,
-                    "did": doc_id,
-                    "tid": tenant_id,
-                    "vn": version_num,
-                    "pv": PIPELINE_VERSION,
-                    "skey": storage_key,
-                    "sha": meta.sha256_hash,
-                    "fsize": meta.file_size_bytes,
-                    "pcnt": meta.page_count,
-                },
-            )
-
-            for pnum in range(1, meta.page_count + 1):
-                session.execute(
-                    text(
-                        """
-                        INSERT INTO document_pages (id, document_id, version_id, tenant_id, page_num, status, pipeline_version)
-                        VALUES (:pid, :did, :vid, :tid, :pnum, 'pending', :pv)
-                        ON CONFLICT (version_id, page_num) DO NOTHING
-                        """
-                    ),
-                    {
-                        "pid": str(uuid.uuid4()),
-                        "did": doc_id,
-                        "vid": version_id,
-                        "tid": tenant_id,
-                        "pnum": pnum,
-                        "pv": PIPELINE_VERSION,
-                    },
-                )
-
-            job_id = str(uuid.uuid4())
-            session.execute(
-                text(
-                    """
-                    INSERT INTO ingest_jobs (id, document_id, version_id, tenant_id, status, attempts, max_attempts)
-                    VALUES (:jid, :did, :vid, :tid, 'queued', 0, 3)
-                    """
-                ),
-                {"jid": job_id, "did": doc_id, "vid": version_id, "tid": tenant_id},
-            )
+            version_id, job_id = insert_version(session, self.store, doc_id=doc_id, tenant_id=tenant_id,
+                                                version_num=version_num, meta=meta, raw_bytes=raw_bytes)
 
         self.db.record_audit_event(
             actor_id=owner_id,
             action="document.upload",
             tenant_id=tenant_id,
             document_id=doc_id,
-            metadata={"version_num": version_num, "page_count": meta.page_count, "mime_type": meta.mime_type},
+            metadata={"version_num": version_num, "page_count": meta.page_count, "mime_type": meta.mime_type,
+                      "requested_types": list(requested_types)},
         )
         return QueuedDocumentInfo(
             document_id=doc_id,

@@ -15,7 +15,9 @@ from sqlalchemy.orm import Session
 from app import PIPELINE_VERSION
 from app.config import settings
 from app.db import DatabaseManager
-from app.ingest_pipeline import publish_version
+from app.bundle import Segment, assign_page_types, plan_segments, split_pdf
+from app.document_rows import Child, insert_children
+from app.ingest_pipeline import publish_split, publish_version
 from app.ml_loop import record_shadow_comparison_for_document
 from app.workflow.manager import orchestrate
 from app.workflow.actions import dispatch
@@ -37,6 +39,17 @@ class ClaimedJob:
     tenant_id: str
     attempts: int
     max_attempts: int
+
+
+@dataclass(frozen=True)
+class _Source:
+    mime_type: str
+    requested: tuple[str, ...]
+    parent_id: str | None
+    owner_id: str
+    filename: str
+    is_demo: bool
+    storage_key: str
 
 
 class IngestWorker:
@@ -206,11 +219,21 @@ class IngestWorker:
             with self._session(tenant_id) as session:
                 if session.scalar(text("SELECT published_at FROM document_versions WHERE id = :vid"), {"vid": version_id}):
                     return
+        source = self._source(document_id, version_id, tenant_id)
+        pages = self._load_version_pages(document_id, version_id, tenant_id)
+        # A selection opts in to splitting. A child is never split again.
+        if source.requested and source.parent_id is None and source.mime_type == "application/pdf":
+            page_types = assign_page_types(pages, source.requested)
+            segments = plan_segments(pages, page_types)
+            if len(segments) > 1:
+                self._split(document_id, version_id, tenant_id, source, page_types, segments)
+                return
         outcome = orchestrate(
             db=self.db, store=self.store, tenant_id=tenant_id, document_id=document_id,
             version_id=version_id, session_factory=lambda: self._session(tenant_id),
-            load_pages=lambda: self._load_version_pages(document_id, version_id, tenant_id),
+            load_pages=lambda: pages,
             cancelled=lambda: self._cancelled(tenant_id, version_id),
+            requested_types=source.requested,
         )
         result = outcome.refinement
         if result is not None:
@@ -249,6 +272,40 @@ class IngestWorker:
             tenant_id=tenant_id,
             document_id=document_id,
             live_ms=outcome.page_ms,
+        )
+
+    def _source(self, document_id: str, version_id: str, tenant_id: str) -> _Source:
+        with self._session(tenant_id) as s:
+            row = s.execute(text("""
+                SELECT d.mime_type, d.requested_types, d.parent_id, d.owner_id, d.filename, d.is_demo_data, v.storage_key
+                FROM documents d JOIN document_versions v ON v.document_id = d.id
+                WHERE d.id = :did AND v.id = :vid
+            """), {"did": document_id, "vid": version_id}).one()
+        return _Source(row.mime_type, tuple(row.requested_types or ()), row.parent_id, row.owner_id,
+                       row.filename, bool(row.is_demo_data), row.storage_key)
+
+    def _split(self, document_id: str, version_id: str, tenant_id: str, source: _Source,
+               page_types: dict[int, str], segments: list[Segment]) -> None:
+        """Turn each document of a mixed PDF into a child that goes through the normal pipeline.
+
+        ponytail: a child reads its pages again (OCR runs twice on a split scan). Copy the parent's
+        encrypted page checkpoints into the child versions if that time matters.
+        """
+        raw = self.store.read_bytes(source.storage_key)
+        children = [Child(seg.kind, seg.pages, split_pdf(raw, seg.pages)) for seg in segments]
+        with self._session(tenant_id) as session:
+            if self._cancelled(tenant_id, version_id):
+                raise JobCancelled
+            if session.scalar(text("SELECT published_at FROM document_versions WHERE id = :vid FOR UPDATE"),
+                              {"vid": version_id}):
+                return
+            insert_children(session, self.store, parent_id=document_id, parent_version_id=version_id,
+                            tenant_id=tenant_id, owner_id=source.owner_id, filename=source.filename,
+                            is_demo=source.is_demo, children=children)
+            publish_split(session, document_id, version_id, page_types, [seg.kind for seg in segments])
+        self.db.record_audit_event(
+            actor_id=self.worker_id, action="document.split", tenant_id=tenant_id, document_id=document_id,
+            metadata={"children": len(children), "kinds": [seg.kind for seg in segments]},
         )
 
     def _load_version_pages(self, document_id: str, version_id: str, tenant_id: str) -> list[PageInspectionResult]:

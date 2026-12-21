@@ -30,7 +30,8 @@ class Outcome:
 
 def orchestrate(*, db: DatabaseManager, store: EncryptedFileStore, tenant_id: str,
                 document_id: str, version_id: str, session_factory: Callable,
-                load_pages: Callable[[], list[PageInspectionResult]], cancelled: Callable[[], bool]) -> Outcome:
+                load_pages: Callable[[], list[PageInspectionResult]], cancelled: Callable[[], bool],
+                requested_types: tuple[str, ...] = ()) -> Outcome:
     # The existing reader scores each PDF layer before rasterization and reuses encrypted checkpoints.
     pages = load_pages()
     plan = None
@@ -40,7 +41,8 @@ def orchestrate(*, db: DatabaseManager, store: EncryptedFileStore, tenant_id: st
             return load_templates(session, kind)
 
     document = extract_version(pages, store, f"{tenant_id}/{document_id}/{version_id}",
-                               taught_templates=taught, review_threshold=get_active_live_threshold(db))
+                               taught_templates=taught, review_threshold=get_active_live_threshold(db),
+                               requested_types=requested_types)
     if settings.workflow_enabled and settings.review_locked:
         from app.structured.general import short_financial_form
         from app.structured.planner import apply_plan, plan_pages

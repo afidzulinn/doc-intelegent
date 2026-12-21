@@ -18,6 +18,7 @@ interface Props {
   onBack: () => void;
   onDetails: () => void;
   onStudio: () => void;
+  onOpen: (id: string) => void;
 }
 
 type Snapshot = {doc: DocumentDetail; run: Run | null};
@@ -37,8 +38,29 @@ function Processing({status, progress}: Result) {
   </div>;
 }
 
+const pagesText = (pages?: number[]) => t("Pages {0}", (pages ?? []).join(", "));
+
+/** A file split by the selected types: each part is its own document with its own fields. */
+function Parts({doc, onOpen}: {doc: DocumentDetail; onOpen: (id: string) => void}) {
+  const parts = doc.children ?? [];
+  const skipped = doc.pages.filter(page => page.page_doc_type === "dilewati").length;
+  return <section className="cw-sheet cw-parts" aria-labelledby="cw-parts">
+    <h2 id="cw-parts">{t("Documents in this file")} <span>({parts.length})</span></h2>
+    <p>{t("The file was split into one document per selected type. Open each one to check its fields.")}</p>
+    {skipped > 0 && <p>{t("{0} pages were not a selected type and were skipped.", skipped)}</p>}
+    <ul>{parts.map(part => <li key={part.document_id}>
+      <button className="cw-row" onClick={() => onOpen(part.document_id)}>
+        <span className="cw-name">{docTypeLabel(part.doc_type ?? "")}</span>
+        <span className="cw-pages">{pagesText(part.source_pages)}</span>
+        <span className="cw-state" data-status={part.status}>{statusLabel(part.status ?? "")}</span>
+        <span className="cw-action">{t("Open")}<ArrowRight size={17} aria-hidden="true"/></span>
+      </button>
+    </li>)}</ul>
+  </section>;
+}
+
 export function DocumentReview(props: Props) {
-  const {token, selected, user, onBack, onStudio, onDetails} = props;
+  const {token, selected, user, onBack, onStudio, onDetails, onOpen} = props;
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [progress, setProgress] = useState<Result | null>(null);
   const [error, setError] = useState("");
@@ -163,12 +185,20 @@ export function DocumentReview(props: Props) {
     {error ? <div role="alert" className="cw-sheet cw-empty">{error}
       <button className="btn" onClick={() => { setVerified(false); setManualPage(null); setSnapshot(null); reload(); }}>{t("Retry")}</button>
     </div> : progress ? <Processing {...progress}/> : !doc ? <p role="status">{t("Opening document...")}</p>
-      : !doc.active_version_id || !["ready", "needs_review"].includes(doc.status) ?
+      : doc.status === "split" ? <>
+        <header className="cw-intro cw-filename">
+          <div><h1>{doc.filename}</h1><p>{docTypeLabel(doc.doc_type)} · {t("Version {0}", doc.version)}</p></div>
+          {archive}
+        </header>
+        <Parts doc={doc} onOpen={onOpen}/>
+      </> : !doc.active_version_id || !["ready", "needs_review"].includes(doc.status) ?
         <div className="cw-sheet cw-empty" role="alert">
           <h2>{statusLabel(doc.status)}</h2><p>{t("Check the file and upload a new version in the archive.")}</p>{archive}
         </div> : <>
         <header className="cw-intro cw-filename">
-          <div><h1>{doc.filename}</h1><p>{docTypeLabel(doc.doc_type)} · {t("Version {0}", doc.version)}</p>
+          <div><h1>{doc.filename}</h1><p>{docTypeLabel(doc.doc_type)} · {t("Version {0}", doc.version)}
+            {doc.parent && <> · <button className="cw-link" onClick={() => onOpen(doc.parent!.document_id)} disabled={busy}>
+              {t("From {0}, {1}", doc.parent.filename, pagesText(doc.source_pages))}</button></>}</p>
             <ModelContribution trace={run?.structured}/>
           </div>
           {archive}

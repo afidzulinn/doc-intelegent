@@ -2,7 +2,11 @@
 import csv
 from pathlib import Path
 
+from app.structured import v2
 from app.structured.v1 import COLUMNS, MEMBER_COLUMNS, MEMBER_VIEW, REQUIRED, VERSION
+
+# Dynamic names stay rows of extracted_fields; no view column holds them.
+DYNAMIC_NAMES = {"rincian.": "rincian.{n}.{kolom}", "ringkasan.": "ringkasan.{label}", "lain.": "lain.{label}"}
 
 
 def rows():
@@ -14,6 +18,13 @@ def rows():
             for name in MEMBER_COLUMNS:
                 yield (VERSION, kind, "anggota", MEMBER_VIEW, name, "text", "kk_members", name,
                        "validasi baris", "field_status." + name)
+    for kind, names in v2.COLUMNS.items():
+        for name in names:
+            yield (v2.VERSION, kind, "dokumen", "hasil_" + kind, name, "text", "extracted_fields",
+                   name, "wajib" if name in v2.REQUIRED.get(kind, ()) else "opsional", "field_status." + name)
+        for prefix in v2.DYNAMIC_PREFIXES.get(kind, ()):
+            yield (v2.VERSION, kind, "isian", "", DYNAMIC_NAMES[prefix], "text", "extracted_fields",
+                   DYNAMIC_NAMES[prefix], "opsional", "")
 
 
 def main():

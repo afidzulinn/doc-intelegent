@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 
-Kind = Literal["ktp", "kk", "npwp", "sertifikat", "dokumen_umum", "unrecognized"]
+Kind = Literal["ktp", "kk", "npwp", "akta_lahir", "invoice_kesehatan", "sertifikat", "dokumen_umum", "unrecognized"]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=48,
                                        pattern=r"^[a-zA-Z][a-zA-Z ._()/-]*$")]
 

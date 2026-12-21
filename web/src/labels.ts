@@ -14,9 +14,13 @@ export const DOC_TYPE_LABELS: Record<string, string> = {
   ktp: "KTP (National ID)",
   kk: "Family Card (KK)",
   npwp: "NPWP",
+  akta_lahir: "Birth certificate",
+  invoice_kesehatan: "Health invoice or receipt",
   sertifikat: "Certificate",
   dokumen_umum: "General document",
   unrecognized: "Unrecognized",
+  campuran: "Mixed file",
+  dilewati: "Skipped",
 };
 
 export function docTypeLabel(docType: string): string {
@@ -125,6 +129,10 @@ export function statusLabel(status: string): string {
       return t("Passed");
     case "blocked":
       return t("Held");
+    case "split":
+      return t("Split into documents");
+    case "superseded":
+      return t("Replaced by a newer version");
     default:
       return status;
   }

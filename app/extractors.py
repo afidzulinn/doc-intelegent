@@ -8,6 +8,7 @@ from typing import Any
 
 import numpy as np
 
+from app.doc_catalog import BILL_MARKERS, HEALTH_MARKERS, TOTAL_MARKERS
 from app.ktp_row import GENDER_ROW, normalized_gender
 from app.ocr import OCRWord, reocr_field_crop
 
@@ -189,6 +190,14 @@ def _classify_by_rules(full_text: str) -> ClassificationResult:
     )
     if ktp_signals >= 2 and "NIK" in up:
         return ClassificationResult(doc_type="ktp", sensitivity="sensitive_pii", confidence=0.95)
+
+    # A service standard about birth certificates was decided above as a general document.
+    if "AKTA KELAHIRAN" in up and ("TELAH LAHIR" in up or re.search(r"\d{4}-LT-\d{8}", up)):
+        return ClassificationResult(doc_type="akta_lahir", sensitivity="sensitive_pii", confidence=0.93)
+
+    # Health data is specific personal data. A bill needs a provider word, a bill word and a total.
+    if re.search(HEALTH_MARKERS, up) and re.search(BILL_MARKERS, up) and re.search(TOTAL_MARKERS, up):
+        return ClassificationResult(doc_type="invoice_kesehatan", sensitivity="sensitive_pii", confidence=0.85)
 
     if is_generic_cert:
         return ClassificationResult(

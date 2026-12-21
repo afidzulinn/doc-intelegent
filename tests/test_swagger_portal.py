@@ -23,6 +23,7 @@ def test_openapi_describes_every_application_operation(tmp_path: Path) -> None:
         ("/api/v1/documents/batch", "post"): ["doc:upload"],
         ("/api/v1/documents/{document_id}/versions", "post"): ["doc:upload"],
         ("/api/v1/documents", "get"): ["doc:read"],
+        ("/api/v1/document-types", "get"): ["doc:read"],
         ("/api/v1/documents/{document_id}", "get"): ["doc:read"],
         ("/api/v1/documents/{document_id}", "delete"): ["doc:delete"],
         ("/api/v1/documents/{document_id}/export", "get"): ["doc:read"],

@@ -16,7 +16,8 @@ RetryField = Literal["nik", "tanggal_lahir", "tanggal_terbit", "tanggal_terdafta
                      "nomor_sertifikat", "nomor_dokumen", "tanggal_dokumen", "total", "jatuh_tempo", "tenor"]
 Action = Literal["region_pad", "region_contrast", "page_alternative", "local_visual"]
 Route = Literal["adapt", "accept", "human_review", "incomplete", "failed", "cancelled"]
-DocType = Literal["ktp", "kk", "npwp", "sertifikat", "dokumen_umum", "unrecognized"]
+DocType = Literal["ktp", "kk", "npwp", "akta_lahir", "invoice_kesehatan", "sertifikat", "dokumen_umum",
+                  "unrecognized", "dilewati"]
 Mode = Literal["shadow", "assisted", "active"]
 Code = Literal[
     "invalid_nik", "date_mismatch", "missing_evidence", "invalid_row", "required_missing",

@@ -37,17 +37,23 @@ PAGE_TYPE_LABELS = {
     "ktp": "KTP",
     "kk": "Family Card (KK)",
     "npwp": "NPWP",
+    "akta_lahir": "birth certificate",
+    "invoice_kesehatan": "health invoice",
     "sertifikat": "certificate",
     "dokumen_umum": "general document",
     "unrecognized": "unrecognized",
+    "dilewati": "skipped (not selected)",
 }
 DOC_TYPE_LABELS = {
     "ktp": "KTP (National ID)",
     "kk": "Family Card (KK)",
     "npwp": "Tax ID (NPWP)",
+    "akta_lahir": "Birth certificate",
+    "invoice_kesehatan": "Health invoice or receipt",
     "sertifikat": "Certificate",
     "dokumen_umum": "General document",
     "unrecognized": "Unrecognized",
+    "campuran": "Mixed file",
 }
 ACCESS_LABELS = {"general": "general", "confidential": "confidential", "sensitive_pii": "personal data (PII)"}
 FILE_KIND_LABELS = {

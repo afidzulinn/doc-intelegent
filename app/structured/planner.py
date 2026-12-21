@@ -71,6 +71,8 @@ def plan_pages(pages: list[PageInspectionResult], config: Settings, cancelled: C
         if not page.words:
             plan.calls.append({"page": page.page_num, "state": "no_evidence"})
             continue
+        # ponytail: structured-2 kinds (akta_lahir, invoice_kesehatan) use their own readers only;
+        # add them here after their Qwen prompts are checked on labelled samples.
         if kind not in COLUMNS or (document and document.classification.doc_type != kind):
             plan.calls.append({"page": page.page_num, "state": "unmapped"})
             continue

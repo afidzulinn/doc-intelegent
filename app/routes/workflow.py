@@ -11,7 +11,8 @@ from app.workflow import actions
 from app.workflow.policy import Kind, Rule, lookup, save
 from app.structured.general import EXTRA_FIELDS
 from app.structured.qwen import runtime_status
-from app.structured.v1 import mapping, MEMBER_COLUMNS
+from app.structured.v1 import MEMBER_COLUMNS
+from app.structured.v2 import mapping
 from app.structured.results import approved, correct_member
 from app.worker_status import worker_status
 

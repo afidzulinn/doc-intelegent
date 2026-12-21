@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, CircleAlert, CircleCheck, Clock3, Download, File, LockKeyhole, Search, Upload } from "lucide-react";
-import { ApiError, fetchDocuments, uploadDocumentFile, type DocumentSummary, type UserProfile } from "../api/client";
+import {
+  ApiError, fetchDocumentTypes, fetchDocuments, uploadDocumentFile,
+  type DocumentSummary, type DocumentTypeOption, type UserProfile,
+} from "../api/client";
 import { locale, t, unit } from "../i18n";
-import { statusLabel } from "../labels";
+import { docTypeLabel, statusLabel } from "../labels";
 import { UPLOAD_ACCEPT, UPLOAD_FORMATS } from "../upload";
 import { DocumentReview } from "./DocumentReview";
 import "../styles/workspace.css";
@@ -18,11 +21,49 @@ interface Props {
   onStudio: () => void;
 }
 
+const GROUPS: Record<string, string> = {identitas: "Identity", kesehatan: "Health", perdagangan: "Trade", umum: "Other"};
+
+/** Which documents to read. None selected keeps automatic detection of one document per file. */
+function TypePicker({token, value, onChange, disabled}: {
+  token: string; value: string[]; onChange: (keys: string[]) => void; disabled: boolean;
+}) {
+  const [types, setTypes] = useState<DocumentTypeOption[]>([]);
+  const id = useId();
+  useEffect(() => {
+    let live = true;
+    fetchDocumentTypes(token).then(list => { if (live) setTypes(list); }, () => undefined);
+    return () => { live = false; };
+  }, [token]);
+  if (!types.length) return null;
+  const groups = [...new Set(types.map(type => type.group))];
+  const toggle = (key: string) => onChange(value.includes(key) ? value.filter(k => k !== key) : [...value, key]);
+  return <fieldset className="cw-types" disabled={disabled} aria-describedby={id + "-hint"}>
+    <legend>{t("Documents to read")}</legend>
+    <p id={id + "-hint"}>{value.length
+      ? t("Each selected document in the file is read on its own. Other pages are skipped.")
+      : t("None selected: the type is detected automatically and the file is read as one document.")}</p>
+    {groups.map(group => <div key={group} className="cw-type-group" role="group" aria-labelledby={id + group}>
+      <span id={id + group}>{t(GROUPS[group] ?? group)}</span>
+      {types.filter(type => type.group === group).map(type => <label key={type.key}>
+        <input type="checkbox" checked={value.includes(type.key)} onChange={() => toggle(type.key)}/>
+        {docTypeLabel(type.key)}
+      </label>)}
+    </div>)}
+    <div className="cw-type-actions">
+      <button type="button" className="cw-link" onClick={() => onChange(types.map(type => type.key))}
+        disabled={value.length === types.length}>{t("Select all")}</button>
+      <button type="button" className="cw-link" onClick={() => onChange([])} disabled={!value.length}>
+        {t("Clear selection")}</button>
+    </div>
+  </fieldset>;
+}
+
 function UploadArea({token, onOpen}: {token: string; onOpen: OpenFile}) {
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [kinds, setKinds] = useState<string[]>([]);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -38,7 +79,7 @@ function UploadArea({token, onOpen}: {token: string; onOpen: OpenFile}) {
     setBusy(true);
     setError("");
     try {
-      const result = await uploadDocumentFile(token, files[0], false);
+      const result = await uploadDocumentFile(token, files[0], false, kinds);
       if (mounted.current) onOpen(result.document_id);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t("Upload interrupted. Check recent documents before trying again."));
@@ -70,6 +111,7 @@ function UploadArea({token, onOpen}: {token: string; onOpen: OpenFile}) {
       <Upload size={19} aria-hidden="true"/>{busy ? t("Uploading...") : t("Choose file")}
     </button>
     <span id="cw-types">{UPLOAD_FORMATS}</span>
+    <TypePicker token={token} value={kinds} onChange={setKinds} disabled={busy}/>
     {error && <p className="cw-error" role="alert">{error}</p>}
   </section>;
 }

@@ -14,7 +14,7 @@ from app.extractors import ExtractedFieldCandidate, is_valid_indonesian_nik_form
 from app.ingest_pipeline import ExtractedVersion
 from app.ocr import PageInspectionResult
 from app.ocr_engines import active_engine
-from app.structured.v1 import REQUIRED
+from app.structured.v2 import ALL_REQUIRED as REQUIRED
 
 
 def valid_box(page: PageInspectionResult, box: list[float] | None) -> bool:
@@ -128,7 +128,7 @@ class Workspace:
         if any("blank" in p.problems for p in self.observations):
             failures.append("blank")
         types = set(doc.page_types.values()) | {kind}
-        if types - {*REQUIRED, "kk", "dokumen_umum"}:
+        if types - {*REQUIRED, "kk", "dokumen_umum", "dilewati"}:
             failures.append("unsupported_schema")
         if kind == "dokumen_umum":
             if not doc.fields:

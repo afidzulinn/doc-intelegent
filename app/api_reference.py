@@ -349,6 +349,13 @@ CERTIFICATE_SCHEMAS = operation(
                   "fields": [{"name": "nomor_sertifikat", "label": "Nomor sertifikat", "kind": "id", "required": True, "sensitive": False}]}]},
     permission="doc:read",
 )
+DOCUMENT_TYPES = operation(
+    "Katalog", "Jenis dokumen yang bisa dipilih saat unggah",
+    "Kunci untuk field `doc_types` pada unggahan, beserta kelompok, sensitivitas, cara baca dan kolom keluaran. Tanpa pilihan, jenis ditentukan otomatis dan berkas tidak dipecah.",
+    {"types": [{"key": "akta_lahir", "title": "Akta kelahiran", "group": "identitas", "sensitivity": "sensitive_pii",
+                "single_page": True, "reader": "Pola kalimat kutipan akta", "fields": ["nomor_akta", "nama"]}]},
+    permission="doc:read",
+)
 REVOKE = operation(
     "Administrasi", "Cabut izin atau akses akun",
     "Berikan user_id dari workspace yang sama. revoked_permissions berisi daftar izin yang dicabut. Lewati field ini atau isi null untuk menutup seluruh akses akun. Token aktif diperiksa kembali pada permintaan berikutnya.",

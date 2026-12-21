@@ -27,6 +27,24 @@ export interface DocumentSummary {
   processed_pages_count: number;
   processing_ms?: number;
   current_stage: string;
+  parent_id?: string | null;
+  source_pages?: number[];
+}
+
+export interface DocumentTypeOption {
+  key: string;
+  title: string;
+  group: string;
+  sensitivity: string;
+  fields: string[];
+}
+
+export interface LinkedDocument {
+  document_id: string;
+  filename: string;
+  doc_type?: string;
+  status?: string;
+  source_pages?: number[];
 }
 
 export interface ExtractedFieldItem {
@@ -98,6 +116,9 @@ export interface DocumentDetail extends DocumentSummary {
   generic_pairs?: GenericPairItem[];
   fields: ExtractedFieldItem[];
   kk_members: KKMemberItem[];
+  requested_types?: string[];
+  parent?: LinkedDocument | null;
+  children?: LinkedDocument[];
 }
 
 export class ApiError extends Error {
@@ -148,6 +169,12 @@ export async function fetchDocuments(token: string): Promise<DocumentSummary[]> 
   return (data.documents || []) as DocumentSummary[];
 }
 
+export async function fetchDocumentTypes(token: string): Promise<DocumentTypeOption[]> {
+  const resp = await fetch("/api/v1/document-types", { headers: authHeaders(token) });
+  if (!resp.ok) await parseError(resp);
+  return ((await resp.json()).types || []) as DocumentTypeOption[];
+}
+
 export async function fetchDocumentDetail(token: string, documentId: string): Promise<DocumentDetail> {
   const resp = await fetch(`/api/v1/documents/${encodeURIComponent(documentId)}`, {
     headers: authHeaders(token),
@@ -159,11 +186,13 @@ export async function fetchDocumentDetail(token: string, documentId: string): Pr
 export async function uploadDocumentFile(
   token: string,
   file: File,
-  isDemoData: boolean
+  isDemoData: boolean,
+  docTypes: string[] = []
 ): Promise<{ document_id: string; filename: string; status: string; page_count: number }> {
   const fd = new FormData();
   fd.append("files", file);
   fd.append("is_demo_data", isDemoData ? "true" : "false");
+  docTypes.forEach(key => fd.append("doc_types", key));
   const resp = await fetch("/api/v1/documents/batch", {
     method: "POST",
     headers: authHeaders(token),

@@ -12,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import api_reference
+from app.doc_catalog import CATALOG, PERSONAL_TYPES
 from app.field_quality import values_differ
 from app.ml_loop import record_training_label
 from app.routes.auth import CurrentPrincipal, require_perm
@@ -277,7 +278,7 @@ def apply_field_review(
 
 
 def _review_doc_type(s: Session, document_id: str, doc_type: str) -> dict[str, Any]:
-    if doc_type not in {"ktp", "kk", "npwp", "sertifikat", "dokumen_umum"}:
+    if doc_type not in CATALOG:
         raise HTTPException(status_code=422, detail="Jenis dokumen tidak didukung")
     s.execute(
         text(
@@ -285,14 +286,14 @@ def _review_doc_type(s: Session, document_id: str, doc_type: str) -> dict[str, A
             UPDATE documents
             SET doc_type = :nv,
                 sensitivity = CASE
-                    WHEN :nv IN ('ktp', 'kk', 'npwp') THEN 'sensitive_pii'
+                    WHEN :nv = ANY(:personal) THEN 'sensitive_pii'
                     ELSE sensitivity
                 END,
                 status = 'needs_review', updated_at = now()
             WHERE id = :did
             """
         ),
-        {"nv": doc_type, "did": document_id},
+        {"nv": doc_type, "did": document_id, "personal": sorted(PERSONAL_TYPES)},
     )
     _mark_ready_if_verification_complete(s, document_id)
     status = s.scalar(text("SELECT status FROM documents WHERE id = :did"), {"did": document_id})

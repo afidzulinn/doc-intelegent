@@ -6,7 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.workflow.manager import Outcome
-from app.structured.v1 import REQUIRED
+from app.structured.v2 import ALL_REQUIRED as REQUIRED
 
 
 def dispatch(session: Session, tenant: str, document_id: str, version_id: str, outcome: Outcome) -> None:

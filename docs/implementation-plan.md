@@ -1,5 +1,14 @@
 # Rencana implementasi
 
+## Pilihan jenis dokumen dan berkas campuran, 21 Desember 2026
+
+- [x] Petugas memilih jenis dokumen saat unggah, misalnya KTP, KK, akta kelahiran atau invoice kesehatan. Tanpa pilihan, aplikasi tetap mendeteksi jenis otomatis dan membaca berkas sebagai satu dokumen. Lihat [rencana](superpowers/plans/2026-12-21-pilihan-jenis-dokumen.md).
+- [x] Berkas dengan lebih dari satu dokumen terpilih dipecah menjadi dokumen anak. Setiap anak menyimpan halaman asal dan melewati alur biasa: ekstraksi, agen, tinjauan dan ekspor. Halaman di luar pilihan diberi tanda `dilewati`. Pemrosesan ulang tidak menambah anak baru.
+- [x] Kontrak `structured-2` menambah akta kelahiran dengan isian tetap dan invoice kesehatan dengan isian dinamis (`rincian.*`, `ringkasan.*`, `lain.*`). Invoice memeriksa jumlah rincian terhadap total. Kedua jenis bersifat data pribadi.
+- [x] Uji dengan PDF digital sintetis: dua KTP dalam satu berkas, akta dan invoice dalam satu berkas dengan agen mati dan menyala, serta pilihan tunggal dengan halaman lain. Seluruh suite: 344 lulus. Sebelas kegagalan sama dengan kondisi sebelum perubahan karena `onnxruntime` tidak terpasang di venv ini.
+- [ ] Ukur ketepatan pemecahan dan isian pada dokumen nyata berlabel. Belum ada angka akurasi.
+- [ ] Salin hasil OCR induk ke anak agar pindaian tidak dibaca dua kali. Tambahkan petunjuk Qwen untuk akta dan invoice setelah diuji pada sampel berlabel.
+
 ## Qwen pada PC baru dan pemeriksaan kontribusi, 21 Desember 2026
 
 - [x] Lanjutkan `bd6455c` dengan opsi [pemasangan Qwen](qwen-vl.md) di Windows, Linux dan macOS. Verifikasi SHA-256 ketiga komponen PP-OCRv5 Mobile serta bobot dan proyektor Qwen yang sudah tersedia. Uji peluncur Windows di Docker dan enam skenario shell POSIX dengan simulasi Compose.
@@ -152,7 +161,7 @@ Acuan: prompt induk IDP dan [analisis kesenjangan](architecture-gap-analysis.md)
 ## Fase 5: Klasifikasi, pemisahan, dokumen tak dikenal
 
 - [ ] Taksonomi dari konfigurasi, kelas "Unknown" eksplisit
-- [ ] Segmen dokumen di dalam satu PDF (batas dokumen) dan tabel `document_segments`
+- [x] Segmen dokumen di dalam satu PDF (batas dokumen). Dipakai dokumen anak, bukan tabel `document_segments`, agar tinjauan dan ekspor tidak berubah.
 - [x] Registri kolom versi pertama untuk KTP, KK beserta anggota, NPWP, sertifikat dan dokumen umum. Lihat [kontrak PostgreSQL](qwen-vl.md).
 - [x] Qwen3-VL-4B-Instruct lokal dengan JSON Schema, bukti per isian, persetujuan versi dan uji sintetis di Docker CPU.
 - [ ] Skema khusus faktur, rekening koran dan jenis tambahan beserta uji pada dokumen berlabel independen.

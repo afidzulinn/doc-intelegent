@@ -15,6 +15,7 @@ from sqlalchemy import text
 
 from app import api_reference
 from app.config import settings
+from app.doc_catalog import parse_selection
 from app.document_reading import load_pages_reading_content
 from app.ocr import reader_configuration
 from app.ocr_engines import active_engine
@@ -40,6 +41,10 @@ def _describe_stage(status_val: str, processed_pages: int, page_count: int, erro
         return "Selesai dibaca"
     if status_val == "failed":
         return error_message or "Gagal diproses"
+    if status_val == "split":
+        return "Dipecah menjadi beberapa dokumen"
+    if status_val == "superseded":
+        return "Diganti oleh versi berkas yang lebih baru"
     return status_val
 
 
@@ -49,10 +54,15 @@ async def upload_batch(
     principal: CurrentPrincipal,
     files: list[UploadFile] = File(..., description="Satu field multipart files untuk setiap PDF, gambar, DOCX atau XLSX."),
     is_demo_data: bool = Form(default=False),
+    doc_types: list[str] = Form(default=[], description="Jenis dokumen yang diekstrak (lihat /api/v1/document-types). Kosong berarti otomatis."),
 ) -> dict[str, Any]:
     require_perm(principal, "doc:upload")
     if not files:
         raise HTTPException(status_code=400, detail="Minimal satu file diperlukan")
+    try:
+        requested = parse_selection(doc_types)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
 
     results = []
     for uf in files:
@@ -64,6 +74,7 @@ async def upload_batch(
                 tenant_id=principal.tenant_id,
                 owner_id=principal.user_id,
                 is_demo_data=is_demo_data,
+                requested_types=requested,
             )
         except ValidationError as exc:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
@@ -129,6 +140,8 @@ def list_documents(principal: CurrentPrincipal, db_mgr: Database) -> dict[str, A
                   d.error_message,
                   d.created_at,
                   d.updated_at,
+                  d.parent_id,
+                  d.source_pages,
                   COALESCE(
                     (SELECT v.page_count FROM document_versions v
                      WHERE v.id = COALESCE(d.active_version_id,
@@ -164,6 +177,8 @@ def list_documents(principal: CurrentPrincipal, db_mgr: Database) -> dict[str, A
                 "status": r.status,
                 "version": r.current_version_num,
                 "is_demo_data": bool(r.is_demo_data),
+                "parent_id": r.parent_id,
+                "source_pages": list(r.source_pages or []),
                 "page_count": int(r.page_count or 1),
                 "ocr_pages_count": int(r.ocr_pages_count or 0),
                 "processed_pages_count": int(r.processed_pages_count or 0),
@@ -194,7 +209,7 @@ def _load_document_detail(
             text(
                 """
                 SELECT d.id, filename, mime_type, doc_type, sensitivity, d.status, active_version_id,
-                       current_version_num, is_demo_data, error_message,
+                       current_version_num, is_demo_data, error_message, requested_types, parent_id, source_pages,
                        (SELECT j.worker_id FROM ingest_jobs j
                         WHERE j.document_id = d.id AND j.version_id = d.active_version_id
                         ORDER BY j.created_at DESC LIMIT 1) AS worker_id
@@ -261,6 +276,14 @@ def _load_document_detail(
             {"vid": doc.active_version_id, "did": document_id},
         ).all()
 
+        # Only the documents this person may open are listed (row-level security applies).
+        children = s.execute(text("""
+            SELECT id, filename, doc_type, status, source_pages FROM documents
+            WHERE parent_id = :did ORDER BY source_pages[1], id
+        """), {"did": document_id}).all()
+        parent = s.execute(text("SELECT id, filename FROM documents WHERE id = :pid"),
+                           {"pid": doc.parent_id}).one_or_none() if doc.parent_id else None
+
     db_mgr.record_audit_event(
         actor_id=principal.user_id,
         action=audit_action,
@@ -291,6 +314,11 @@ def _load_document_detail(
         "doc_type": doc.doc_type,
         "sensitivity": doc.sensitivity,
         "status": doc.status,
+        "requested_types": list(doc.requested_types or []),
+        "source_pages": list(doc.source_pages or []),
+        "parent": {"document_id": parent.id, "filename": parent.filename} if parent else None,
+        "children": [{"document_id": c.id, "filename": c.filename, "doc_type": c.doc_type, "status": c.status,
+                      "source_pages": list(c.source_pages or [])} for c in children],
         "active_version_id": doc.active_version_id,
         "version": doc.current_version_num,
         "is_demo_data": bool(doc.is_demo_data),

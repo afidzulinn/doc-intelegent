@@ -290,3 +290,16 @@
   .rail .brand { font-size: 1rem; gap: 6px; }
   .rail-menu-btn { padding-inline: 9px; }
 }
+
+/* Document type picker in the upload area */
+.cw-types { border: 0; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; justify-items: center; max-width: 760px; }
+.cw-types legend { float: none; padding: 0; margin: 0 auto 2px; font-weight: 650; }
+.cw-types > p { margin: 0; font-size: .91rem; color: var(--ink-2); text-align: center; }
+.cw-type-group { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 16px; }
+.cw-type-group > span { font-size: .81rem; font-weight: 650; color: var(--ink-3); }
+.cw-types label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.cw-types input { width: 18px; height: 18px; accent-color: var(--brand); }
+.cw-type-actions { display: flex; gap: 20px; }
+.cw-type-actions .cw-link:disabled { color: var(--ink-3); text-decoration: none; }
+.cw-parts { display: grid; gap: 10px; }
+.cw-parts h2 span { color: var(--ink-2); font-weight: 500; }

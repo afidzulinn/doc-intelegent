@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-import re
 import uuid
 from dataclasses import dataclass, field
 
@@ -18,42 +17,24 @@ from app.extractors import (
     ClassificationResult,
     ExtractedFieldCandidate,
     KKMemberCandidate,
-    classify_document,
     extract_certificate_fields,
     extract_kk_members,
     extract_kk_members_by_nik_anchor,
     extract_ktp_fields,
     extract_npwp_fields,
 )
+from app.bundle import assign_page_types, file_classification
+from app.doc_catalog import CATALOG, MIXED, NOT_A_DOCUMENT, PERSONAL_TYPES
 from app.field_regions import RegionTemplate, apply_templates, doc_kind_key
 from app.ocr_engines import active_engine
+from app.readers.akta_lahir import extract_akta_lahir_fields
+from app.readers.invoice import extract_invoice_fields
 from app.region_reading import view_of
 from app.ocr import PageInspectionResult, crop_evidence_png
 from app.security import EncryptedFileStore
-from app.structured.v1 import REQUIRED
+from app.structured.v2 import ALL_REQUIRED, VERSION as STRUCTURED_2
 
-
-IDENTITY_PAGE_MAX_WORDS = 150
-# An upload that matches no known type is still kept as a general document once it carries this
-# many real words. Below that (blank or garbled scans) it stays quarantined for a reviewer.
-GENERIC_DOCUMENT_MIN_WORDS = 8
-
-
-_AMBIGUOUS_DIGITS = str.maketrans({"O": "0", "o": "0", "I": "1", "l": "1", "|": "1", "B": "8", "S": "5"})
-
-
-def _has_sixteen_digit_number(page_text: str) -> bool:
-    """True when the page shows something shaped like a NIK or KK number.
-
-    OCR sometimes reads a digit as a letter, so a 16-character token counts when at least 12 of its
-    characters are real digits and the rest are letters commonly confused with digits.
-    """
-    if re.search(r"(?<!\d)\d{16}(?!\d)", page_text):
-        return True
-    for token in re.findall(r"[0-9OoIlBS|]{16}", page_text):
-        if sum(ch.isdigit() for ch in token) >= 12 and token.translate(_AMBIGUOUS_DIGITS).isdigit():
-            return True
-    return False
+# Types whose pages always make the file personal data (identity cards and health records).
 
 
 @dataclass
@@ -100,45 +81,22 @@ def extract_version(
     version_prefix: str,
     taught_templates: TaughtLookup | None = None,
     review_threshold: float | None = None,
+    requested_types: tuple[str, ...] = (),
 ) -> ExtractedVersion:
     id_threshold = 0.82 if review_threshold is None else float(review_threshold)
     cert_threshold = 0.80 if review_threshold is None else float(review_threshold)
-    combined_text = "\n".join(page.full_text for page in pages)
-    classification = classify_document(combined_text)
-    if classification.doc_type == "unrecognized":
-        readable_words = sum(1 for tok in combined_text.split() if sum(ch.isalpha() for ch in tok) >= 2)
-        if readable_words >= GENERIC_DOCUMENT_MIN_WORDS:
-            # Clients upload whatever they have. Keep the default-deny sensitivity and treat it as a general document.
-            classification = ClassificationResult("dokumen_umum", classification.sensitivity, 0.5)
+    classification = file_classification(pages)
 
     fields: dict[str, tuple[ExtractedFieldCandidate, str | None]] = {}
     members_by_row: list[tuple[KKMemberCandidate, str | None]] = []
 
-    page_types: dict[int, str] = {}
+    page_types = assign_page_types(pages, requested_types)
     # Identity pages that produced nothing usable. One such page sends the whole file to review,
     # even when another page of the same bundle was read cleanly.
     incomplete_pages: list[int] = []
     for page in pages:
         page_num = page.page_num
-        page_classification = classify_document(page.full_text)
-        target_type = page_classification.doc_type
-        if target_type == "unrecognized":
-            # A page that is not itself an identity card must not be parsed as one just because the
-            # file is. An NPWP or cover letter inside a KTP/KK bundle is kept as readable text.
-            if classification.doc_type in ("ktp", "kk", "npwp"):
-                readable = sum(1 for tok in page.full_text.split() if sum(ch.isalpha() for ch in tok) >= 2)
-                target_type = "dokumen_umum" if readable >= GENERIC_DOCUMENT_MIN_WORDS else "unrecognized"
-            else:
-                target_type = classification.doc_type
-        elif (
-            classification.doc_type == "dokumen_umum"
-            and target_type in ("ktp", "kk")
-            and (len(page.words) > IDENTITY_PAGE_MAX_WORDS or not _has_sixteen_digit_number(page.full_text))
-        ):
-            # A narrative page that merely mentions NIK or Kartu Keluarga is not an identity card:
-            # it is long, or it carries no 16-digit number at all (a requirements list, for example).
-            target_type = "dokumen_umum"
-        page_types[page_num] = target_type
+        target_type = page_types[page_num]
         page_ocr_engine = _page_ocr_engine(page)
 
         if target_type == "ktp":
@@ -205,18 +163,33 @@ def extract_version(
                 if fc.field_name not in fields or (fields[fc.field_name][0].field_value is None and fc.field_value is not None):
                     crop_key = _save_crop(store, version_prefix, f"cert_{fc.field_name}_p{page_num}", page.rendered_image, fc.bbox)
                     fields[fc.field_name] = (fc, crop_key)
+        elif target_type in ("akta_lahir", "invoice_kesehatan"):
+            reader = extract_akta_lahir_fields if target_type == "akta_lahir" else extract_invoice_fields
+            schema_version = STRUCTURED_2
+            for fc in reader(page, review_threshold=id_threshold):
+                fc.schema_version = schema_version
+                fc.ocr_engine = fc.ocr_engine or page_ocr_engine
+                if page.low_resolution and fc.status == "ditemukan":
+                    fc.status = "perlu_verifikasi"
+                # Pages of one invoice add rows. A later page only fills a fixed field that is still empty.
+                if fc.field_name not in fields or (fields[fc.field_name][0].field_value is None and fc.field_value is not None):
+                    crop_key = _save_crop(store, version_prefix, f"{target_type}_{fc.field_name}_p{page_num}", page.rendered_image, fc.bbox)
+                    fields[fc.field_name] = (fc, crop_key)
 
     # A mixed bundle is named after its most common page type (ties: the earliest page), not after
     # whichever keyword rule happened to fire first on the concatenated text.
-    recognized = [t for _, t in sorted(page_types.items()) if t != "unrecognized"]
-    if len(set(recognized)) > 1:
+    recognized = [t for _, t in sorted(page_types.items()) if t not in NOT_A_DOCUMENT]
+    if len(set(recognized)) > 1 or (requested_types and recognized and recognized[0] != classification.doc_type):
         dominant = max(dict.fromkeys(recognized), key=recognized.count)
         classification = ClassificationResult(dominant, classification.sensitivity, classification.confidence)
+    elif requested_types and not recognized:
+        # None of the selected types is in the file. A person decides what it is.
+        classification = ClassificationResult("unrecognized", classification.sensitivity, classification.confidence)
 
     if taught_templates is not None and classification.doc_type != "unrecognized":
         _apply_taught_regions(taught_templates, classification.doc_type, pages, fields, store, version_prefix)
 
-    required_fields = REQUIRED.get(classification.doc_type, ())
+    required_fields = ALL_REQUIRED.get(classification.doc_type, ())
     missing_required = any(
         rf not in fields or not fields[rf][0].field_value or fields[rf][0].status == "tidak_ditemukan"
         for rf in required_fields
@@ -233,7 +206,7 @@ def extract_version(
 
     # A bundle inherits the strictest page or extracted PII field: KTP/KK/NPWP/NIK -> sensitive_pii,
     # and any populated sensitive field (such as insured party or land-title holder) -> at least confidential.
-    has_id_pii = any(t in ("ktp", "kk", "npwp") for t in page_types.values()) or any(
+    has_id_pii = any(t in PERSONAL_TYPES for t in page_types.values()) or any(
         fc.field_name in ("nik", "npwp", "nomor_npwp") and bool(fc.field_value) for fc, _ in fields.values()
     )
     if classification.sensitivity != "sensitive_pii" and has_id_pii:
@@ -382,3 +355,27 @@ def publish_version(
             "did": document_id,
         },
     )
+
+
+_RANK = {"general": 0, "confidential": 1, "sensitive_pii": 2}
+
+
+def publish_split(s: Session, document_id: str, version_id: str, page_types: dict[int, str], kinds: list[str]) -> None:
+    """Mark a file as the container of its child documents. The container itself has no fields."""
+    sensitivity = max((CATALOG[kind].sensitivity for kind in kinds), key=_RANK.__getitem__)
+    s.execute(text("SELECT id FROM documents WHERE id = :did FOR UPDATE"), {"did": document_id})
+    # Children of an earlier version of this file no longer describe it.
+    s.execute(text("""
+        UPDATE documents SET status = 'superseded', updated_at = now()
+        WHERE parent_id = :did AND parent_version_id <> :vid
+    """), {"did": document_id, "vid": version_id})
+    for page_num, page_type in page_types.items():
+        s.execute(text("UPDATE document_pages SET page_doc_type = :pt WHERE version_id = :vid AND page_num = :pn"),
+                  {"pt": page_type, "vid": version_id, "pn": page_num})
+    s.execute(text("UPDATE document_versions SET status = 'split', published_at = now() WHERE id = :vid"),
+              {"vid": version_id})
+    s.execute(text("""
+        UPDATE documents SET doc_type = :dt, sensitivity = :sens, status = 'split', active_version_id = :vid,
+               error_message = NULL, updated_at = now()
+        WHERE id = :did
+    """), {"dt": MIXED, "sens": sensitivity, "vid": version_id, "did": document_id})
