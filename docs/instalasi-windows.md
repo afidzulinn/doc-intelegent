@@ -85,6 +85,8 @@ docker compose -f compose.local.yaml -f compose.qwen.yaml stop
 
 Setelah reboot, buka Docker Desktop, kembali ke folder yang sama dan pilih satu perintah. Opsi `--offline` memakai image dan model yang sudah tersedia. Untuk mewajibkan Qwen, tetapkan `$env:DOCINTEL_QWEN='1'` di PowerShell lebih dahulu.
 
+Untuk membaca dua dokumen sekaligus, tetapkan `$env:DOCINTEL_WORKERS='2'` sebelum perintah peluncur. Pada CPU dengan Qwen, dua salinan berkas KTP dan KK selesai dalam 359 detik dengan dua worker, dibanding 485 detik dengan satu worker. Puncak memori naik dari 5,3 GB menjadi 6,3 GB. Pakai satu worker jika memori Docker di bawah 10 GB atau GPU hanya 4 GB.
+
 | Tujuan | Perintah |
 | --- | --- |
 | Deteksi GPU dan izinkan CPU | `.\start.cmd auto --offline` |

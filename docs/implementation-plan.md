@@ -1,5 +1,19 @@
 # Rencana implementasi
 
+## Heartbeat worker dan worker paralel, 21 Desember 2026
+
+- [x] Worker kini menulis heartbeat dari thread sendiri setiap 15 detik, juga saat job berjalan. Sebelumnya heartbeat hanya ditulis di antara job, sehingga job lebih dari 240 detik membuat worker tampak tidak sehat dan peluncur gagal. Job yang berjalan lebih dari 30 menit menghentikan heartbeat, sehingga worker yang macet tetap terdeteksi.
+- [x] Uji: tiga uji unit untuk heartbeat saat diam, saat job berjalan dan saat job melewati batas. Di Docker CPU, umur heartbeat paling lama 14 detik selama job 225 detik.
+- [x] `DOCINTEL_WORKERS` mengatur jumlah worker (bawaan 1). Setiap worker mengambil job lain dengan `SKIP LOCKED`.
+- [x] Ukur pada PC ini (Docker CPU, memori 7,59 GB, Qwen aktif), dua salinan berkas KTP dan KK diunggah bersamaan, satu kali per konfigurasi:
+
+  | Worker | Selesai | Puncak memori semua kontainer |
+  | --- | --- | --- |
+  | 1 | 485 detik | 5,3 GB |
+  | 2 | 359 detik | 6,3 GB |
+
+- [ ] Risiko: Qwen melayani satu permintaan sekaligus, sehingga worker kedua menunggu Qwen dan percepatan hanya sekitar 1,35 kali. Worker menghentikan job di atas 3 GB, sehingga dua worker dengan berkas besar bisa melewati memori Docker 7,59 GB. Ulangi pengukuran beberapa kali dan dengan berkas besar sebelum menaikkan bawaan.
+
 ## Pemecahan otomatis per dokumen, 21 Desember 2026
 
 - [x] Tanpa pilihan jenis, PDF yang berisi lebih dari satu dokumen kini dipecah menjadi dokumen anak, sama seperti mode pilihan. Jenis setiap halaman diambil dari deteksi otomatis. Kartu identitas menjadi satu dokumen per halaman. Halaman dokumen umum, sertifikat dan invoice yang berurutan tetap satu dokumen. Berkas berisi satu dokumen tetap dibaca di tempat. Pilihan jenis kini hanya mempersempit jenis yang dibaca.

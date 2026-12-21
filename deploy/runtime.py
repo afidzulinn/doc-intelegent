@@ -9,6 +9,7 @@ import signal
 import sys
 import threading
 import time
+from types import SimpleNamespace
 from urllib.request import urlopen
 
 
@@ -17,6 +18,8 @@ KEYS = ROOT / "keys.json"
 ADMIN = ROOT / "admin-password"
 PULSE = Path("/tmp/worker.pulse")
 REPORT = ROOT / "worker-device.json"
+# ponytail: one ceiling for any job; derive it from pages x worker_page_timeout_seconds if long files reach it.
+JOB_PULSE_LIMIT = 1800.0
 
 
 def check(command: str) -> None:
@@ -130,6 +133,18 @@ def report_device() -> None:
     ).publish(REPORT)
 
 
+def keep_pulse(stop: threading.Event, job: SimpleNamespace, interval: float = 15.0,
+               limit: float = JOB_PULSE_LIMIT) -> None:
+    """Touch the pulse while the worker is idle or a job runs within the limit. A long job is not a dead
+    worker, but a job past the limit stops the pulse so the container turns unhealthy."""
+    while True:
+        since = job.since  # read once: the main loop clears it when the job ends
+        if since is None or time.monotonic() - since < limit:
+            PULSE.touch()
+        if stop.wait(interval):
+            return
+
+
 def start_worker(db, store) -> None:
     from app.config import settings
     from app.ingest_worker import IngestWorker
@@ -149,14 +164,19 @@ def start_worker(db, store) -> None:
     worker = IngestWorker(db=db, store=store, worker_id=f"{device}-{precision}-{os.uname().nodename}")
     report_device()
     next_report = time.monotonic() + 15
+    job = SimpleNamespace(since=None)
+    threading.Thread(target=keep_pulse, args=(stop, job), daemon=True).start()
     try:
         while not stop.is_set():
             try:
-                worked = worker.process_next_job()
+                job.since = time.monotonic()
+                try:
+                    worked = worker.process_next_job()
+                finally:
+                    job.since = None
                 if worked or time.monotonic() >= next_report:
                     report_device()
                     next_report = time.monotonic() + 15
-                PULSE.touch()
                 if not worked:
                     stop.wait(1)
             except Exception as exc:
