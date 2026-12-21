@@ -10,6 +10,7 @@ from app.field_regions import load_templates
 from app.ingest_pipeline import ExtractedVersion, extract_version
 from app.ml_loop import get_active_live_threshold
 from app.ocr import PageInspectionResult
+from app.readers.dynamic import read_dynamic
 from app.security import EncryptedFileStore, get_safe_logger
 from app.workflow.agents import enrich, extract_layout, validate
 from app.workflow.policy import lookup
@@ -35,13 +36,14 @@ def orchestrate(*, db: DatabaseManager, store: EncryptedFileStore, tenant_id: st
     # The existing reader scores each PDF layer before rasterization and reuses encrypted checkpoints.
     pages = load_pages()
     plan = None
+    threshold = get_active_live_threshold(db)
 
     def taught(kind: str):
         with session_factory() as session:
             return load_templates(session, kind)
 
     document = extract_version(pages, store, f"{tenant_id}/{document_id}/{version_id}",
-                               taught_templates=taught, review_threshold=get_active_live_threshold(db),
+                               taught_templates=taught, review_threshold=threshold,
                                requested_types=requested_types)
     if settings.workflow_enabled and settings.review_locked:
         from app.structured.general import short_financial_form
@@ -53,6 +55,17 @@ def orchestrate(*, db: DatabaseManager, store: EncryptedFileStore, tenant_id: st
             document.page_types[pages[0].page_num] = "dokumen_umum"
         plan = plan_pages(pages, settings, cancelled, document=document)
         apply_plan(plan, document, pages, store, f"{tenant_id}/{document_id}/{version_id}")
+    open_reader = None
+    if settings.workflow_enabled and settings.qwen_vl_enabled:
+        import time
+
+        from app.structured.qwen import read_open
+        deadline = time.monotonic() + settings.qwen_vl_timeout_seconds
+
+        def open_reader(page, rows, kind):
+            return read_open(page, [" ".join(w.text for w in row) for row in rows], kind, deadline)
+    coverage = read_dynamic(document, pages, review_threshold=threshold, target=settings.reading_coverage_target,
+                            open_reader=open_reader, max_model_pages=settings.qwen_vl_max_pages, cancelled=cancelled)
     reading = extract_layout(pages, document) if settings.workflow_enabled else None
     result = None
     if settings.agent_mode != "off":
@@ -76,6 +89,7 @@ def orchestrate(*, db: DatabaseManager, store: EncryptedFileStore, tenant_id: st
         summary = enrich(document, reading, policy, revision)
         if plan is not None:
             summary["structured"] = plan.report(settings.qwen_vl_enabled)
+        summary["coverage"] = coverage
         summary.update(reasons=reasons, mode=settings.agent_mode, policy=policy.model_dump(),
                        attempts=len(result.state.history) if result else 0,
                        refinement=result.state.route if result else None)

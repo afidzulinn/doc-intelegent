@@ -1,5 +1,11 @@
 // Only interface messages belong here. Document values, rule keys and API codes stay unchanged.
 export const indonesian: Record<string, string> = {
+  "Reading coverage": "Cakupan baca",
+  "page {0} {1}": "hal. {0} {1}",
+  "{0} lines not in any field, outlined on the page": "{0} baris belum masuk isian, ditandai garis putus di halaman",
+  "Table {0}, row {1}: {2}": "Tabel {0}, baris {1}: {2}",
+  "Item {0}: {1}": "Rincian {0}: {1}",
+  "Dashed outlines show lines not yet in any field.": "Garis putus menandai baris yang belum masuk isian.",
   "Birth certificate": "Akta kelahiran",
   "Health invoice or receipt": "Invoice atau kuitansi kesehatan",
   "Mixed file": "Berkas campuran",

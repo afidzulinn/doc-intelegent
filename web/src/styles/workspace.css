@@ -303,3 +303,11 @@
 .cw-type-actions .cw-link:disabled { color: var(--ink-3); text-decoration: none; }
 .cw-parts { display: grid; gap: 10px; }
 .cw-parts h2 span { color: var(--ink-2); font-weight: 500; }
+.cw-unread {
+  position: absolute;
+  pointer-events: none;
+  border: 1.5px dashed var(--warn);
+  border-radius: 3px;
+  background: rgb(217 119 6 / 8%);
+}
+.cw-coverage { margin: 4px 0 0; font-size: .91rem; color: var(--ink-2); }

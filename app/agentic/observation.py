@@ -14,6 +14,7 @@ from app.extractors import ExtractedFieldCandidate, is_valid_indonesian_nik_form
 from app.ingest_pipeline import ExtractedVersion
 from app.ocr import PageInspectionResult
 from app.ocr_engines import active_engine
+from app.readers.dynamic import OPEN_PREFIXES
 from app.structured.v2 import ALL_REQUIRED as REQUIRED
 
 
@@ -131,7 +132,8 @@ class Workspace:
         if types - {*REQUIRED, "kk", "dokumen_umum", "dilewati"}:
             failures.append("unsupported_schema")
         if kind == "dokumen_umum":
-            if not doc.fields:
+            # Open fields alone (lain.*, tabel.*) are read by heuristics: a person checks such a document.
+            if not any(not name.startswith(OPEN_PREFIXES) for name in doc.fields):
                 failures.append("missing_evidence")
             for item, _ in doc.fields.values():
                 if item.status == "perlu_verifikasi":

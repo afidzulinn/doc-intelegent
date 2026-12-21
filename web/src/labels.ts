@@ -155,6 +155,10 @@ export function stageLabel(
 
 /** "pelabuhan_muat" as "Pelabuhan muat", for custom fields not listed in built-in labels. */
 export function humanizeFieldName(name: string): string {
+  const [group, ...rest] = name.split(".");
+  if (group === "tabel" && rest.length === 3) return t("Table {0}, row {1}: {2}", rest[0], rest[1], humanizeFieldName(rest[2]));
+  if (group === "rincian" && rest.length === 2) return t("Item {0}: {1}", rest[0], humanizeFieldName(rest[1]));
+  if (rest.length) return humanizeFieldName(rest.join("_"));
   const spaced = name.replace(/_/g, " ").trim();
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }

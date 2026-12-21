@@ -6,7 +6,7 @@ import {
 } from "../api/client";
 import { t, translatedLabel } from "../i18n";
 import { ModelContribution } from "../workflow/Structured";
-import { docTypeLabel, humanizeFieldName, statusLabel } from "../labels";
+import { docTypeLabel, formatPercent, humanizeFieldName, statusLabel } from "../labels";
 import { messages, request, type Result, type Run } from "../workflow/workflowApi";
 import { SourceViewer } from "./SourceViewer";
 import { FieldCheck } from "./FieldCheck";
@@ -36,6 +36,16 @@ function Processing({status, progress}: Result) {
     </>}
     <p>{t("You can go back to the list. Processing continues automatically.")}</p>
   </div>;
+}
+
+/** How much of each page reached a field. Unread lines are outlined on the page. */
+function ReadingCoverage({coverage}: {coverage?: Run["coverage"]}) {
+  const pages = Object.entries(coverage ?? {});
+  if (!pages.length) return null;
+  const open = pages.reduce((sum, [, p]) => sum + p.lines - p.covered, 0);
+  return <p className="cw-coverage">{t("Reading coverage")}: {pages.map(([num, p]) =>
+    t("page {0} {1}", num, formatPercent(p.ratio, 0))).join(", ")}
+    {open > 0 && <> · {t("{0} lines not in any field, outlined on the page", open)}</>}</p>;
 }
 
 const pagesText = (pages?: number[]) => t("Pages {0}", (pages ?? []).join(", "));
@@ -200,12 +210,14 @@ export function DocumentReview(props: Props) {
             {doc.parent && <> · <button className="cw-link" onClick={() => onOpen(doc.parent!.document_id)} disabled={busy}>
               {t("From {0}, {1}", doc.parent.filename, pagesText(doc.source_pages))}</button></>}</p>
             <ModelContribution trace={run?.structured}/>
+            <ReadingCoverage coverage={run?.coverage}/>
           </div>
           {archive}
         </header>
         <div className="cw-review">
           {canRead ? <SourceViewer key={doc.active_version_id + "/" + page} token={token} documentId={selected}
             versionId={doc.active_version_id} page={page} pages={doc.page_count} field={active}
+            unread={run?.coverage?.[String(page)]?.uncovered}
             setPage={setManualPage} onLoaded={setLoaded}/>
             : <p className="cw-sheet cw-empty">{t("You need permission to see this source document.")}</p>}
           <section className="cw-sheet cw-check" aria-busy={busy}>

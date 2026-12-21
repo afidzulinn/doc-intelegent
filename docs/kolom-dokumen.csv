@@ -83,3 +83,5 @@ structured-2,invoice_kesehatan,dokumen,hasil_invoice_kesehatan,jumlah_rincian,te
 structured-2,invoice_kesehatan,isian,,rincian.{n}.{kolom},text,extracted_fields,rincian.{n}.{kolom},opsional,
 structured-2,invoice_kesehatan,isian,,ringkasan.{label},text,extracted_fields,ringkasan.{label},opsional,
 structured-2,invoice_kesehatan,isian,,lain.{label},text,extracted_fields,lain.{label},opsional,
+structured-2,semua,isian,,lain.{label},text,extracted_fields,lain.{label},opsional,
+structured-2,dokumen_umum,isian,,tabel.{t}.{baris}.{kolom},text,extracted_fields,tabel.{t}.{baris}.{kolom},opsional,

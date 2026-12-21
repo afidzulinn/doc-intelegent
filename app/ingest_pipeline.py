@@ -28,6 +28,7 @@ from app.doc_catalog import CATALOG, MIXED, NOT_A_DOCUMENT, PERSONAL_TYPES
 from app.field_regions import RegionTemplate, apply_templates, doc_kind_key
 from app.ocr_engines import active_engine
 from app.readers.akta_lahir import extract_akta_lahir_fields
+from app.readers.kk_table import read_kk_table
 from app.readers.invoice import extract_invoice_fields
 from app.region_reading import view_of
 from app.ocr import PageInspectionResult, crop_evidence_png
@@ -44,6 +45,8 @@ class ExtractedVersion:
     members: list[tuple[KKMemberCandidate, str | None]]
     status: str
     page_types: dict[int, str] = field(default_factory=dict)
+    # Boxes of rows a reader used without a field of their own, such as the second KK table.
+    consumed: dict[int, list[list[float]]] = field(default_factory=dict)
 
 
 TaughtLookup = Callable[[str], list[RegionTemplate]]
@@ -89,6 +92,7 @@ def extract_version(
 
     fields: dict[str, tuple[ExtractedFieldCandidate, str | None]] = {}
     members_by_row: list[tuple[KKMemberCandidate, str | None]] = []
+    consumed: dict[int, list[list[float]]] = {}
 
     page_types = assign_page_types(pages, requested_types)
     # Identity pages that produced nothing usable. One such page sends the whole file to review,
@@ -140,6 +144,8 @@ def extract_version(
             )
             if not members:
                 members = extract_kk_members_by_nik_anchor(page.words, page_num=page_num)
+            members, read_rows = read_kk_table(page, members, review_threshold=id_threshold)
+            consumed.setdefault(page_num, []).extend(read_rows)
             if not members:
                 incomplete_pages.append(page_num)
             offset = len(members_by_row)
@@ -213,7 +219,7 @@ def extract_version(
         classification = ClassificationResult(classification.doc_type, "sensitive_pii", classification.confidence)
     elif classification.sensitivity == "general" and any(fc.is_sensitive and bool(fc.field_value) for fc, _ in fields.values()):
         classification = ClassificationResult(classification.doc_type, "confidential", classification.confidence)
-    return ExtractedVersion(classification, fields, members_by_row, final_status, page_types)
+    return ExtractedVersion(classification, fields, members_by_row, final_status, page_types, consumed)
 
 
 def _save_crop(

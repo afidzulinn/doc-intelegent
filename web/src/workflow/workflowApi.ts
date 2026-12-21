@@ -38,8 +38,11 @@ export type StructuredTrace = {
   version:string;model:string|null;added:number;qwen_added?:number;discarded:number;conflicts?:number;
   pages:{page:number;input?:"text"|"vision";state:string;ms?:number;labels?:number;narrative?:number;limited?:boolean;unreadable_totals?:number}[];
 };
+export type PageCoverage = {lines:number;covered:number;ratio:number;before:number;rules:number;model:number;
+  rejected:number;uncovered:number[][];model_error?:boolean};
 export type Run = {
   structured?:StructuredTrace;
+  coverage?:Record<string, PageCoverage>;
   version_id:string;resolution:"automatic"|"reviewed"|"pending";kind:string;team:string|null;
   queue:string;rule_revision:number;mode:string;attempts:number;reasons:string[];blockers:string[];
   words:number;fields:number;members:number;tables:number;pairs:number;policy:Rule;

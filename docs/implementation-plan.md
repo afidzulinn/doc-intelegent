@@ -1,5 +1,14 @@
 # Rencana implementasi
 
+## Pembacaan dinamis dengan cakupan baca, 21 Desember 2026
+
+- [x] Baca kedua tabel anggota KK lewat baris penomoran kolom (1) sampai (17), lalu sambungkan lewat kolom "No". Ke-17 kolom anggota kini terisi, termasuk pendidikan, golongan darah, status hubungan dan nama orang tua. Nilai hanya mengisi kolom kosong. Lihat [rencana](superpowers/plans/2026-12-21-pembacaan-dinamis.md).
+- [x] Ukur cakupan baca per halaman. Baris yang belum masuk isian dibaca sebagai `lain.{label}`. Pada dokumen umum, tabel berjudul dibaca sebagai `tabel.{t}.{baris}.{kolom}`.
+- [x] Jika cakupan di bawah `reading_coverage_target` (0,85) dan Qwen aktif, Qwen membaca hanya baris yang belum tercakup. Usulan disimpan hanya jika nilainya ditemukan di baris itu, selalu dengan status perlu verifikasi. Label identitas seperti NIK dan nomor KK dari model ditolak.
+- [x] Dokumen umum yang hanya berisi isian terbuka tetap masuk tinjauan manusia. Halaman tinjauan menampilkan cakupan dan menandai baris yang belum terbaca dengan garis putus.
+- [x] Uji dengan halaman sintetis dan PDF KK digital melalui worker. Seluruh suite tidak menambah kegagalan baru dibanding kondisi sebelum perubahan.
+- [ ] Kalibrasi ambang cakupan dan ukur ketepatan per sel pada KK dan dokumen umum nyata berlabel. Simpan bukti per sel tabel kedua KK di basis data.
+
 ## Pilihan jenis dokumen dan berkas campuran, 21 Desember 2026
 
 - [x] Petugas memilih jenis dokumen saat unggah, misalnya KTP, KK, akta kelahiran atau invoice kesehatan. Tanpa pilihan, aplikasi tetap mendeteksi jenis otomatis dan membaca berkas sebagai satu dokumen. Lihat [rencana](superpowers/plans/2026-12-21-pilihan-jenis-dokumen.md).

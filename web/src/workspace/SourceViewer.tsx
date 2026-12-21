@@ -11,14 +11,20 @@ interface Props {
   page: number;
   pages: number;
   field?: ExtractedFieldItem;
+  /** Lines no field covers, outlined so a reviewer can see what is still unread. */
+  unread?: number[][];
   setPage: (page: number) => void;
   onLoaded: (page: number) => void;
 }
 
 function marker(source: SourcePage | null, field: Props["field"], page: number) {
   if (!source || !field || field.page_num !== page || field.ocr_engine === "conflict") return;
+  return place(source, field.bbox);
+}
+
+function place(source: SourcePage | null, box: number[] | null | undefined) {
+  if (!source) return;
   const {width, height} = source;
-  const box = field.bbox;
   if (!box || box.length !== 4 || ![width, height, ...box].every(Number.isFinite)) return;
   const [x, y, right, bottom] = box;
   if (x < 0 || y < 0 || x >= right || y >= bottom || right > width || bottom > height) return;
@@ -26,7 +32,7 @@ function marker(source: SourcePage | null, field: Props["field"], page: number) 
     width: (right - x) / width * 100 + "%", height: (bottom - y) / height * 100 + "%"};
 }
 
-export function SourceViewer({token, documentId, versionId, page, pages, field, setPage, onLoaded}: Props) {
+export function SourceViewer({token, documentId, versionId, page, pages, field, unread, setPage, onLoaded}: Props) {
   const [source, setSource] = useState<SourcePage | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -35,6 +41,7 @@ export function SourceViewer({token, documentId, versionId, page, pages, field, 
   const viewport = useRef<HTMLDivElement>(null);
   const highlight = useRef<HTMLSpanElement>(null);
   const box = marker(source, field, page);
+  const unreadBoxes = (unread ?? []).map(b => place(source, b)).filter(Boolean);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -97,9 +104,12 @@ export function SourceViewer({token, documentId, versionId, page, pages, field, 
         : <div className="cw-picture" style={{width: zoom + "%"}}>
           <img src={source.url} alt={t("Source page {0}", page)}
             onLoad={() => { onLoaded(page); center(); }} onError={() => setError(t("Source page unavailable."))}/>
+          {unreadBoxes.map((style, i) => <span key={i} className="cw-unread" aria-hidden="true" style={style}/>)}
           {box && <span className="cw-highlight" ref={highlight} aria-hidden="true" style={box}/>}
         </div>}
     </div>
+    {!field && !error && source && unreadBoxes.length > 0 && <div className="cw-caption">
+      <span>{t("Dashed outlines show lines not yet in any field.")}</span></div>}
     {field && !error && source && <div className="cw-caption">
       {page !== field.page_num
         ? <button className="cw-link" onClick={() => setPage(field.page_num)}>{t("Return to page {0}", field.page_num)}</button>

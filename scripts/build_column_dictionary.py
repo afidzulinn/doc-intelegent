@@ -7,6 +7,8 @@ from app.structured.v1 import COLUMNS, MEMBER_COLUMNS, MEMBER_VIEW, REQUIRED, VE
 
 # Dynamic names stay rows of extracted_fields; no view column holds them.
 DYNAMIC_NAMES = {"rincian.": "rincian.{n}.{kolom}", "ringkasan.": "ringkasan.{label}", "lain.": "lain.{label}"}
+# Lines no reader placed: labelled values on every kind, header tables on general pages (app.readers.dynamic).
+OPEN_NAMES = (("semua", "lain.{label}"), ("dokumen_umum", "tabel.{t}.{baris}.{kolom}"))
 
 
 def rows():
@@ -25,6 +27,8 @@ def rows():
         for prefix in v2.DYNAMIC_PREFIXES.get(kind, ()):
             yield (v2.VERSION, kind, "isian", "", DYNAMIC_NAMES[prefix], "text", "extracted_fields",
                    DYNAMIC_NAMES[prefix], "opsional", "")
+    for kind, name in OPEN_NAMES:
+        yield (v2.VERSION, kind, "isian", "", name, "text", "extracted_fields", name, "opsional", "")
 
 
 def main():

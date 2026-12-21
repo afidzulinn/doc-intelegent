@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     qwen_vl_enabled: bool = False
     qwen_vl_timeout_seconds: int = Field(90, ge=1, le=300)
     qwen_vl_max_pages: int = Field(3, ge=1, le=12)
+    # Share of text lines that must reach a field before the model reads the rest. Calibrate on labelled pages.
+    reading_coverage_target: float = Field(0.85, ge=0, le=1)
 
     @property
     def review_locked(self) -> bool:
