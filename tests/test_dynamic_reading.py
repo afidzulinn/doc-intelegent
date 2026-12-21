@@ -250,3 +250,11 @@ def test_a_gap_reaching_the_next_label_is_inside_that_column_not_its_border() ->
     members, _ = read_kk_table(page, [member("3301010101900001", "A"), member("3301014101920002", "B")],
                                review_threshold=0.82)
     assert [m.tempat_lahir for m in members] == ["BANDUNG", "BOGOR"]
+
+
+def test_a_label_value_stops_where_the_line_jumps_to_the_next_column() -> None:
+    from app.structured.evidence import labelled
+
+    # OCR lost the colon of the right column, so the line reads on into its label and value.
+    page = rows_page([[(20, "Alamat :"), (120, "JL CONTOH"), (700, "Kecamatan"), (850, "CIBEBER")]])
+    assert labelled(page, "kk")["alamat"].value == "JL CONTOH"

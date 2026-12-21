@@ -12,6 +12,7 @@
   - Batas kolom kini berada di celah kosong terlebar antara dua label. Celah yang menyentuh label kanan tidak dipakai, kecuali kolom itu kosong. Sebelumnya teks pendek di kolom lebar masuk ke kolom sempit kosong di sebelahnya. Pada KK nyata, ketiga anggota kini terisi 14 kolom. Tiga kolom lain memang kosong di sumber.
   - Sel tanpa huruf dan angka, misalnya `•` hasil OCR dari tanda `-`, dianggap kosong. Baris kosong tidak lagi menjadi anggota baru.
   - Label kepala keluarga wajib diawali "NAMA". Teks "KEPALA KELUARGA" di blok tanda tangan tidak lagi dibaca sebagai label.
+  - Nilai berlabel berhenti di lompatan kolom (celah lebih dari empat lebar huruf). Pada KK nyata, alamat sebelumnya ikut memuat label kolom kanan karena OCR tidak membaca titik dua kolom itu.
   - Pada KTP, KK, NPWP dan sertifikat, pasangan label yang cocok dengan kolom tetap yang kosong mengisi kolom itu dengan status perlu verifikasi. Pasangan dibaca dari semua baris, kecuali nilainya sudah ada di kotak bukti pembaca lain. Dokumen umum tetap memakai `lain.*`.
   - Qwen membaca teks saja dengan anggaran 90 detik per halaman dan paling banyak 20 isian. Satu isian yang terlalu panjang dibuang tanpa menolak jawaban lain. Pada CPU, gambar menambah sekitar 23 detik dan membuat satu panggilan melewati 90 detik.
 

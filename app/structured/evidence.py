@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 
 from app.agentic.observation import valid_box
+from app.canonical.tables import _estimate_char_width
 from app.ktp_row import BLOOD_LABEL, GENDER_ROW, is_blood_group
 from app.ocr import PageInspectionResult
 
@@ -88,7 +89,21 @@ def labelled(page: PageInspectionResult, kind: str) -> dict[str, Evidence]:
             continue
         if name == "kode_pos" and not re.fullmatch(r"[0-9]{5}", value):
             continue
-        source = locate(page, value, label=label)
+        source = _first_column(page, locate(page, value, label=label), label)
         if source:
             result[name] = source
     return result
+
+
+def _first_column(page: PageInspectionResult, source: Evidence | None, label: str) -> Evidence | None:
+    """On a two-column line whose right colon OCR lost, the value runs on into the next column."""
+    if source is None:
+        return None
+    x0, y0, x1, y1 = source.box
+    words = sorted((w for w in page.words if x0 <= (w.bbox[0] + w.bbox[2]) / 2 <= x1
+                    and y0 <= (w.bbox[1] + w.bbox[3]) / 2 <= y1), key=lambda w: w.bbox[0])
+    jump = 4 * _estimate_char_width(page.words)
+    for i in range(1, len(words)):
+        if words[i].bbox[0] - words[i - 1].bbox[2] > jump:
+            return locate(page, " ".join(w.text for w in words[:i]), label=label)
+    return source
