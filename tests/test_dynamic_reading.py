@@ -153,8 +153,11 @@ def test_a_signature_caption_is_not_the_head_of_family_label() -> None:
     from app.structured.evidence import labelled
 
     page = rows_page([[(20, "Nama Kepala Keluarga :"), (260, "BUDI CONTOH"), (600, "Desa/Kelurahan :"), (800, "SUKAMAJU")],
+                      [(20, "Alamat :"), (260, "JL CONTOH 1")], [(20, "RT/RW :"), (260, "001/002")],
                       [(20, "KEPALA KELUARGA"), (700, "RINA PEJABAT")]])
-    assert "nama_kepala_keluarga" not in labelled(page, "kk")
+    found = labelled(page, "kk")
+    assert "nama_kepala_keluarga" not in found
+    assert found["alamat"].value == "JL CONTOH 1" and found["rt_rw"].value == "001/002"  # neighbours still read
 
 
 def test_model_proposals_are_kept_only_when_found_in_unread_lines() -> None:
