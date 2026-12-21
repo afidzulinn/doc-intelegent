@@ -37,3 +37,12 @@ docs/report/*.out
 docs/report/*.toc
 docs/report/*.lof
 docs/report/*.lot
+
+# Evaluation: generated fixtures and run folders. Splits and the frozen test lock are versioned.
+datasets/kk/synthetic/
+datasets/kk/processed/
+datasets/kk/ground_truth/
+datasets/kk/annotations/
+datasets/kk/raw/
+datasets/kk/metadata/dataset_manifest.json
+reports/evaluation/

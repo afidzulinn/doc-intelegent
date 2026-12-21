@@ -88,6 +88,9 @@ class KKMemberCandidate:
     no_kitap: str | None = None
     nama_ayah: str | None = None
     nama_ibu: str | None = None
+    # Table rows the member's columns came from: {"table": "A"|"B", "page", "box", "cells": {column: box}}.
+    # Evaluation matches members by this geometry, never by the values being scored.
+    source_rows: list[dict] = field(default_factory=list)
 
 
 PUBLIC_MARKERS = (

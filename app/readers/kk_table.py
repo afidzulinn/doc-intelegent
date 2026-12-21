@@ -130,13 +130,18 @@ def _read_tables(page: PageInspectionResult) -> tuple[dict[int, dict], list[list
                 current, words = parsed
             body.append((current, words, candidate))
         spans = column_bounds([numbers[n] for n in order], [w for _, words, _ in body for w in words])
+        table_id = "A" if min(order) <= 9 else "B"
         for current, words, candidate in body:
             entry = table.setdefault(current, {"_words": [], "_box": _union_bbox(candidate)})
             entry["_words"].extend(words)
+            source = entry.setdefault("_sources", {}).setdefault(table_id, {"table": table_id, "page": page.page_num, "rows": [],
+                                                                     "cells": {}})
+            source["rows"].extend(candidate)
             for word in words:
                 number = order[best_column(word.bbox, spans)]
                 if 1 <= number <= len(MEMBER_COLUMNS):
                     entry.setdefault("_" + MEMBER_COLUMNS[number - 1], []).append(word)
+                    source["cells"].setdefault(MEMBER_COLUMNS[number - 1], []).append(word)
             for name in MEMBER_COLUMNS:
                 if "_" + name in entry:
                     value = _value(name, entry["_" + name])
@@ -144,6 +149,13 @@ def _read_tables(page: PageInspectionResult) -> tuple[dict[int, dict], list[list
                         entry[name] = value
             boxes.append(_union_bbox(candidate))
     return table, boxes
+
+
+def _provenance(row: dict) -> list[dict]:
+    """Which printed table row each part of a member came from, for review and evaluation."""
+    return [{"table": s["table"], "page": s["page"], "box": _union_bbox(s["rows"]),
+             "cells": {name: _union_bbox(words) for name, words in s["cells"].items()}}
+            for s in row.get("_sources", {}).values()]
 
 
 def read_kk_table(page: PageInspectionResult, members: list[KKMemberCandidate], *,
@@ -169,9 +181,10 @@ def read_kk_table(page: PageInspectionResult, members: list[KKMemberCandidate], 
                 row_index=number, **values,
                 row_valid=bool(values["nik"] and nik_matches_birthdate(values["nik"], values["tanggal_lahir"])),
                 status="perlu_verifikasi", confidence=confidence, page_num=page.page_num, bbox=row["_box"],
-                validation_notes=NOTE,
+                validation_notes=NOTE, source_rows=_provenance(row),
             ))
             continue
+        target.source_rows.extend(_provenance(row))
         changed = False
         for name in MEMBER_COLUMNS:
             if row.get(name) and not getattr(target, name):

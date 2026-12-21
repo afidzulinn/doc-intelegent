@@ -213,6 +213,7 @@ npm --prefix web run build                        # membangun ulang tampilan web
 | [Arsitektur](docs/arsitektur.md) | Engineer | Bagian sistem, alur unggah, peta kode. |
 | [Benchmark baca per jumlah sampel](docs/benchmark-baca-per-sampel.md) | PM dan evaluator | Waktu dan ketepatan membaca n dokumen untuk tiap model, CPU dan GPU, dengan contoh hasil. |
 | [Hasil pengukuran](docs/hasil-pengukuran.md) | Engineer dan evaluator | Semua angka yang sudah diukur dan cara mengulanginya. |
+| [Evaluasi document intelligence](docs/evaluasi-dokumen.md) | Engineer dan evaluator | Evaluasi KK 11 level: teks, tabel, isian, anggota, link antartabel, recovery, performa dan risiko, dengan dataset fiktif dan perintah ulang. |
 | [Keamanan dan pengelolaan data](docs/keamanan-dan-data.md) | Pemilik sistem dan kepatuhan | Tingkat akses, hak tiap akun, retensi, dan keputusan yang masih terbuka. |
 | [Panduan API dan Swagger](docs/panduan-swagger.md) | Engineer integrasi | Menjalankan layanan tanpa skrip demo dan mencoba seluruh endpoint. |
 | [Panduan demo](docs/panduan-demo-eximbank.md) | Pembawa demo | Urutan demo dan kalimat kunci. |
