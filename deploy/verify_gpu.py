@@ -38,16 +38,22 @@ def local_json(port: int, path: str) -> dict:
         conn.close()
 
 
-def check_api() -> None:
+def check_api(*, require_gpu: bool = True) -> None:
     if local_json(8080, "/health").get("offline_mode") is not True:
         raise SystemExit("API tidak dalam mode luring.")
     ready = local_json(8080, "/ready")
-    expected = {"status": "ok", "worker_status": "ready", "backend": "onnxruntime",
-                "device": "gpu", "ocr_files": "present", "fallback_reason": None}
+    expected = {"status": "ok", "worker_status": "ready", "ocr_files": "present"}
+    if require_gpu:
+        expected.update(backend="onnxruntime", device="gpu", fallback_reason=None)
     failed = [key for key, value in expected.items() if key not in ready or ready[key] != value]
+    if not require_gpu and ready.get("device") not in ("gpu", "cpu"):
+        failed.append("device")
+    qwen = ready.get("qwen")
+    if not isinstance(qwen, dict) or qwen.get("status") != "ready":
+        failed.append("qwen.status")
     if failed:
         raise SystemExit("Periksa /ready. Pemeriksaan gagal pada " + ", ".join(failed))
-    print("API OK: luring, worker OCR siap di GPU, model OCR tersedia.")
+    print(f"API luring. OCR siap di {ready['device'].upper()}. Qwen3-VL siap untuk gambar dan teks.")
 
 
 def check_worker() -> None:
@@ -62,10 +68,13 @@ def check_worker() -> None:
 
 
 def main(mode: str) -> None:
-    if mode in ("api", "worker") and os.getenv("QWEN_VL_ENABLED") != "true":
+    if mode in ("api", "worker", "qwen") and os.getenv("QWEN_VL_ENABLED") != "true":
         raise SystemExit("Qwen belum aktif pada " + mode + ".")
     try:
-        {"models": check_models, "api": check_api, "worker": check_worker}[mode]()
+        if mode == "qwen":
+            check_api(require_gpu=False)
+        else:
+            {"models": check_models, "api": check_api, "worker": check_worker}[mode]()
     except (OSError, ValueError, http.client.HTTPException) as exc:
         raise SystemExit(f"Pemeriksaan {mode} gagal ({type(exc).__name__}). Baca docs/instalasi-gpu.md.") from None
 

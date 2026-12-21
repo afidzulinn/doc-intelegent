@@ -25,7 +25,7 @@ if 'exec' in args:
 
 
 class SetupGpuTest(unittest.TestCase):
-    def run_installer(self, *flags, fail=None, expected=True):
+    def run_installer(self, *flags, fail=None, expected=True, script="setup-gpu"):
         ext = ".cmd" if os.name == "nt" else ".sh"
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)
@@ -38,13 +38,35 @@ class SetupGpuTest(unittest.TestCase):
                 body = body.replace("docker compose", f'"{sys.executable}" standin.py compose')
                 self.assertNotIn("docker ", body)
                 (path / name).write_text(body, encoding="utf-8")
-            command = (["cmd.exe", "/d", "/c", "setup-gpu.cmd"] if os.name == "nt"
-                       else ["sh", "./setup-gpu.sh"])
+            command = (["cmd.exe", "/d", "/c", script + ".cmd"] if os.name == "nt"
+                       else ["sh", "./" + script + ".sh"])
             run = subprocess.run([*command, *flags], cwd=tmp, timeout=90, text=True,
                                  capture_output=True, env={**os.environ, "FAIL_STEP": fail or "none",
                                                            "DOCINTEL_QWEN": "0"})
             self.assertEqual(run.returncode == 0, expected, run.stdout + run.stderr)
-            return [json.loads(line) for line in (path / "commands").read_text().splitlines()]
+            commands = path / "commands"
+            return [json.loads(line) for line in commands.read_text().splitlines()] if commands.exists() else []
+
+    def test_setup_qwen_on_auto_and_cpu(self):
+        for mode, failure in (("auto", None), ("auto", "gpu-check"), ("cpu", None)):
+            with self.subTest(mode=mode, failure=failure):
+                calls = self.run_installer(mode, "--setup-qwen", script="start", fail=failure)
+                self.assertEqual([c[-1] for c in calls[:2]], ["models", "qwen-models"])
+                self.assertEqual([c[-1] for c in calls if "up" in c], ["qwen", "worker"])
+                worker = next(c for c in calls if "up" in c and c[-1] == "worker")
+                self.assertEqual("compose.gpu.yaml" in worker, mode == "auto" and failure is None)
+                self.assertTrue(all("compose.qwen.yaml" in c for c in calls[2:]))
+                self.assertEqual(calls[-1][-4:], ["api", "python", "-", "qwen"])
+
+    def test_setup_qwen_fails_closed(self):
+        for failure in ("models", "qwen-models", "exec"):
+            calls = self.run_installer("auto", "--setup-qwen", script="start", fail=failure, expected=False)
+            self.assertIn(failure, calls[-1])
+            if failure != "exec":
+                self.assertFalse(any("up" in c for c in calls))
+        for flags in (("--setup-qwen", "--offline"), ("--offline", "--setup-qwen")):
+            with self.subTest(flags=flags):
+                self.assertEqual(self.run_installer("auto", *flags, script="start", expected=False), [])
 
     def test_install_provisions_and_requires_both_services(self):
         calls = self.run_installer()
@@ -79,7 +101,7 @@ class SetupGpuTest(unittest.TestCase):
 class VerifyGpuTest(unittest.TestCase):
     def test_worker_must_be_ready_on_gpu(self):
         ready = dict(status="ok", worker_status="ready", device="gpu", ocr_files="present",
-                     backend="onnxruntime", fallback_reason=None)
+                     backend="onnxruntime", fallback_reason=None, qwen={"status": "ready"})
         for change in ({}, {"device": "cpu"}, {"worker_status": "unavailable"},
                        {"fallback_reason": "gpu_start_failed"}, {"ocr_files": "missing"}):
             with patch.object(verify_gpu, "local_json", side_effect=[{"offline_mode": True}, ready | change]):
@@ -88,6 +110,17 @@ class VerifyGpuTest(unittest.TestCase):
                         verify_gpu.check_api()
                 else:
                     verify_gpu.check_api()
+
+    def test_qwen_check_allows_cpu_fallback_only_with_a_ready_model(self):
+        ready = dict(status="ok", worker_status="ready", device="cpu", ocr_files="present",
+                     backend="onnxruntime", fallback_reason="gpu_unavailable", qwen={"status": "ready"})
+        with patch.dict(os.environ, QWEN_VL_ENABLED="true"):
+            with patch.object(verify_gpu, "local_json", side_effect=[{"offline_mode": True}, ready]):
+                verify_gpu.main("qwen")
+            for change in ({"device": None}, {"qwen": None}, {"qwen": {"status": "vision_unavailable"}}):
+                with patch.object(verify_gpu, "local_json", side_effect=[{"offline_mode": True}, ready | change]):
+                    with self.assertRaises(SystemExit):
+                        verify_gpu.main("qwen")
 
     def test_qwen_must_match(self):
         with patch.dict(os.environ, OCR_DEVICE="gpu", QWEN_VL_ENABLED="true"):

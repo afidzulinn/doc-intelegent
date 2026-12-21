@@ -68,6 +68,7 @@ def start_api(db, store) -> None:
     from app.ocr_engines import active_engine, is_installed, model_path
     from app.ocr_runtime import onnx_available
     from app.config import settings
+    from app.structured.qwen import runtime_status
     from app.worker_status import worker_status
 
     db.run_migrations_and_bootstrap()
@@ -101,6 +102,7 @@ def start_api(db, store) -> None:
         # The API must pass its own check before Compose starts the worker.
         worker = worker_status()
         return {"status": "ok", "engine": engine.key,
+                "qwen": runtime_status(worker),
                 "worker_status": "ready" if worker else "unavailable",
                 "device": worker.device if worker else None,
                 "device_mode": worker.device_mode if worker else None,
@@ -115,6 +117,7 @@ def start_api(db, store) -> None:
 def report_device() -> None:
     from app.config import settings
     from app.ocr import gpu_fallback_pages, loaded_ocr_precision
+    from app.structured.qwen import probe_model
     from app.worker_status import WorkerStatus
 
     choice = os.environ.get("DOCINTEL_SELECTION", settings.ocr_device)
@@ -122,6 +125,7 @@ def report_device() -> None:
     WorkerStatus(
         engine=settings.ocr_engine, backend=settings.ocr_backend, device=settings.ocr_device,
         precision=loaded_ocr_precision() or "fp32", gpu_fallback_pages=gpu_fallback_pages(),
+        qwen_probe=probe_model(),
         device_mode="auto" if reason else choice, fallback_reason=reason,
     ).publish(REPORT)
 

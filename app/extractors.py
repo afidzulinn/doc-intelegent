@@ -8,6 +8,7 @@ from typing import Any
 
 import numpy as np
 
+from app.ktp_row import GENDER_ROW, normalized_gender
 from app.ocr import OCRWord, reocr_field_crop
 
 DATE_DMY_RE = re.compile(r"\b(\d{2})[-/](\d{2})[-/](\d{4})\b")
@@ -313,6 +314,30 @@ def _clean_after_colon(tokens: list[OCRWord], label_end_idx: int) -> tuple[str, 
     return txt, val_words, round(conf, 4)
 
 
+def _gender_candidate(line: list[OCRWord], page_num: int, threshold: float) -> ExtractedFieldCandidate | None:
+    row = GENDER_ROW.match(" ".join(w.text for w in line))
+    if not row:
+        return None
+    raw = row["gender"].strip()
+    value = normalized_gender(raw)
+    # The smallest reliable source box is a complete OCR token, even when it contains two cells.
+    start = row.start("gender")
+    offset = 0
+    evidence = []
+    for word in line:
+        end = offset + len(word.text)
+        if raw and offset < start + len(raw) and end > start:
+            evidence.append(word)
+        offset = end + 1
+    confidence = min((w.confidence for w in evidence), default=0.0)
+    return ExtractedFieldCandidate(
+        field_name="jenis_kelamin", field_value=value or raw or None,
+        status="ditemukan" if value and confidence >= threshold else "perlu_verifikasi",
+        confidence=confidence, page_num=page_num, bbox=_union_bbox(evidence),
+        evidence_snippet=raw or None, is_sensitive=True,
+    )
+
+
 def extract_ktp_fields(
     words: list[OCRWord],
     page_num: int = 1,
@@ -426,20 +451,9 @@ def extract_ktp_fields(
 
         # 4. Jenis Kelamin
         if "KELAMIN" in joined_upper and "jenis_kelamin" not in found:
-            idx = next((i for i, w in enumerate(line) if "KELAMIN" in w.text.upper()), 0)
-            val, vw, conf = _clean_after_colon(line, idx + 1)
-            clean_jk = "PEREMPUAN" if "PEREMPUAN" in val.upper() else ("LAKI-LAKI" if "LAKI" in val.upper() else val)
-            found["jenis_kelamin"] = ExtractedFieldCandidate(
-                field_name="jenis_kelamin",
-                field_value=clean_jk or None,
-                status="ditemukan" if clean_jk in ("LAKI-LAKI", "PEREMPUAN") and conf >= review_threshold else "perlu_verifikasi",
-                confidence=conf,
-                page_num=page_num,
-                bbox=_union_bbox(vw),
-                evidence_snippet=" ".join(w.text for w in line),
-                is_sensitive=True,
-            )
-            continue
+            if candidate := _gender_candidate(line, page_num, review_threshold):
+                found["jenis_kelamin"] = candidate
+                continue
 
         # 5. Alamat
         if "ALAMAT" in joined_upper and "alamat" not in found:

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, ValidationError
 from app.config import settings
 
 MAX_AGE_SECONDS = 240
+QwenProbe = Literal["ready", "unavailable", "wrong_model", "vision_unavailable"]
 
 
 class WorkerStatus(BaseModel):
@@ -21,6 +22,8 @@ class WorkerStatus(BaseModel):
     device_mode: Literal["auto", "cpu", "gpu"]
     fallback_reason: Literal["gpu_unavailable", "gpu_start_failed"] | None
     gpu_fallback_pages: int = Field(ge=0)
+    # A missing probe also covers reports from workers predating this check.
+    qwen_probe: QwenProbe | None = None
 
     def publish(self, path: Path) -> None:
         temp = path.with_suffix(".tmp")

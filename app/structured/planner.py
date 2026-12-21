@@ -10,6 +10,7 @@ from app.config import Settings
 from app.agentic.normalization import ProtectedCandidate
 from app.extractors import ExtractedFieldCandidate, classify_document
 from app.ingest_pipeline import ExtractedVersion, _save_crop
+from app.ktp_row import normalized_gender
 from app.ocr import PageInspectionResult
 from app.security import EncryptedFileStore
 from app.structured.evidence import Evidence, labelled, locate
@@ -24,13 +25,32 @@ class Plan:
     calls: list[dict] = field(default_factory=list)
     rejected: int = 0
     added: int = 0
+    qwen_added: int = 0
     conflicts: list[ProtectedCandidate] = field(default_factory=list, repr=False)
     unreadable_totals: list[Evidence] = field(default_factory=list, repr=False)
 
     def report(self, enabled: bool) -> dict:
         return {"version": VERSION, "model": MODEL if enabled else None, "pages": self.calls,
-                "added": self.added, "discarded": self.rejected,
+                "added": self.added, "qwen_added": self.qwen_added, "discarded": self.rejected,
                 "conflicts": len({c.field_name for c in self.conflicts})}
+
+
+def _check_distinct_sources(plan: Plan, start: int) -> None:
+    """One source span cannot represent both a purpose and country, or both date roles."""
+    competing = {"tujuan": "negara_tujuan", "negara_tujuan": "tujuan",
+                 "tanggal_dokumen": "jatuh_tempo", "jatuh_tempo": "tanggal_dokumen"}
+    proposals = plan.proposals[start:]
+    # locate() already requires a unique occurrence on this page. Keep a local reading
+    # over the competing model suggestion. With two model-only roles, drop both.
+    spans = {(key, ev.value) for _, key, ev, _ in proposals}
+    kept = []
+    for candidate in proposals:
+        _, key, ev, origin = candidate
+        if origin == "qwen-vl" and (competing.get(key), ev.value) in spans:
+            plan.rejected += 1
+        else:
+            kept.append(candidate)
+    plan.proposals[start:] = kept
 
 
 def plan_pages(pages: list[PageInspectionResult], config: Settings, cancelled: Callable[[], bool],
@@ -54,6 +74,7 @@ def plan_pages(pages: list[PageInspectionResult], config: Settings, cancelled: C
         if kind not in COLUMNS or (document and document.classification.doc_type != kind):
             plan.calls.append({"page": page.page_num, "state": "unmapped"})
             continue
+        start = len(plan.proposals)
         labels = labelled(page, kind)
         plan.proposals.extend((kind, key, ev, "label") for key, ev in labels.items())
         entry = {"page": page.page_num, "state": "local", "labels": len(labels), "narrative": 0}
@@ -89,6 +110,11 @@ def plan_pages(pages: list[PageInspectionResult], config: Settings, cancelled: C
             if key not in output_keys(kind) or len(re.sub(r"\D", "", value)) >= 12:
                 plan.rejected += 1
                 continue
+            # A single letter elsewhere on the card cannot fill an empty blood group.
+            if kind == "ktp" and ((key == "golongan_darah" and key not in labels)
+                                  or (key == "jenis_kelamin" and not normalized_gender(value))):
+                plan.rejected += 1
+                continue
             evidence = locate(page, value)
             if not evidence:
                 plan.rejected += 1
@@ -97,6 +123,8 @@ def plan_pages(pages: list[PageInspectionResult], config: Settings, cancelled: C
                 plan.rejected += int(labels[key].value != evidence.value)
                 continue
             plan.proposals.append((kind, key, evidence, "qwen-vl"))
+        if kind == "dokumen_umum":
+            _check_distinct_sources(plan, start)
     return plan
 
 
@@ -201,6 +229,8 @@ def apply_plan(plan: Plan, document: ExtractedVersion, pages: list[PageInspectio
             crop = _save_crop(store, prefix, f"mapped_{key}_p{evidence.page}", page.rendered_image, evidence.box)
             document.fields[key] = (item, crop)
         plan.added += 1
+        if origin == "qwen-vl":
+            plan.qwen_added += 1
         document.status = "needs_review"
         if document.classification.sensitivity == "general":
             document.classification.sensitivity = "confidential"

@@ -10,8 +10,10 @@ from app.routes.dependencies import Database
 from app.workflow import actions
 from app.workflow.policy import Kind, Rule, lookup, save
 from app.structured.general import EXTRA_FIELDS
+from app.structured.qwen import runtime_status
 from app.structured.v1 import mapping, MEMBER_COLUMNS
 from app.structured.results import approved, correct_member
+from app.worker_status import worker_status
 
 router = APIRouter()
 
@@ -28,6 +30,7 @@ def read_rule(kind: Kind, db: Database, principal: CurrentPrincipal) -> dict:
         schema["additional"] = EXTRA_FIELDS
     return {"kind": kind, "policy": rule, "revision": revision, "mapping": schema,
             "review_locked": settings.review_locked, "qwen_enabled": settings.qwen_vl_enabled,
+            "qwen": runtime_status(worker_status()),
             "enabled": settings.workflow_enabled, "mode": settings.agent_mode, "engine": settings.ocr_engine}
 
 

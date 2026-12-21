@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError } from "../api/client";
-import { ColumnMap } from "./Structured";
+import { ColumnMap, ModelStatus } from "./Structured";
 import { kinds, modes, request, type Rule, type Settings } from "./workflowApi";
 
 export function Rules({token,canEdit}:{token:string;canEdit:boolean}) {
@@ -48,7 +48,9 @@ export function Rules({token,canEdit}:{token:string;canEdit:boolean}) {
     </label>
     {config && rule && <form onSubmit={save} key={kind+config.revision}>
       <p className="wf-hint">{t("Rules")} {config.revision || t("default")} {t("· Adaptive OCR")} {t(modes[config.mode])}</p>
-      {config.mapping ? <ColumnMap schema={config.mapping} qwen={config.qwen_enabled}/> :
+      {config.qwen ? <ModelStatus info={config.qwen}/> :
+        <p className="wf-hint">{config.qwen_enabled ? t("Model status unverified") : t("Local rules only")}</p>}
+      {config.mapping ? <ColumnMap schema={config.mapping}/> :
         <p className="wf-hint">{t("Classify this document before assigning columns.")}</p>}
       <fieldset disabled={!canEdit||busy||!config.enabled}>
         <div className="wf-eyebrow">{t("Validation")}</div>

@@ -34,6 +34,7 @@ def test_qwen_output_is_grounded_and_fails_closed(monkeypatch, tmp_path):
     doc = ExtractedVersion(ClassificationResult("dokumen_umum", "confidential", .5), {}, [], "ready", {1: "dokumen_umum"})
     apply_plan(plan, doc, [page], EncryptedFileStore(tmp_path / "vault"), "synthetic")
     assert set(doc.fields) == {"departemen"} and plan.rejected == 2 and plan.added == 1
+    assert plan.report(True)["qwen_added"] == 1
     value, crop = doc.fields["departemen"]
     assert crop and value.bbox == page.words[1].bbox and value.confidence == .91
     assert value.status == "perlu_verifikasi" and doc.status == "needs_review"

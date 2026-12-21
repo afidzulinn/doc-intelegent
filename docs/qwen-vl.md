@@ -1,33 +1,44 @@
 # Ekstraksi terstruktur dengan Qwen3-VL lokal
 
-18 Desember 2026 · DocIntel · Kontrak `structured-1`
+21 Desember 2026 · DocIntel · Kontrak `structured-1`
 
 DocIntel dapat memakai **Qwen3-VL-4B-Instruct** untuk mengusulkan isian dari teks dan gambar. Aplikasi menetapkan nama kolom terlebih dahulu. Petugas memeriksa bukti sebelum versi tersebut tersedia bagi sistem penerima. Unduh [kamus 64 kolom](kolom-dokumen.csv) untuk menelusuri sumber setiap nilai. Alur verifikasi wajib juga dapat memakai [aturan dokumen umum dan pembacaan ulang selektif](agentic-ocr/alur-dokumen-umum.md) tanpa Qwen.
 
 ## Mulai dengan Docker
 
-Untuk komputer baru yang diizinkan mengunduh model, jalankan dari folder proyek. Langkah ini memerlukan internet saat persiapan. Aplikasi memproses dokumen secara lokal.
+Di PC baru, kode proyek dan model harus tersedia di mesin yang menjalankan Docker. Git dan ZIP hanya membawa kode serta dokumentasi. Dari folder proyek, pilih perintah sesuai sistem operasi. Pada instalasi aktif, tunggu antrean kosong sebelum mengganti image.
 
-```sh
-docker compose -f compose.local.yaml run --rm --no-deps models
-docker compose -f compose.local.yaml run --rm --no-deps qwen-models
-```
-
-Pengunduh Qwen memeriksa SHA-256 bobot dan proyektor. Kedua berkas berjumlah 2.951.255.968 byte. Sisakan ruang tambahan untuk image Docker dan memori inferensi. Berkas yang sudah cocok dapat dipakai ulang. Lokasi model adalah `models/qwen3-vl-4b/`. Bobot tidak ikut dalam ZIP sumber.
-
-| Lingkungan | Jalankan | Jika seluruh image dan model sudah tersedia |
+| Lingkungan | Persiapan dengan internet | Pemakaian luring dengan image dan model yang sudah siap |
 | --- | --- | --- |
-| Windows PowerShell | `.\start.cmd` | `.\start.cmd auto --offline` |
-| Linux atau macOS | `sh ./start.sh` | `sh ./start.sh auto --offline` |
+| Windows PowerShell | `.\start.cmd auto --setup-qwen` | `.\start.cmd auto --offline` |
+| Linux x86-64 | `sh ./start.sh auto --setup-qwen` | `sh ./start.sh auto --offline` |
+| macOS atau Linux ARM64 | `sh ./start.sh cpu --setup-qwen` | `sh ./start.sh cpu --offline` |
 
-Gunakan peluncur agar kedua berkas Qwen terdeteksi. Peluncur menambahkan `compose.qwen.yaml` jika keduanya tersedia. Untuk instalasi luring, siapkan juga image llama.cpp yang tercantum pada file tersebut. Mode CPU untuk Qwen menjaga ruang VRAM bagi PaddleOCR. Peluncur menguji NVIDIA untuk worker OCR saat memilih perangkat otomatis. Memilih GPU untuk OCR tidak memindahkan Qwen ke GPU.
+Opsi `--setup-qwen` menyiapkan PP-OCRv5 Mobile, bobot Qwen dan proyektor visual. Pengunduh memeriksa SHA-256, memakai kembali berkas yang cocok dan dapat meneruskan unduhan parsial yang terputus. Dua berkas di `models/qwen3-vl-4b/` berukuran total sekitar 2,95 GB. Jika pemeriksaan integritas gagal, periksa berkas yang disebutkan dan simpan terpisah sebelum mengulangi pemasangan. Jangan ganti bobot ketika aplikasi sedang memproses dokumen.
 
-Buka [Agentic OCR](http://127.0.0.1:8787/#/alur) di komputer tepercaya. Pilih **ID** untuk mengikuti istilah di bawah. Untuk layanan dengan port khusus, buka port layanan tersebut. Instans lokal menggunakan sesi operator bersama. Batasi akses jaringan. Untuk audit per petugas gunakan identitas operator terpisah pada lingkungan operasional.
+Untuk mesin tanpa internet, ikuti [panduan luring](instalasi-luring.md) agar image dan model tersedia sebelum mulai. Jangan gabungkan `--setup-qwen` dan `--offline`. Keduanya menangani tahap yang berbeda. Peluncur biasa mendeteksi kedua berkas Qwen secara otomatis. Mode `auto` mencoba NVIDIA untuk OCR dan memakai CPU jika perlu. Qwen pada konfigurasi ini selalu memakai CPU.
 
-1. Di **Proses berkas → Aturan**, pilih jenis dokumen dan buka **Kolom basis data**. Cocokkan nama tampilan dan kolom dengan [kamus CSV](kolom-dokumen.csv). Nama kolom berlaku tetap untuk versi skema ini.
-2. Di **Dokumen**, pilih **Unggah dan proses**. Gunakan satu identitas atau satu keluarga per berkas. Tinjau jenis, halaman, dan bagian **Ekstraksi terstruktur**. Entri gambar dan teks menunjukkan jalur model. Isian yang disisihkan tidak langsung digunakan.
-3. Pilih **Periksa jejak dan bukti**, kemudian **Lihat bukti di Dokumen**. Cocokkan isian dengan pratinjau halaman. Nilai tanpa bukti yang memadai boleh tetap kosong. Untuk KK, buka **Isian anggota** pada baris yang benar, simpan koreksi lalu verifikasi kembali baris tersebut. Gunakan kontrol NIK khusus untuk nomor identitas.
-4. Kembali ke **Agentic OCR**. Jika semua halangan selesai, tandai bahwa bukti sudah diperiksa dan pilih **Setujui dan teruskan**. Buka **Unduh hasil per kolom (JSON)** untuk hasil terstruktur. Koreksi atau penggantian versi membatalkan akses ke hasil sebelumnya. Sistem penerima bertanggung jawab memperbarui salinan yang sudah diambil.
+## Periksa kesiapan
+
+Buka [status Docker](http://127.0.0.1:8787/ready). `status=ok` mengonfirmasi API dan basis data. Periksa juga `worker_status=ready`, `ocr_files=present`, `device` dan objek `qwen`. Di Windows gunakan `(Invoke-RestMethod http://127.0.0.1:8787/ready).qwen`. Di Linux atau macOS gunakan `curl -fsS http://127.0.0.1:8787/ready`.
+
+| Nilai `qwen.status` | Arti dan tindakan |
+| --- | --- |
+| `ready` | Worker mengenali Qwen3-VL-4B-Instruct dengan dukungan gambar. Periksa jejak dokumen untuk memastikan pemakaian pada halaman tertentu. |
+| `missing_files` | `weights` dan `projector` menunjukkan ketersediaan masing-masing berkas. Jika salah satunya `false`, siapkan ulang dari folder proyek yang dipakai Docker. |
+| `disabled` | Berkas ada, tetapi layanan dinonaktifkan. Periksa `DOCINTEL_QWEN` dan jalankan ulang peluncur. |
+| `worker_unavailable` atau `unverified` | Tunggu worker selesai memulai. Jika tetap muncul, pastikan API dan worker berasal dari versi kode yang sama. |
+| `unavailable`, `wrong_model` atau `vision_unavailable` | Periksa layanan Qwen, nama model dan proyektor pada `compose.qwen.yaml`. Pastikan worker dan Qwen berjalan bersama. |
+
+Worker memeriksa identitas dan kemampuan model melalui loopback tanpa mengirim dokumen. Laporan diperbarui setiap sekitar 15 detik saat menganggur dan setelah pekerjaan selesai. Laporan yang berumur lebih dari 240 detik diabaikan. Pemeriksaan rutin hanya melihat keberadaan berkas dan respons layanan. Pemeriksaan SHA-256 dilakukan saat persiapan.
+
+## Periksa hasil dokumen
+
+1. Buka [Proses dokumen](http://127.0.0.1:8787/#/alur), lalu **Pilih berkas**. Gunakan satu identitas atau satu keluarga per berkas. Batasi akses ke komputer tepercaya karena sesi operator lokal digunakan bersama.
+2. Di hasil dokumen baru, perhatikan jumlah halaman yang selesai dibaca Qwen dan jumlah isian yang ditambahkan untuk diperiksa. Angka nol dapat terjadi ketika aturan lokal sudah mengisi semua nilai atau bukti usulan kurang kuat. Isian tambahan ini dihitung sebelum koreksi petugas.
+3. Buka **Studio alur** dari hasil. Di **Dokumen → Ekstraksi terstruktur**, periksa masukan dan status per halaman. Di **Aturan**, lihat status model saat panel dibuka, pilih jenis dokumen dan buka **Kolom basis data**. Cocokkan dengan [kamus kolom](kolom-dokumen.csv).
+4. Bandingkan setiap isian dengan gambar sumber. Gunakan **Sesuai dengan sumber** atau **Simpan koreksi**. Melalui **Detail lengkap**, periksa baris anggota KK dan tandai nilai yang terlewat. Negara tujuan pengiriman dan tujuan pembiayaan memerlukan bukti masing-masing. Hal serupa berlaku untuk tanggal dokumen dan jatuh tempo.
+5. Centang konfirmasi setelah seluruh hasil diperiksa, lalu pilih **Setujui dan teruskan**. Pilih **Unduh hasil** atau gunakan **Unduh hasil per kolom (JSON)** di Studio. Koreksi atau penggantian versi menahan keluaran sampai disetujui kembali. Dokumen lama perlu diproses sebagai versi baru agar jejaknya menggunakan model dan aturan terbaru.
 
 ## Dari halaman ke kolom
 
@@ -101,9 +112,15 @@ Pada putaran kedua, uji KTP dan KK mencakup persetujuan versi dan pembacaan ulan
 
 Untuk pengujian berikutnya, gunakan rancangan [ExtractBench](https://github.com/run-llama/ExtractBench) sebagai rujukan. Pisahkan KTP, KK, NPWP, sertifikat, formulir digital, foto miring dan pindai buram. Bandingkan jalur dasar dengan jalur Qwen pada berkas yang sama. Catat kecocokan persis tiap isian, kesalahan pasangan anggota, nilai tambahan tanpa bukti, tingkat koreksi, durasi review serta latensi p50/p95. Simpan hanya metrik agregat. Satu nomor identitas salah tidak boleh tersamarkan oleh banyak isian mudah.
 
+### Uji integrasi pada 21 Desember 2026
+
+Di Docker CPU, pembaca gambar menyelesaikan satu formulir sintetis dengan tujuh isian acuan. Pada percobaan pertama, Qwen menempatkan negara tujuan pada dua kolom dan melewatkan batas akhir pembayaran. Enam nilai cocok. Setelah perbaikan aturan, tujuh nilai cocok pada JSON yang disetujui. Empat diisi aturan lokal dan tiga ditambahkan Qwen. Semua memiliki lokasi sumber. Sistem menahan ekspor sebelum persetujuan petugas.
+
+Angka tersebut berasal dari pengujian ulang satu contoh yang dipakai memperbaiki aturan. Pengukuran akurasi memerlukan dokumen lain dengan label independen. Pengujian ini menggunakan CPU untuk OCR dan Qwen karena Docker di WSL tidak mendeteksi adaptor NVIDIA.
+
 ## Operasi dan batas penggunaan
 
-- Profil Docker memeriksa maksimal tiga halaman pertama dengan anggaran Qwen 90 detik per dokumen. Pembaca dasar tetap mengolah semua halaman. Saat model gagal, waktu habis, atau bukti tidak tersedia, periksa jejak halaman. Sistem tetap menahan versi untuk tinjauan.
+- Profil Docker memeriksa maksimal tiga halaman yang memenuhi syarat dengan anggaran Qwen 90 detik per dokumen. Pembaca dasar tetap mengolah semua halaman. Saat model gagal, waktu habis, atau bukti tidak tersedia, periksa jejak halaman. Sistem tetap menahan versi untuk tinjauan.
 - Profil CPU Qwen menggunakan empat thread, satu slot, konteks 4.096 token dan maksimal 1.024 token keluaran. Input teks model dibatasi 3.800 karakter per halaman. Formulir panjang memerlukan uji kelengkapan khusus.
 - Gunakan `DOCINTEL_QWEN=0` di lingkungan terminal untuk memulai tanpa Qwen, atau `DOCINTEL_QWEN=1` untuk mewajibkan layanan. Peluncur membaca variabel ini dari terminal. `DOCINTEL_REQUIRE_REVIEW=true` adalah setelan bawaan Docker. Aktifnya Qwen selalu mengunci persetujuan manual.
 - Untuk memeriksa atau menghentikan layanan dengan Qwen, jalankan `docker compose -f compose.local.yaml -f compose.qwen.yaml ps` atau ganti `ps` dengan `stop` dalam proyek yang sama. Pertahankan volume dan kunci penyimpanan.

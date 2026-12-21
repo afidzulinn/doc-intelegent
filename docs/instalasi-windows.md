@@ -44,12 +44,10 @@ Set-Location .\docintel-local
 
 ### Pilihan A. Otomatis atau CPU
 
-Jalankan satu baris setiap kali. Jika ada kesalahan, berhenti dan periksa penyebabnya. Dua perintah pertama menyiapkan dan memverifikasi bobot. Untuk CPU saja, ganti baris terakhir dengan `.\start.cmd cpu`.
+Satu perintah menyiapkan model, menjalankan aplikasi, lalu memeriksa koneksi worker ke Qwen. Untuk CPU saja, ganti `auto` dengan `cpu`.
 
 ```powershell
-docker compose -f compose.local.yaml run --rm --no-deps models
-docker compose -f compose.local.yaml run --rm --no-deps qwen-models
-.\start.cmd auto
+.\start.cmd auto --setup-qwen
 ```
 
 ### Pilihan B. Wajib GPU NVIDIA
@@ -71,9 +69,9 @@ Invoke-RestMethod http://127.0.0.1:8787/health
 Invoke-RestMethod http://127.0.0.1:8787/ready
 ```
 
-- Tunggu sampai `api`, `db`, `worker` dan `qwen` berstatus `healthy`. Periksa `offline_mode=true`, `status=ok`, `worker_status=ready` dan `ocr_files=present`.
+- Tunggu sampai `api`, `db`, `worker` dan `qwen` berstatus `healthy`. Periksa `offline_mode=true`, `status=ok`, `worker_status=ready` dan `ocr_files=present`. Periksa juga `qwen.status=ready` di `/ready`. Jika belum siap, lihat [status Qwen](qwen-vl.md#periksa-kesiapan).
 - `device` menunjukkan perangkat OCR. Pada pilihan B harus terbaca `gpu` dan `fallback_reason` harus kosong. Perintah `--check` khusus GPU akan gagal jika OCR memakai CPU.
-- Buka [dashboard](http://127.0.0.1:8787/#/alur), pilih **ID**, lalu **Proses berkas > Dokumen**. Di ruang uji, unggah [PDF latihan](panduan/latihan-docintel.pdf). Periksa teks digital, halaman OCR dan jejak Qwen di **Ekstraksi terstruktur**. Cocokkan bukti sebelum menyetujui hasil. Lihat [panduan operator](panduan/panduan-docintel.pdf).
+- Buka [dashboard](http://127.0.0.1:8787/#/alur), pilih **ID**, lalu **Proses dokumen > Pilih berkas**. Di ruang uji, unggah [PDF latihan](panduan/latihan-docintel.pdf). Periksa teks digital, halaman OCR dan jejak Qwen di **Studio alur > Dokumen > Ekstraksi terstruktur**. Cocokkan bukti sebelum menyetujui hasil. Lihat [panduan operator](panduan/panduan-docintel.pdf).
 
 Dashboard memakai sesi bersama tanpa login. Pertahankan alamat `127.0.0.1`. Hindari publikasi port ke LAN atau internet.
 

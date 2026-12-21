@@ -59,6 +59,7 @@ def test_general_application_from_source_to_approved_record(workspace, monkeypat
     run = client.get(doc + "/workflow").json()["run"]
     trace = run["structured"]
     assert trace["added"] == len(fields) and trace["model"] is None and trace["conflicts"] == 0
+    assert trace["qwen_added"] == 0
     assert trace["pages"][0]["labels"] == 2 and trace["pages"][0]["narrative"] == 6
     agent = client.get(doc + "/agent-runs").json()["runs"][0]
     assert agent["route"] == "human_review" and not agent["history"]
@@ -185,6 +186,37 @@ def test_plain_commodity_without_a_label_and_bounded_candidates():
     assert values == {"total": "Rp 5 miliar", "mata_uang": "Rp", "tujuan": "ekspor", "tenor": "12 bulan",
                       "komoditas": "kopi", "negara_tujuan": "Jepang"}
     assert read_general(text_page(" ".join(["pinjaman Rp10.00"] * 50))).limited
+
+
+@pytest.mark.parametrize("label,correct,other,value", [
+    ("Negara tujuan pengiriman", "negara_tujuan", "tujuan", "Jepang"),
+    ("Tujuan pembiayaan", "tujuan", "negara_tujuan", "Ekspor"),
+    ("Batas akhir pembayaran", "jatuh_tempo", "tanggal_dokumen", "12 Januari 2027"),
+    ("Payment deadline", "jatuh_tempo", "tanggal_dokumen", "2027-01-12"),
+    ("Tanggal dokumen", "tanggal_dokumen", "jatuh_tempo", "2026-12-19"),
+])
+def test_label_wins_when_model_reuses_evidence(monkeypatch, label, correct, other, value):
+    from app.extractors import ClassificationResult
+    from app.ingest_pipeline import ExtractedVersion
+    monkeypatch.setattr(settings, "qwen_vl_enabled", True)
+    doc = ExtractedVersion(ClassificationResult("dokumen_umum", "confidential", .5), {}, [], "needs_review",
+                           {1: "dokumen_umum"})
+    page = text_page(f"{label}: {value}")
+    plan = plan_pages([page], settings, lambda: False, lambda *_: [(other, value)], document=doc)
+    assert [(key, origin) for _, key, _, origin in plan.proposals] == [(correct, "label")]
+    assert plan.rejected == 1
+
+
+def test_ambiguous_model_roles_only_discard_the_shared_span(monkeypatch):
+    monkeypatch.setattr(settings, "qwen_vl_enabled", True)
+    page = text_page("Ekspor kakao ke Jepang")
+    for suggestions in ([("tujuan", "Jepang"), ("negara_tujuan", "Jepang")],
+                        [("negara_tujuan", "Jepang"), ("tujuan", "Jepang")]):
+        plan = plan_pages([page], settings, lambda: False, lambda *_: suggestions + [("komoditas", "kakao")])
+        assert [key for _, key, _, _ in plan.proposals] == ["komoditas"] and plan.rejected == 2
+    distinct = [("tujuan", "Ekspor"), ("negara_tujuan", "Jepang")]
+    plan = plan_pages([page], settings, lambda: False, lambda *_: distinct)
+    assert len(plan.proposals) == 2 and not plan.rejected
 
 
 def test_spreadsheet_treats_document_content_as_literal_text():

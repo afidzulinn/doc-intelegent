@@ -64,12 +64,10 @@ cd docintel-local
 
 ### Pilihan A. Otomatis atau CPU
 
-Jalankan setiap baris setelah baris sebelumnya berhasil. Pada ARM64 atau mesin khusus CPU, gunakan `sh ./start.sh cpu` sebagai baris terakhir. Mode `auto` mencoba NVIDIA dan dapat berpindah ke CPU.
+Perintah ini menyiapkan model dan memeriksa koneksi worker ke Qwen. Pada ARM64 atau mesin khusus CPU, ganti `auto` dengan `cpu`. Mode `auto` mencoba NVIDIA dan dapat berpindah ke CPU.
 
 ```sh
-docker compose -f compose.local.yaml run --rm --no-deps models
-docker compose -f compose.local.yaml run --rm --no-deps qwen-models
-sh ./start.sh auto
+sh ./start.sh auto --setup-qwen
 ```
 
 ### Pilihan B. Wajib GPU NVIDIA pada AMD64
@@ -91,7 +89,7 @@ curl -fsS http://127.0.0.1:8787/health
 curl -fsS http://127.0.0.1:8787/ready
 ```
 
-Tunggu hingga `api`, `db`, `worker` dan `qwen` berstatus `healthy`. Periksa `offline_mode=true`, `status=ok`, `worker_status=ready` serta `ocr_files=present`. Gunakan `device` untuk melihat perangkat OCR. Pilihan B mensyaratkan `device=gpu` dan `fallback_reason=null`. Bila `gpu_fallback_pages` bertambah, worker mengulang sebagian halaman di CPU.
+Tunggu hingga `api`, `db`, `worker` dan `qwen` berstatus `healthy`. Periksa `offline_mode=true`, `status=ok`, `worker_status=ready` serta `ocr_files=present`. Periksa juga `qwen.status=ready` di `/ready`. Jika belum siap, lihat [status Qwen](qwen-vl.md#periksa-kesiapan). Gunakan `device` untuk melihat perangkat OCR. Pilihan B mensyaratkan `device=gpu` dan `fallback_reason=null`. Bila `gpu_fallback_pages` bertambah, worker mengulang sebagian halaman di CPU.
 
 ## 5. Buka dashboard
 
@@ -103,7 +101,7 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8787:127.0.0.1:8787 akun@server
 
 Biarkan terminal terbuka, lalu buka URL yang sama di browser operator. Tekan Ctrl+C untuk menutup [terowongan SSH](https://man.openbsd.org/ssh.1). Dashboard memakai sesi bersama tanpa login. Pertahankan alamat `127.0.0.1` dan nomor port yang sama di kedua ujung. Hindari publikasi ke LAN atau internet.
 
-Di ruang uji, pilih **ID > Proses berkas > Dokumen** lalu unggah [PDF latihan](panduan/latihan-docintel.pdf) dari komputer operator. Periksa teks digital, halaman OCR dan jejak Qwen di **Ekstraksi terstruktur**. Cocokkan bukti, setujui versi dan periksa hasil ekspor. Lihat [panduan operator](panduan/panduan-docintel.pdf).
+Di ruang uji, pilih **ID > Proses dokumen > Pilih berkas** lalu unggah [PDF latihan](panduan/latihan-docintel.pdf) dari komputer operator. Periksa teks digital, halaman OCR dan jejak Qwen di **Studio alur > Dokumen > Ekstraksi terstruktur**. Cocokkan bukti, setujui versi dan periksa hasil ekspor. Lihat [panduan operator](panduan/panduan-docintel.pdf).
 
 ## 6. Pengoperasian harian
 

@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 
 from app.agentic.observation import valid_box
+from app.ktp_row import BLOOD_LABEL, GENDER_ROW, is_blood_group
 from app.ocr import PageInspectionResult
 
 
@@ -54,7 +55,7 @@ def locate(page: PageInspectionResult, value: str, *, label: str | None = None) 
 _LABELS = {
     "ktp": {
         "rt_rw": r"RT\s*/\s*RW", "kelurahan_desa": r"(?:KEL(?:URAHAN)?\.?\s*/\s*DESA|KELURAHAN|DESA)",
-        "kecamatan": r"KECAMATAN", "golongan_darah": r"GOL(?:ONGAN)?\.?\s*DARAH",
+        "kecamatan": r"KECAMATAN", "golongan_darah": BLOOD_LABEL,
         "provinsi": r"PROVINSI", "kabupaten_kota": r"(?:KABUPATEN|KOTA)", "status_perkawinan": r"STATUS PERKAWINAN",
         "berlaku_hingga": r"BERLAKU (?:HINGGA|SAMPAI)",
     },
@@ -74,9 +75,14 @@ def labelled(page: PageInspectionResult, kind: str) -> dict[str, Evidence]:
         # Do not take the value of an adjacent field on two-column forms.
         matches = re.findall(r"^[ \t]*(?:" + label + r")[ \t]*(?:[:：][ \t]*|[ \t]+)([^:\n：]+)$",
                              page.full_text, re.I | re.M)
+        if name == "golongan_darah":
+            matches.extend(row["blood"] for line in page.full_text.splitlines()
+                           if (row := GENDER_ROW.match(line)) and row["blood_label"])
         if len(matches) != 1:
             continue
         value = matches[0].strip()
+        if name == "golongan_darah" and not is_blood_group(value):
+            continue
         if name == "nomor_kk" and not re.fullmatch(r"[0-9]{16}", value):
             continue
         if name == "kode_pos" and not re.fullmatch(r"[0-9]{5}", value):

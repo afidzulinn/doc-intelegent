@@ -6,12 +6,17 @@ import json
 import time
 from typing import Any
 
+from app.config import REPO_ROOT, settings
 from app.ocr import PageInspectionResult
 from app.structured.general import EXTRA_FIELDS
 from app.structured.v1 import COLUMNS, MEMBER_COLUMNS
 from app.vlm_adapter import encode_image_data_url
+from app.worker_status import QwenProbe, WorkerStatus
 
 MODEL = "Qwen3-VL-4B-Instruct"
+DIRECTORY = REPO_ROOT / "models" / "qwen3-vl-4b"
+WEIGHTS = "Qwen3VL-4B-Instruct-Q4_K_M.gguf"
+PROJECTOR = "mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf"
 PORT = 18086
 MAX_RESULTS = 40
 MAX_BYTES = 64 * 1024
@@ -50,6 +55,54 @@ def _request(method: str, path: str, deadline: float, payload: dict | None = Non
         return json.loads(raw, object_pairs_hook=_unique)
     finally:
         conn.close()
+
+
+def _model_status(deadline: float) -> QwenProbe:
+    info = _request("GET", "/v1/models", deadline)
+    if not isinstance(info, dict) or not isinstance(info.get("data"), list):
+        raise InvalidResponse
+    models = info["data"]
+    if len(models) != 1 or not isinstance(models[0], dict) or models[0].get("id") != MODEL:
+        return "wrong_model"
+    # The pinned llama.cpp server advertises the loaded projector here.
+    for item in info.get("models", []):
+        if isinstance(item, dict) and item.get("name") == MODEL:
+            capabilities = item.get("capabilities")
+            if isinstance(capabilities, list) and "multimodal" in capabilities:
+                return "ready"
+    return "vision_unavailable"
+
+
+def probe_model() -> QwenProbe | None:
+    """Only the worker shares the model's loopback. Never send a document in a probe."""
+    if not settings.qwen_vl_enabled:
+        return None
+    try:
+        return _model_status(time.monotonic() + 1)
+    except (OSError, http.client.HTTPException, ValueError, TypeError, RecursionError):
+        return "unavailable"
+
+
+def runtime_status(worker: WorkerStatus | None) -> dict:
+    """Report a snapshot from the worker and read-only mounts without probing the API's network."""
+    def present(name: str) -> bool:
+        path = DIRECTORY / name
+        try:
+            return path.is_file() and path.stat().st_size > 0
+        except OSError:
+            return False
+
+    weights, projector = present(WEIGHTS), present(PROJECTOR)
+    if not (weights and projector):
+        status = "missing_files"
+    elif not settings.qwen_vl_enabled:
+        status = "disabled"
+    elif not worker:
+        status = "worker_unavailable"
+    else:
+        status = worker.qwen_probe or "unverified"
+    return {"model": MODEL, "enabled": settings.qwen_vl_enabled, "weights": weights,
+            "projector": projector, "status": status}
 
 
 def output_keys(kind: str) -> list[str]:
@@ -93,8 +146,8 @@ def decode(reply: dict, allowed: list[str]) -> list[tuple[str, str]]:
 
 def select_fields(page: PageInspectionResult, kind: str, deadline: float) -> list[tuple[str, str]]:
     # Bind the model name before sending evidence. The worker and llama-server share an isolated loopback.
-    info = _request("GET", "/v1/models", deadline)
-    if [item["id"] for item in info["data"]] != [MODEL]:
+    status = _model_status(deadline)
+    if status != "ready" and not (status == "vision_unavailable" and page.rendered_image is None):
         raise InvalidResponse
     keys = output_keys(kind)
     instruction = (

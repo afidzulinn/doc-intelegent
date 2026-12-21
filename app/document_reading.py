@@ -12,10 +12,21 @@ import re
 from typing import Any, Sequence
 
 from app.canonical.tables import extract_tables_from_words
+from app.ktp_row import GENDER_ROW
 from app.ocr import OCRWord
 from app.security import EncryptedFileStore
 
 _KV_LINE_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9 /\-\.\(\)]{1,38}?)\s*[:=]\s*(.+?)\s*$")
+
+
+def _line_pairs(line: str):
+    row = GENDER_ROW.match(line)
+    if row and row["blood_label"]:
+        for label, value in ((row["label"], row["gender"]), (row["blood_label"], row["blood"])):
+            if value.strip() not in ("", "-"):
+                yield label, value.strip()
+    elif match := _KV_LINE_RE.match(line):
+        yield match.group(1).strip(" :-="), match.group(2).strip()
 
 
 def extract_generic_pairs(full_text: str, *, page_num: int = 1, max_pairs: int | None = None) -> list[dict[str, Any]]:
@@ -26,25 +37,19 @@ def extract_generic_pairs(full_text: str, *, page_num: int = 1, max_pairs: int |
         line = " ".join(raw_line.split())
         if not line or len(line) < 4:
             continue
-        match = _KV_LINE_RE.match(line)
-        if not match:
-            continue
-        label = match.group(1).strip(" :-=")
-        value = match.group(2).strip()
-        if not label or not value:
-            continue
-        # Skip URLs or timestamps split on colon (e.g. "http: //..." or "12: 30")
-        if label.lower() in ("http", "https", "mailto") or label.isdigit():
-            continue
-        if len(label.split()) > 6:
-            continue
-        key = (label.lower(), value)
-        if key in seen:
-            continue
-        seen.add(key)
-        pairs.append({"label": label, "value": value, "page_num": page_num})
-        if max_pairs is not None and len(pairs) >= max_pairs:
-            break
+        for label, value in _line_pairs(line):
+            if not label or not value or len(label.split()) > 6:
+                continue
+            # Skip URLs and timestamps split on a colon.
+            if label.lower() in ("http", "https", "mailto") or label.isdigit():
+                continue
+            key = (label.lower(), value)
+            if key in seen:
+                continue
+            if max_pairs is not None and len(pairs) >= max_pairs:
+                return pairs
+            seen.add(key)
+            pairs.append({"label": label, "value": value, "page_num": page_num})
     return pairs
 
 

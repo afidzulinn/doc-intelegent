@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { request, type Mapping, type StructuredTrace } from "./workflowApi";
+import { request, type Mapping, type QwenStatus, type StructuredTrace } from "./workflowApi";
 
 function Columns({ view, columns, required = [], members = false }: {
   view:string; columns:string[]; required?:string[]; members?:boolean;
@@ -14,11 +14,29 @@ function Columns({ view, columns, required = [], members = false }: {
   </section>;
 }
 
-export function ColumnMap({schema, qwen}:{schema:Mapping; qwen?:boolean}) {
+export function ModelStatus({info}:{info:QwenStatus}) {
+  const messages = {
+    ready: "Ready for images and text",
+    missing_files: !info.weights && !info.projector ? "Model and vision projector missing" :
+      !info.weights ? "Model weights missing" : "Vision projector missing",
+    disabled: "Installed but disabled",
+    worker_unavailable: "No recent worker report",
+    unverified: "Model status unverified",
+    wrong_model: "Unexpected model. Check the worker.",
+    vision_unavailable: "Image input unavailable. Check the projector.",
+    unavailable: "Model unreachable. Check the Qwen service.",
+  };
+  return <p className="wf-hint" role="status">
+    <strong>{info.model}</strong><br/>{t(messages[info.status] ?? messages.unverified)}
+    {info.status === "missing_files" && <><br/>{t("See docs/qwen-vl.md for setup.")}</>}
+  </p>;
+}
+
+export function ColumnMap({schema}:{schema:Mapping}) {
   return <details className="wf-columns">
     <summary>{t("Database columns")} · {schema.columns.length}
       {schema.members && " + " + schema.members.columns.length}</summary>
-    <p>{qwen ? "Qwen3-VL-4B-Instruct" : t("Local rules only")} · {schema.version}</p>
+    <p>{schema.version}</p>
     <Columns view={schema.view} columns={schema.columns} required={schema.required}/>
     {schema.additional && <section>
       <strong>tambahan</strong>
@@ -36,10 +54,17 @@ const states: Record<string,string> = {
   local:"Local rules applied", unmapped:"Check the page type"
 };
 
+export function ModelContribution({trace}:{trace?:StructuredTrace}) {
+  if (!trace?.model || trace.qwen_added == null) return null;
+  const completed = trace.pages.filter(p=>p.state==="completed").length;
+  return <p>{t("Qwen completed {0} of {1} pages · {2} fields added for review",completed,trace.pages.length,trace.qwen_added)}</p>;
+}
+
 export function StructuredReport({trace}:{trace:StructuredTrace}) {
   return <details open>
     <summary>{t("Structured extraction")} · {trace.model ?? t("Local rules only")}</summary>
     <p>{t("{0} added for review · {1} discarded",trace.added,trace.discarded)}</p>
+    <ModelContribution trace={trace}/>
     {!!trace.conflicts && <p className="wf-reason">{t("Conflicting fields ({0}). Compare the source pages in the document trace.",trace.conflicts)}</p>}
     {trace.pages.some(p=>p.limited) && <p className="wf-reason">{t("Reading limit reached. Check the remaining fields on the source page.")}</p>}
     {trace.pages.map(p=><div className="wf-page" key={p.page}>

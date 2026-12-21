@@ -18,14 +18,17 @@ Untuk mencoba alur dari unggah hingga ekspor, siapkan ruang latihan terpisah men
 
 ## Menjalankan seluruh aplikasi dengan Docker
 
-Gunakan kontainer Linux melalui Docker Desktop di Windows atau macOS, atau Docker Engine dengan Compose di Linux. Siapkan model satu kali pada mesin terhubung. Lewati langkah ini bila model sudah tersedia di `models/`.
+Jalankan Docker Desktop dengan kontainer Linux di Windows atau macOS, atau gunakan Docker Engine dengan Compose di Linux. Saat pertama kali memasang atau setelah pindah PC, pilih satu perintah dari folder proyek. Bobot model tidak ikut dalam Git maupun ZIP. Persiapan ini membutuhkan internet untuk berkas atau image yang belum ada.
 
-```sh
-docker compose -f compose.local.yaml run --rm --no-deps models
-docker compose -f compose.local.yaml run --rm --no-deps qwen-models
-```
+| Sistem | Pasang OCR dan Qwen, lalu jalankan aplikasi |
+| --- | --- |
+| Windows PowerShell | `.\start.cmd auto --setup-qwen` |
+| Linux x86-64 | `sh ./start.sh auto --setup-qwen` |
+| macOS atau Linux ARM64 | `sh ./start.sh cpu --setup-qwen` |
 
-Jalankan perintah sesuai tabel di atas dari folder proyek. Mode `auto` memeriksa akses NVIDIA di Docker dan menguji inferensi pada gambar sintetis jika GPU tersedia. Bila GPU tidak tersedia atau gagal memulai OCR, worker CPU memproses antrean yang sama. Periksa `device` dan `fallback_reason` di [status worker](http://127.0.0.1:8787/ready). Perintah `docker compose up` tanpa opsi di repositori ini hanya menyalakan PostgreSQL untuk pengembangan.
+Peluncur memeriksa SHA-256 berkas, menjalankan aplikasi dan memeriksa koneksi worker ke model visual. Mode `auto` menguji NVIDIA di Docker dengan gambar sintetis. Bila CUDA tidak tersedia atau gagal memulai OCR, worker memakai CPU. Qwen tetap memakai CPU. Untuk pemakaian berikutnya, jalankan perintah pada tabel pertama.
+
+Di [status worker](http://127.0.0.1:8787/ready), periksa `device`, `fallback_reason` dan `qwen.status`. Nilai `ready` pada `qwen.status` menunjukkan worker mengenali model dan dukungan gambar. Jumlah halaman yang selesai dibaca Qwen dan isian yang ditambahkan terlihat pada hasil setiap dokumen baru. Lihat [cara memeriksa Qwen](docs/qwen-vl.md#periksa-kesiapan) jika statusnya berbeda. Perintah `docker compose up` tanpa opsi di repositori ini hanya menyalakan PostgreSQL untuk pengembangan.
 
 Deteksi diulang setiap kali peluncur dijalankan. Perintah langsung `docker compose -f compose.local.yaml up -d --build --wait` tetap tersedia untuk CPU. Lihat [mode perangkat dan instalasi luring](docs/workflow/README.md#pemilihan-gpu-dan-cpu).
 

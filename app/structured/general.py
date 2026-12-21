@@ -21,11 +21,12 @@ _ALIASES = {
     "total": ("total", "total nilai", "total tagihan", "jumlah tagihan", "nilai pembiayaan", "plafon",
               "jumlah pembiayaan", "nilai kontrak", "total amount", "amount due", "grand total"),
     "mata_uang": ("mata uang", "currency"),
-    "jatuh_tempo": ("jatuh tempo", "tanggal jatuh tempo", "due date", "maturity date"),
+    "jatuh_tempo": ("jatuh tempo", "tanggal jatuh tempo", "batas akhir pembayaran", "batas pembayaran",
+                    "tenggat pembayaran", "due date", "maturity date", "payment deadline", "payment due date"),
     "tenor": ("tenor", "jangka waktu", "loan term"),
     "tujuan": ("tujuan pembiayaan", "tujuan penggunaan", "purpose"),
     "komoditas": ("komoditas", "commodity"),
-    "negara_tujuan": ("negara tujuan", "destination country"),
+    "negara_tujuan": ("negara tujuan", "negara tujuan pengiriman", "negara tujuan ekspor", "destination country"),
 }
 _KEYS = {alias: key for key, aliases in _ALIASES.items() for alias in aliases}
 _UNIT = r"(?:Rp\.?|IDR|USD|SGD|EUR|GBP)"

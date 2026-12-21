@@ -48,15 +48,13 @@ cd docintel-local
 
 ## 3. Pasang model dan mulai di CPU
 
-Instalasi pertama memerlukan internet. Untuk Mac tanpa akses internet, ikuti [panduan luring untuk CPU](instalasi-luring.md) dengan arsitektur yang sesuai. Jalankan perintah berikut satu per satu dan hentikan jika ada galat.
+Instalasi pertama memerlukan internet. Untuk Mac tanpa akses internet, ikuti [panduan luring untuk CPU](instalasi-luring.md) dengan arsitektur yang sesuai.
 
 ```sh
-docker compose -f compose.local.yaml run --rm --no-deps models
-docker compose -f compose.local.yaml run --rm --no-deps qwen-models
-sh ./start.sh cpu
+sh ./start.sh cpu --setup-qwen
 ```
 
-Dua perintah pertama mengunduh dan memverifikasi model. Peluncur membangun aplikasi serta mengaktifkan Qwen saat kedua berkas GGUF terdeteksi. Python, Node.js, PostgreSQL dan Ollama tidak perlu dipasang terpisah. Pada Apple silicon, biarkan Docker memilih image ARM64. Jangan memaksa `linux/amd64`.
+Peluncur menyiapkan model, memeriksa SHA-256, membangun aplikasi, lalu memeriksa dukungan gambar dan teks pada Qwen. Python, Node.js, PostgreSQL dan Ollama tidak perlu dipasang terpisah. Pada Apple silicon, biarkan Docker memilih image ARM64. Jangan memaksa `linux/amd64`.
 
 ## 4. Verifikasi dan coba dokumen
 
@@ -67,9 +65,9 @@ curl -fsS http://127.0.0.1:8787/ready
 ```
 
 1. Pastikan `api`, `db`, `worker` dan `qwen` berstatus `healthy`. Jika salah satu belum siap, tunggu pemuatan model lalu periksa lagi.
-2. Pastikan `offline_mode=true`, `status=ok`, `worker_status=ready` dan `ocr_files=present`. Nilai `device=cpu` dan `fallback_reason=null` sesuai untuk peluncuran CPU eksplisit. `device` hanya melaporkan perangkat OCR.
-3. Buka [dashboard lokal](http://127.0.0.1:8787/#/alur) dan pilih **ID**. Di ruang uji, unggah [PDF latihan](panduan/latihan-docintel.pdf) melalui **Proses berkas > Dokumen**. Halaman pertama menguji teks digital. Halaman kedua memerlukan OCR.
-4. Buka **Ekstraksi terstruktur** dan periksa apakah Qwen menyelesaikan halaman yang dianalisis. Cocokkan bukti, setujui versi dan coba ekspor. Lihat [panduan operator](panduan/panduan-docintel.pdf) dan [kamus kolom](kolom-dokumen.csv).
+2. Pastikan `offline_mode=true`, `status=ok`, `worker_status=ready` dan `ocr_files=present`. Periksa juga `qwen.status=ready` di `/ready`. Jika belum siap, lihat [status Qwen](qwen-vl.md#periksa-kesiapan). Nilai `device=cpu` dan `fallback_reason=null` sesuai untuk peluncuran CPU eksplisit. `device` hanya melaporkan perangkat OCR.
+3. Buka [dashboard lokal](http://127.0.0.1:8787/#/alur) dan pilih **ID**. Di ruang uji, unggah [PDF latihan](panduan/latihan-docintel.pdf) melalui **Proses dokumen > Pilih berkas**. Halaman pertama menguji teks digital. Halaman kedua memerlukan OCR.
+4. Buka **Studio alur > Dokumen > Ekstraksi terstruktur** dan periksa apakah Qwen menyelesaikan halaman yang dianalisis. Cocokkan bukti, setujui versi dan coba ekspor. Lihat [panduan operator](panduan/panduan-docintel.pdf) dan [kamus kolom](kolom-dokumen.csv).
 
 Dashboard menggunakan sesi operator bersama tanpa login. Gunakan hanya di Mac tepercaya dan pertahankan alamat `127.0.0.1`. Jangan publikasikan port ke LAN atau internet.
 

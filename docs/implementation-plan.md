@@ -1,5 +1,14 @@
 # Rencana implementasi
 
+## Qwen pada PC baru dan pemeriksaan kontribusi, 21 Desember 2026
+
+- [x] Lanjutkan `bd6455c` dengan opsi [pemasangan Qwen](qwen-vl.md) di Windows, Linux dan macOS. Verifikasi SHA-256 ketiga komponen PP-OCRv5 Mobile serta bobot dan proyektor Qwen yang sudah tersedia. Uji peluncur Windows di Docker dan enam skenario shell POSIX dengan simulasi Compose.
+- [x] Bedakan ketersediaan berkas, konfigurasi, kesiapan model visual pada worker dan kontribusi model pada setiap versi dokumen. Periksa status di Studio serta jumlah isian pada halaman hasil dalam bahasa Indonesia dan Inggris. Uji tampilan hasil pada lebar 320, 390, 768 dan 1440 piksel di Chrome.
+- [x] Uji Docker CPU terpisah dengan PNG, PDF KTP dan PDF KK sintetis. Pastikan keluaran terstruktur tertahan sebelum persetujuan dan tersedia sesudah pemeriksaan. Pastikan dua anggota KK tampil sebagai dua baris terpisah.
+- [x] Perbaiki pemetaan negara tujuan, tujuan pembiayaan, tanggal dokumen dan tenggat pembayaran. Pada uji ulang formulir sintetis yang sama, tujuh isian acuan cocok di JSON. Empat berasal dari aturan dan tiga dari Qwen. Hasil ini hanya menguji integrasi.
+- [x] Jalankan 152 tes terpilih dan delapan subtes pada CPU dengan ONNX Runtime 1.22.1. Aktifkan Docker pada `127.0.0.1:8787` setelah memastikan antrean kosong. Cocokkan aset web dengan build. Keempat layanan sehat. WSL tidak mendeteksi adaptor NVIDIA pada PC ini sehingga peluncur otomatis memilih CPU.
+- [ ] Verifikasi pada mesin NVIDIA tujuan dan ukur hasil pada dokumen berlabel independen. Bobot dan image harus tersedia di masing-masing mesin.
+
 ## Pemeriksaan dokumen untuk klien, 20 Desember 2026
 
 - [x] Jadikan **Proses dokumen** halaman awal. Hubungkan unggah, pencarian, filter status, pemantauan pekerjaan, koreksi, persetujuan dan unduh. Pertahankan [Studio alur](http://localhost:8787/#/alur/studio) untuk pemeriksaan teknis.

@@ -26,12 +26,16 @@ export type Mapping = {
   version:string;view:string;columns:string[];required:string[];key:string[];
   members?:{view:string;columns:string[];key:string};
 };
+export type QwenStatus = {
+  model:string;enabled:boolean;weights:boolean;projector:boolean;
+  status:"ready"|"missing_files"|"disabled"|"unverified"|"worker_unavailable"|"wrong_model"|"vision_unavailable"|"unavailable";
+};
 export type Settings = {
   enabled:boolean;mode:string;kind:string;revision:number;policy:Rule;engine:string;
-  mapping?:Mapping|null;review_locked?:boolean;qwen_enabled?:boolean;
+  mapping?:Mapping|null;review_locked?:boolean;qwen_enabled?:boolean;qwen?:QwenStatus;
 };
 export type StructuredTrace = {
-  version:string;model:string|null;added:number;discarded:number;conflicts?:number;
+  version:string;model:string|null;added:number;qwen_added?:number;discarded:number;conflicts?:number;
   pages:{page:number;input?:"text"|"vision";state:string;ms?:number;labels?:number;narrative?:number;limited?:boolean;unreadable_totals?:number}[];
 };
 export type Run = {

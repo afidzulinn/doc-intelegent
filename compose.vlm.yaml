@@ -1,0 +1,75 @@
+# Optional KTP crop check. Merge after compose.local.yaml and compose.qwen.yaml.
+x-visual-retry: &visual-retry
+  AGENT_LOCAL_VLM_ENABLED: "true"
+  AGENT_LOCAL_VLM_PORT: "18087"
+  # Two region reads and an alternate OCR pass can precede local_visual.
+  AGENT_MAX_REFINEMENT_ROUNDS: "4"
+  AGENT_MAX_NO_IMPROVEMENT_ROUNDS: "4"
+
+services:
+  vlm-models:
+    image: python:3.11-slim-bookworm
+    profiles: ["setup"]
+    working_dir: /setup
+    command: ["python", "-B", "deploy/prepare_vlm.py"]
+    volumes:
+      - ./deploy/prepare_vlm.py:/setup/deploy/prepare_vlm.py:ro
+      - ./models/vlm/PaddleOCR-VL-1.6:/setup/models/vlm/PaddleOCR-VL-1.6
+
+  paddle-vl:
+    image: ${DOCINTEL_QWEN_IMAGE:-ghcr.io/ggml-org/llama.cpp:server@sha256:bb30a85b3f1963cb1b731c0dc989a6762a5e9cfbb19005796aa0ee9cd8e01ba1}
+    # The worker and both models share the same isolated loopback.
+    network_mode: service:qwen
+    depends_on:
+      qwen:
+        condition: service_healthy
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:mode=1777"]
+    volumes:
+      - ./models/vlm/PaddleOCR-VL-1.6:/weights:ro
+    logging:
+      driver: none
+    command:
+      - -m
+      - /weights/PaddleOCR-VL-1.6-GGUF.gguf
+      - --mmproj
+      - /weights/PaddleOCR-VL-1.6-GGUF-mmproj.gguf
+      - --alias
+      - PaddleOCR-VL-1.6
+      - --host
+      - 127.0.0.1
+      - --port
+      - "18087"
+      - --ctx-size
+      - "2048"
+      - --parallel
+      - "1"
+      - --threads
+      - "4"
+      - --n-gpu-layers
+      - "0"
+      - --no-mmproj-offload
+      - --temp
+      - "0"
+      - --cache-ram
+      - "0"
+      - --no-webui
+      - --log-disable
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:18087/health"]
+      interval: 8s
+      timeout: 4s
+      retries: 24
+      start_period: 60s
+
+  api:
+    environment: *visual-retry
+
+  worker:
+    environment: *visual-retry
+    depends_on:
+      paddle-vl:
+        condition: service_healthy

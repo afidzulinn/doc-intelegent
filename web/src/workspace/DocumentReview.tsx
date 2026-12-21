@@ -5,6 +5,7 @@ import {
   type DocumentDetail, type ExportFormat, type ExtractedFieldItem, type UserProfile,
 } from "../api/client";
 import { t, translatedLabel } from "../i18n";
+import { ModelContribution } from "../workflow/Structured";
 import { docTypeLabel, humanizeFieldName, statusLabel } from "../labels";
 import { messages, request, type Result, type Run } from "../workflow/workflowApi";
 import { SourceViewer } from "./SourceViewer";
@@ -167,7 +168,9 @@ export function DocumentReview(props: Props) {
           <h2>{statusLabel(doc.status)}</h2><p>{t("Check the file and upload a new version in the archive.")}</p>{archive}
         </div> : <>
         <header className="cw-intro cw-filename">
-          <div><h1>{doc.filename}</h1><p>{docTypeLabel(doc.doc_type)} · {t("Version {0}", doc.version)}</p></div>
+          <div><h1>{doc.filename}</h1><p>{docTypeLabel(doc.doc_type)} · {t("Version {0}", doc.version)}</p>
+            <ModelContribution trace={run?.structured}/>
+          </div>
           {archive}
         </header>
         <div className="cw-review">

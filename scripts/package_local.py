@@ -18,6 +18,8 @@ REQUIRED = (
     "swagger_portal/package.json", "swagger_portal/package-lock.json",
     "docs/workflow/index.html", "docs/workflow/studio.html", "docs/workflow/README.md", "docs/workflow/agentic-ocr.png",
     "docs/panduan/panduan-docintel.pdf", "docs/panduan/latihan-docintel.pdf", "docs/qwen-vl.md",
+    "docs/agentic-ocr/alur-dokumen-umum.md", "docs/agentic-ocr/baca-ulang-vlm.md",
+    "compose.vlm.yaml", "deploy/prepare_vlm.py",
     "docs/kolom-dokumen.csv", "docs/instalasi-gpu.md", "docs/panduan/instalasi-gpu.pdf",
     "docs/instalasi-luring.md",
     *(f"docs/instalasi-{system}.md" for system in SYSTEMS),
@@ -64,18 +66,16 @@ def main() -> None:
             "Jangan membuka port ke LAN atau internet. Gunakan terowongan SSH sesuai panduan untuk server.\n\n"
             "Alternatif jika OCR boleh berjalan di CPU\n"
             "Baca docs/panduan/panduan-docintel.pdf dan gunakan docs/panduan/latihan-docintel.pdf di ruang latihan.\n"
-            "Buka terminal di folder ini dan jalankan perintah berikut untuk instalasi baru.\n"
-            "docker compose -f compose.local.yaml run --rm --no-deps models\n"
-            "Untuk ekstraksi isian dengan Qwen3-VL lokal, siapkan juga bobot berikut. Baca docs/qwen-vl.md.\n"
-            "docker compose -f compose.local.yaml run --rm --no-deps qwen-models\n"
-            "Jalankan satu peluncur sesuai sistem operasi. Mode otomatis memilih CUDA jika lolos uji.\n"
-            "Windows (PowerShell): .\\start.cmd\n"
-            "Linux: sh ./start.sh auto\n"
-            "macOS: sh ./start.sh cpu\n"
-            "Periksa device dan fallback_reason di http://127.0.0.1:8787/ready\n"
+            "Untuk instalasi dengan internet, pilih satu perintah. Peluncur menyiapkan OCR, Qwen dan proyektor.\n"
+            "Windows PowerShell    .\\start.cmd auto --setup-qwen\n"
+            "Linux x86-64          sh ./start.sh auto --setup-qwen\n"
+            "macOS dan Linux ARM64 sh ./start.sh cpu --setup-qwen\n"
+            "Berkas model disiapkan di tiap PC. Untuk pemakaian selanjutnya ganti --setup-qwen dengan --offline.\n"
+            "Periksa device, fallback_reason dan qwen.status di http://127.0.0.1:8787/ready. Baca docs/qwen-vl.md.\n"
             "Buka http://127.0.0.1:8787/#/alur tanpa login. Gunakan hanya pada komputer tepercaya.\n"
-            "Bahasa awal dashboard adalah Inggris. Pilih ID untuk bahasa Indonesia atau EN untuk bahasa Inggris.\n"
-            "Pilih Proses berkas, lalu Aturan untuk mengatur validasi dan tujuan lokal.\n"
+            "Bahasa awal dashboard adalah Indonesia. Pilih EN untuk bahasa Inggris atau ID untuk bahasa Indonesia.\n"
+            "Di Proses dokumen, pilih berkas dan periksa hasil. Lihat docs/agentic-ocr/alur-dokumen-umum.md.\n"
+            "Buka Studio alur, lalu Aturan untuk melihat status Qwen serta mengatur validasi dan tujuan lokal.\n"
             "Baca docs/workflow/README.md untuk pemasangan tanpa internet dan pemulihan.\n"
             "Buka docs/workflow/index.html untuk diagram, presentasi dan percobaan kanvas.\n"
             "Indeks menjelaskan repositori lengkap. Paket instalasi hanya memuat kode untuk menjalankan Docker.\n"
